@@ -195,6 +195,16 @@
 	filter: blur(4px);
 }
 
+:where(:global(html:not([data-reduce-motion]))) .revealDot {
+	animation: trail-appear 320ms ease-out var(--trail-delay) backwards;
+}
+
+@keyframes trail-appear {
+	from {
+		opacity: 0;
+	}
+}
+
 .mine {
 	outline: 1px solid #ffe8f5;
 	outline-offset: 3px;
@@ -333,6 +343,10 @@
 
 .destination .dot {
 	filter: drop-shadow(0 0 5px var(--universe-blue));
+}
+
+.dot.revealStar {
+	filter: drop-shadow(0 0 8px #ffcee7);
 }
 
 .back .name {

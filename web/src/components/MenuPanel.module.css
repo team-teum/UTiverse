@@ -141,7 +141,6 @@
 }
 
 .label {
-	font-family: var(--font-pixel);
 	font-size: calc(18 * var(--dp));
 	font-weight: 700;
 	line-height: 1.2;

@@ -35,7 +35,6 @@
 	inset-block-start: calc(18 * var(--dp));
 	min-inline-size: calc(51 * var(--dp));
 	block-size: calc(39 * var(--dp));
-	font-family: var(--font-latin);
 	font-size: calc(32 * var(--dp));
 	font-weight: 700;
 	letter-spacing: -0.07em;

@@ -101,11 +101,9 @@ Figma의 캘린더 이미지([49:6666](https://www.figma.com/design/aje3Gr9X9WnO
 
 | 파일 | 쓰임 | 메모 |
 |---|---|---|
-| `web/public/fonts/NotoSansKR-*.woff2` | 본문 | Regular / Medium / Bold |
-| `web/public/fonts/Inter-*.woff2` | 숫자 · 영문 | Regular / Bold |
-| `web/public/fonts/Bitcount-*.woff2` | 픽셀 포인트 문구 | SemiBold |
+| `web/public/fonts/Galmuri11-Bold.woff2` | 브랜드 문구 · 일부 페이지 제목 | Bold (700), [SIL OFL 1.1](../web/public/fonts/Galmuri-OFL.md) |
 
-폰트를 바꾸려면 `web/src/styles/tokens.css`의 `--font-*`와 파일을 같이 바꾼다.
+기본 UI는 기기의 시스템 글꼴을 쓰므로 별도 파일이 없다. 웹폰트 교체 시 파일·라이선스, `web/src/styles/global.css`의 `@font-face`, `web/src/styles/tokens.css`의 토큰을 함께 확인한다. 사용 범위는 [시각 가이드](./DESIGN.md#글꼴)를 따른다.
 
 ## 4. 내보내기 메모 (개발자용)
 

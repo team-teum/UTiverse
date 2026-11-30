@@ -9,7 +9,6 @@
 
 .date {
 	margin: 0;
-	font-family: var(--font-latin);
 	font-size: calc(20 * var(--dp));
 	font-weight: 400;
 }

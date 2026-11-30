@@ -91,7 +91,6 @@
 
 .panelTitle {
 	margin: 0;
-	font-family: var(--font-pixel);
 	font-size: calc(20 * var(--dp));
 	font-weight: 700;
 	color: #fff;
@@ -378,7 +377,6 @@
 }
 
 .footer b {
-	font-family: var(--font-pixel);
 	color: #c4b5ff;
 	letter-spacing: 0.04em;
 }

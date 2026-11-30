@@ -85,7 +85,6 @@
 }
 
 .counter {
-	font-family: var(--font-latin);
 	font-size: 0.8125rem;
 	color: #5c5970;
 }

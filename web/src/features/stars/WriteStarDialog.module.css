@@ -18,7 +18,6 @@
 
 .title {
 	margin: 0;
-	font-family: var(--font-latin);
 	font-size: calc(20 * var(--dp));
 	font-weight: 900;
 }
@@ -53,7 +52,6 @@
 .counter {
 	margin: calc(-6 * var(--dp)) 0 0;
 	align-self: flex-end;
-	font-family: var(--font-latin);
 	font-size: 0.75rem;
 	color: #6b6b6b;
 }

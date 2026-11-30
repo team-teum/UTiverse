@@ -15,6 +15,8 @@ import { useReducedMotion } from "../../lib/motion";
 import { reportTourAction } from "../tour/tourStore";
 import { GlobeTrail } from "./GlobeTrail";
 import {
+	blendRotation,
+	facePair,
 	facePoint,
 	NO_ROTATION,
 	projectPoint,
@@ -27,6 +29,7 @@ import styles from "./UniverseGlobe.module.css";
 
 const STEP = Math.PI / 8;
 const FLIGHT_MS = 680;
+const TRAIL_FOCUS_MS = 800;
 const VISIT_STATE = { fromUniverse: true };
 const STREAKS = Array.from({ length: 24 }, (_, index) => ({
 	angle: `${(index * 137.5) % 360}deg`,
@@ -90,6 +93,7 @@ export function UniverseGlobe({
 	showRotationHint,
 	autoRotate,
 	focusProfileId,
+	revealTrails,
 }: GlobeSky & {
 	entryKey: string;
 	resumeView: boolean;
@@ -97,6 +101,7 @@ export function UniverseGlobe({
 	autoRotate: boolean;
 	/** 튜토리얼 v2가 가리키는 우주선. 뒤쪽에 있으면 한 번 앞으로 돌려 둔다 */
 	focusProfileId?: string;
+	revealTrails?: readonly GlobeSky["profiles"][number][];
 }) {
 	const helpId = useId();
 	const navigate = useNavigate();
@@ -118,6 +123,13 @@ export function UniverseGlobe({
 			? NO_ROTATION
 			: facePoint(spherePoint(slot, profiles.length));
 	});
+	const rotationRef = useRef(rotation);
+	rotationRef.current = rotation;
+	const [readyReveal, setReadyReveal] = useState<typeof revealTrails>();
+	const visibleReveal = readyReveal === revealTrails ? revealTrails : undefined;
+	const reframing = useRef<{ cancel: () => void; finish: () => void } | null>(
+		null,
+	);
 	const [pulseId, setPulseId] = useState<string | null>(null);
 	const reducedMotion = useReducedMotion();
 	const lastPulse = useRef<string | null>(null);
@@ -128,6 +140,54 @@ export function UniverseGlobe({
 		profileId: string;
 	} | null>(null);
 	const [announcement, setAnnouncement] = useState("");
+	const frameTrails = useEffectEvent(
+		(trails: NonNullable<typeof revealTrails>) => {
+			const primary = trails.at(-1)?.id;
+			const mine = profiles.findIndex((profile) => profile.id === viewerId);
+			const neighbor = profiles.findIndex((profile) => profile.id === primary);
+			if (mine < 0 || neighbor < 0) return;
+			const from = rotationRef.current;
+			const to = facePair(
+				spherePoint(mine, profiles.length),
+				spherePoint(neighbor, profiles.length),
+				from,
+			);
+			let frame = 0;
+			function cancel() {
+				window.cancelAnimationFrame(frame);
+				reframing.current = null;
+			}
+			function finish() {
+				cancel();
+				setRotation(to);
+				setReadyReveal(trails);
+			}
+			if (reducedMotion) {
+				finish();
+				return;
+			}
+			const start = performance.now();
+			function tick(now: number) {
+				const progress = Math.max(0, (now - start) / TRAIL_FOCUS_MS);
+				if (progress >= 1) {
+					finish();
+					return;
+				}
+				const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+				setRotation(blendRotation(from, to, eased));
+				frame = window.requestAnimationFrame(tick);
+			}
+			reframing.current = { cancel, finish };
+			frame = window.requestAnimationFrame(tick);
+			return cancel;
+		},
+	);
+	useLayoutEffect(() => {
+		if (revealTrails) return frameTrails(revealTrails);
+	}, [revealTrails]);
+	useLayoutEffect(() => {
+		if (reducedMotion) reframing.current?.finish();
+	}, [reducedMotion]);
 	// 손가락 안내(튜토리얼 격): 한 번 돌려 보면 다시 나오지 않는다 (샌드박스는 새로고침하면 처음부터)
 	const [showSwipeHint, setShowSwipeHint] = useState(!swipedOnce);
 	useEffect(() => {
@@ -146,8 +206,6 @@ export function UniverseGlobe({
 	}, [flight, reducedMotion]);
 
 	// 회전 값은 일부러 의존성에 넣지 않는다: 가리키기 시작할 때 한 번만 돌리고, 그 뒤는 사용자가 돌린다.
-	const rotationRef = useRef(rotation);
-	rotationRef.current = rotation;
 	useEffect(() => {
 		if (!focusProfileId) return;
 		const slot = profiles.findIndex((p) => p.id === focusProfileId);
@@ -196,6 +254,7 @@ export function UniverseGlobe({
 			return;
 		}
 
+		reframing.current?.cancel();
 		const trigger = { profileId: profile.id };
 		if (startVisitFlight(profile, event.currentTarget, trigger)) {
 			event.preventDefault();
@@ -280,6 +339,7 @@ export function UniverseGlobe({
 
 	function rotateWithKey(direction: (typeof DIRECTIONS)[number]) {
 		if (zoomRef.current) return;
+		reframing.current?.cancel();
 		setRotation((current) => rotateBy(current, direction.yaw, direction.pitch));
 		setAnnouncement(`우주를 ${direction.name} 돌렸어요.`);
 		reportTourAction("globe-drag");
@@ -293,6 +353,7 @@ export function UniverseGlobe({
 			dragRef.current
 		)
 			return;
+		reframing.current?.cancel();
 		suppressClick.current = false;
 		setAnnouncement("");
 		dragRef.current = {
@@ -356,6 +417,7 @@ export function UniverseGlobe({
 		const candidates = stars.filter(
 			({ profile }) => profile.id !== lastPulse.current,
 		);
+		if (revealTrails) return;
 		const front = candidates.filter(({ point }) => point.depth <= 0);
 		const rear = candidates.filter(({ point }) => point.depth > 0);
 		const pool =
@@ -407,6 +469,9 @@ export function UniverseGlobe({
 				<div
 					ref={globeRef}
 					className={`${styles.globe} ${dragging ? styles.dragging : ""}`}
+					onKeyDownCapture={(event) => {
+						if (event.key === "Tab") reframing.current?.cancel();
+					}}
 					onPointerDown={startDrag}
 					onPointerMove={moveDrag}
 					onPointerUp={endDrag}
@@ -453,14 +518,19 @@ export function UniverseGlobe({
 									gradientId={gradientId(profile.id)}
 									from={mine}
 									to={point}
+									reveal={visibleReveal?.some(({ id }) => id === profile.id)}
 								/>
 							))}
 						</svg>
 					)}
 					<ul className={styles.stars} aria-label="우주선 목록">
 						{stars.map(({ profile, point }) => {
-							const pulsing = !dragging && !flight && profile.id === pulseId;
+							const pulsing =
+								!revealTrails && !dragging && !flight && profile.id === pulseId;
 							const self = profile.id === viewerId;
+							const revealed =
+								visibleReveal &&
+								(self || visibleReveal.some(({ id }) => id === profile.id));
 							const front = point.depth <= 0;
 							const to = self ? "/me" : `/ship/${profile.id}`;
 							return (
@@ -494,7 +564,7 @@ export function UniverseGlobe({
 										onClick={(event) => handleVisitClick(event, profile, front)}
 									>
 										<span
-											className={`${styles.dot} ${pulsing ? styles.pulse : ""} ${self ? styles.mine : ""}`}
+											className={`${styles.dot} ${pulsing ? styles.pulse : ""} ${self ? styles.mine : ""} ${revealed ? styles.revealStar : ""}`}
 											aria-hidden="true"
 										/>
 										<span className={styles.name}>

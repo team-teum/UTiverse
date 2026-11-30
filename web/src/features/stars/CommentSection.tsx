@@ -8,6 +8,7 @@ import { formatRelative } from "../../lib/dateFormat";
 import { preferredScrollBehavior } from "../../lib/motion";
 import { countChars, lengthError } from "../../lib/postText";
 import { AuthDialog } from "../auth/AuthDialog";
+import { queueNewTrail } from "../universe/pendingTrails";
 import styles from "./CommentSection.module.css";
 
 interface CommentSectionProps {
@@ -105,11 +106,17 @@ export function CommentSection({
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
+			// 실패해도 댓글 등록은 계속하고, 이미 있는 자취는 다시 알리지 않는다.
+			const before =
+				ownerId === myProfileId
+					? null
+					: await repo.getGlobeSky().catch(() => null);
 			const comment = await repo.createComment(
 				starId,
 				draft,
 				replyTo?.id ?? null,
 			);
+			queueNewTrail(before, comment.author.id, ownerId);
 			onCommentCreated(comment.id);
 			onDraftChange("");
 			setReplyTo(null);

@@ -49,10 +49,42 @@ export function facePoint({
 	return normalize({ w: 1 - z, x: -y, y: x, z: 0 });
 }
 
-export function projectPoint(
-	point: ReturnType<typeof spherePoint>,
-	q: Rotation,
-) {
+/** Frame the midpoint; nearly opposite stars are better shown as a partial trail. */
+export function facePair(
+	from: ReturnType<typeof spherePoint>,
+	to: ReturnType<typeof spherePoint>,
+	current = NO_ROTATION,
+): Rotation {
+	const x = from.x + to.x;
+	const y = from.y + to.y;
+	const z = from.z + to.z;
+	const length = Math.hypot(x, y, z);
+	const midpoint =
+		length < 0.4 ? from : { x: x / length, y: y / length, z: z / length };
+	// Center the pair with a camera-relative correction instead of resetting the roll.
+	return normalize(
+		multiply(facePoint(rotatePoint(midpoint, current)), current),
+	);
+}
+
+/** Blend along the shorter turn; q and -q represent the same rotation. */
+export function blendRotation(
+	from: Rotation,
+	to: Rotation,
+	progress: number,
+): Rotation {
+	const dot = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;
+	const endWeight = progress * (dot < 0 ? -1 : 1);
+	const startWeight = 1 - progress;
+	return normalize({
+		w: from.w * startWeight + to.w * endWeight,
+		x: from.x * startWeight + to.x * endWeight,
+		y: from.y * startWeight + to.y * endWeight,
+		z: from.z * startWeight + to.z * endWeight,
+	});
+}
+
+function rotatePoint(point: ReturnType<typeof spherePoint>, q: Rotation) {
 	// 쿼터니언으로 점을 돌린다 (행렬 꼴)
 	const { w, x: qx, y: qy, z: qz } = q;
 	const x =
@@ -63,10 +95,18 @@ export function projectPoint(
 		2 * (qx * qy + w * qz) * point.x +
 		(1 - 2 * (qx * qx + qz * qz)) * point.y +
 		2 * (qy * qz - w * qx) * point.z;
-	const depth =
+	const z =
 		2 * (qx * qz - w * qy) * point.x +
 		2 * (qy * qz + w * qx) * point.y +
 		(1 - 2 * (qx * qx + qy * qy)) * point.z;
+	return { x, y, z };
+}
+
+export function projectPoint(
+	point: ReturnType<typeof spherePoint>,
+	rotation: Rotation,
+) {
+	const { x, y, z: depth } = rotatePoint(point, rotation);
 	const scale = 600 / (600 + depth * GLOBE_RADIUS);
 	return {
 		x: x * GLOBE_RADIUS * scale,

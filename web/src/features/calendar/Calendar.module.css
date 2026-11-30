@@ -32,7 +32,6 @@
 
 .month {
 	margin: 0;
-	font-family: var(--font-pixel);
 	font-size: calc(22 * var(--dp));
 	font-weight: 700;
 	color: #fff;
@@ -129,7 +128,6 @@
 }
 
 .num {
-	font-family: var(--font-latin);
 	font-size: calc(13 * var(--dp));
 	font-weight: 700;
 }

@@ -96,7 +96,6 @@
 	border-radius: 999px;
 	background: var(--tone-strong);
 	color: #fff;
-	font-family: var(--font-latin);
 	font-size: min(0.6875rem, 4.4cqi);
 	font-weight: 700;
 	line-height: 1rem;

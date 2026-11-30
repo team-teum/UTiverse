@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	blendRotation,
+	facePair,
 	facePoint,
 	NO_ROTATION,
 	projectPoint,
@@ -31,6 +33,31 @@ describe("globe projection", () => {
 			assertClose(p.y, 0);
 			assertClose(p.depth, -1);
 		}
+	});
+
+	it("frames two stars evenly and keeps the viewer centered for opposite pairs", () => {
+		const mine = { x: 0, y: 0, z: -1 };
+		const neighbor = { x: 1, y: 0, z: 0 };
+		const pair = facePair(mine, neighbor);
+		assertClose(projectPoint(mine, pair).depth, -Math.SQRT1_2);
+		assertClose(projectPoint(neighbor, pair).depth, -Math.SQRT1_2);
+		const opposite = { x: 0, y: 0, z: 1 };
+		assertClose(projectPoint(mine, facePair(mine, opposite)).depth, -1);
+	});
+
+	it("takes the short turn without changing an already centered roll", () => {
+		const from = { x: 0, y: 0, z: -1 };
+		const to = { x: 0, y: 0, z: 1 };
+		const rolled = { w: Math.SQRT1_2, x: 0, y: 0, z: Math.SQRT1_2 };
+		const framed = facePair(from, to, rolled);
+		assertClose(framed.w, rolled.w);
+		assertClose(framed.z, rolled.z);
+
+		const halfTurn = rotateBy(NO_ROTATION, (3 * Math.PI) / 2, 0);
+		const halfway = blendRotation(NO_ROTATION, halfTurn, 0.5);
+		const shortPath = rotateBy(NO_ROTATION, -Math.PI / 4, 0);
+		assertClose(halfway.w, shortPath.w);
+		assertClose(halfway.y, shortPath.y);
 	});
 
 	it("swaps a star's depth on a half turn and restores it on a full turn", () => {
