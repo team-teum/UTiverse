@@ -41,7 +41,7 @@
 	background: transparent;
 	color: #cfc8f5;
 	font: inherit;
-	font-size: calc(15 * var(--dp));
+	font-size: var(--text-small);
 	font-weight: 700;
 	cursor: pointer;
 }
@@ -88,15 +88,14 @@
 	background: transparent;
 	color: #a9a6d6;
 	font: inherit;
-	font-size: calc(15 * var(--dp));
-	font-weight: 600;
+	font-size: var(--text-small);
+	font-weight: 700;
 	cursor: pointer;
 }
 
 .tab[aria-pressed="true"] {
 	border-block-end-color: var(--color-lavender);
 	color: #fff;
-	font-weight: 800;
 }
 
 /* 카테고리: 칩 */
@@ -117,7 +116,7 @@
 	background: transparent;
 	color: #cfc8f5;
 	font: inherit;
-	font-size: 13px;
+	font-size: var(--text-small);
 	cursor: pointer;
 }
 
@@ -228,14 +227,14 @@
 	border-radius: 50%;
 	background: var(--color-accent-yellow);
 	color: #000;
-	font-size: 12px;
-	font-weight: 900;
+	font-size: var(--text-caption);
+	font-weight: 700;
 }
 
 .label {
 	max-inline-size: 100%;
 	overflow: hidden;
-	font-size: 11px;
+	font-size: var(--text-caption);
 	color: #e9e4ff;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -245,7 +244,7 @@
 	margin: 0;
 	/* 가로로 더 있다는 표시 */
 	color: #a9a6d6;
-	font-size: 12px;
+	font-size: var(--text-caption);
 	text-align: center;
 }
 
@@ -278,7 +277,7 @@
 
 	.mode,
 	.tab {
-		font-size: 15px;
+		font-size: var(--text-small);
 	}
 }
 

@@ -56,7 +56,7 @@ export function LocationDialog({
 	return (
 		<ModalDialog variant="space" labelledBy={titleId} onDismiss={onClose}>
 			<div className={ui.head}>
-				<h2 id={titleId} className={ui.title}>
+				<h2 id={titleId} className={`${ui.title} dialog-title`}>
 					내 위치 {current ? "변경" : "등록"}
 				</h2>
 				<button

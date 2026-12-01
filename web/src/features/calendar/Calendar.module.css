@@ -32,7 +32,7 @@
 
 .month {
 	margin: 0;
-	font-size: calc(22 * var(--dp));
+	font-size: var(--text-subheading);
 	font-weight: 700;
 	color: #fff;
 	white-space: nowrap;
@@ -89,7 +89,7 @@
 	border-block-end: 1px solid rgb(150 130 235 / 35%);
 	background: rgb(150 130 235 / 10%);
 	color: #fff;
-	font-size: 12px;
+	font-size: var(--text-caption);
 	font-weight: 700;
 	text-align: center;
 }
@@ -128,7 +128,7 @@
 }
 
 .num {
-	font-size: calc(13 * var(--dp));
+	font-size: var(--text-caption);
 	font-weight: 700;
 }
 

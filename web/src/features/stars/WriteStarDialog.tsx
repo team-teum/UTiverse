@@ -81,7 +81,7 @@ export function WriteStarDialog({
 					noValidate
 				>
 					<header className={styles.header}>
-						<h2 id={titleId} className={styles.title}>
+						<h2 id={titleId} className="dialog-title">
 							별 만들기
 						</h2>
 						<button

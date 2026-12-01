@@ -17,7 +17,7 @@ export function ReportDialog({ what, onCancel, onSubmit }: ReportDialogProps) {
 
 	return (
 		<ModalDialog variant="confirm" labelledBy={titleId} onDismiss={onCancel}>
-			<h2 id={titleId} className={styles.title}>
+			<h2 id={titleId} className="dialog-title">
 				이 {what}을 신고할까요?
 			</h2>
 			<fieldset className={styles.reasons}>

@@ -77,7 +77,7 @@
 	margin: 0;
 	padding: 4px 10px 6px;
 	color: #a9a6d6;
-	font-size: 12px;
+	font-size: var(--text-caption);
 }
 
 .option {
@@ -91,7 +91,7 @@
 	background: transparent;
 	color: #fff;
 	font: inherit;
-	font-size: 15px;
+	font-size: var(--text-small);
 	text-align: start;
 	cursor: pointer;
 }
@@ -129,8 +129,8 @@
 	border: 1.5px solid #6a62a8;
 	border-radius: 6px;
 	color: #0b0a1a;
-	font-size: 13px;
-	font-weight: 900;
+	font-size: var(--text-small);
+	font-weight: 700;
 }
 
 .option[aria-pressed="true"] .check {
@@ -166,7 +166,7 @@
 	background: #0b0820;
 	color: #fff;
 	font: inherit;
-	font-size: 14px;
+	font-size: var(--text-small);
 	cursor: pointer;
 	word-break: keep-all;
 }
@@ -185,5 +185,5 @@
 .note {
 	margin: 0;
 	color: var(--color-lavender-light);
-	font-size: 13px;
+	font-size: var(--text-small);
 }

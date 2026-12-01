@@ -178,7 +178,7 @@ export function AuthDialog({
 	if (identityNotSaved) {
 		return (
 			<ModalDialog variant="space" labelledBy={titleId} onDismiss={onDone}>
-				<h2 id={titleId} className={ui.title}>
+				<h2 id={titleId} className={`${ui.title} dialog-title`}>
 					가입했어요
 				</h2>
 				<p id={`${titleId}-identity-note`} className={ui.text}>
@@ -202,7 +202,7 @@ export function AuthDialog({
 	return (
 		<ModalDialog variant="space" labelledBy={titleId} onDismiss={dismiss}>
 			<div className={ui.head}>
-				<h2 id={titleId} className={ui.title}>
+				<h2 id={titleId} className={`${ui.title} dialog-title`}>
 					{mode === "signup" ? "내 우주선 만들기" : "다시 탑승하기"}
 				</h2>
 				<button

@@ -47,7 +47,7 @@
 
 .dialogText {
 	margin: 0;
-	font-size: 1rem;
+	font-size: var(--text-body);
 	line-height: 1.5;
 	white-space: pre-line;
 	word-break: keep-all;
@@ -106,7 +106,7 @@
 	border: 0;
 	background: transparent;
 	color: #fff;
-	font-size: 0.875rem;
+	font-size: var(--text-small);
 	font-weight: 700;
 	cursor: pointer;
 	pointer-events: auto;
@@ -131,7 +131,7 @@
 		border-radius: 50%;
 		background: #fff;
 		color: #000;
-		font-size: 1.25rem;
+		font-size: var(--text-subheading);
 	}
 
 	.greeting .advance {

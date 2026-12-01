@@ -101,9 +101,11 @@ Figma의 캘린더 이미지([49:6666](https://www.figma.com/design/aje3Gr9X9WnO
 
 | 파일 | 쓰임 | 메모 |
 |---|---|---|
-| `web/public/fonts/Galmuri11-Bold.woff2` | 브랜드 문구 · 일부 페이지 제목 | Bold (700), [SIL OFL 1.1](../web/public/fonts/Galmuri-OFL.md) |
+| `web/public/fonts/Galmuri11-Bold.woff2` | 화면·대화창 대표 제목 | Bold (700), [SIL OFL 1.1](../web/public/fonts/Galmuri-OFL.md) |
+| `web/public/fonts/Pretendard-Regular.subset.woff2` | 기본 UI | Regular (400), [SIL OFL 1.1](../web/public/fonts/Pretendard-OFL.txt) |
+| `web/public/fonts/Pretendard-Bold.subset.woff2` | 기본 UI 강조 | Bold (700), 같은 라이선스 |
 
-기본 UI는 기기의 시스템 글꼴을 쓰므로 별도 파일이 없다. 웹폰트 교체 시 파일·라이선스, `web/src/styles/global.css`의 `@font-face`, `web/src/styles/tokens.css`의 토큰을 함께 확인한다. 사용 범위는 [시각 가이드](./DESIGN.md#글꼴)를 따른다.
+Pretendard는 제공받은 WOFF2 서브셋 중 두 굵기만 배포한다. 두 파일이 [공식 v1.3.9 배포본](https://github.com/orioncactus/pretendard/tree/v1.3.9/packages/pretendard/dist/web/static/woff2-subset)과 일치함을 확인했다. 웹폰트 교체 시 파일·라이선스, `web/src/styles/global.css`의 `@font-face`, `web/src/styles/tokens.css`의 토큰을 함께 확인한다. 사용 범위는 [시각 가이드](./DESIGN.md#글꼴)를 따른다.
 
 ## 4. 내보내기 메모 (개발자용)
 

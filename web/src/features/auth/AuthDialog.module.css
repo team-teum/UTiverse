@@ -16,6 +16,7 @@
 	background: transparent;
 	color: #fff;
 	font: inherit;
+	font-size: var(--text-small);
 	font-weight: 700;
 	cursor: pointer;
 }
@@ -33,12 +34,12 @@
 .notice {
 	margin: 0;
 	color: #a9a6d6;
-	font-size: 12px;
+	font-size: var(--text-caption);
 	line-height: 1.5;
 }
 
 .step {
 	margin: 0;
 	color: var(--color-accent-yellow);
-	font-size: 13px;
+	font-size: var(--text-small);
 }

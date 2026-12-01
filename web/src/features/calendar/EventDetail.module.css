@@ -40,11 +40,11 @@
 
 .date span {
 	background: rgb(180 140 255 / 35%);
-	font-size: 11px;
+	font-size: var(--text-caption);
 }
 
 .date strong {
-	font-size: 22px;
+	font-size: var(--text-subheading);
 	color: #fff;
 }
 
@@ -58,7 +58,7 @@
 	gap: 10px;
 	margin: 0;
 	color: #fff;
-	font-size: 14px;
+	font-size: var(--text-small);
 	line-height: 1.5;
 }
 
@@ -66,7 +66,7 @@
 	flex: none;
 	inline-size: 3.5em;
 	color: var(--color-lavender);
-	font-size: 12px;
+	font-size: var(--text-caption);
 	font-weight: 700;
 	line-height: 1.8;
 }
@@ -85,13 +85,13 @@
 .about p {
 	margin: 0;
 	color: #e6e0ff;
-	font-size: 14px;
+	font-size: var(--text-small);
 	line-height: 1.75;
 }
 
 .about .example {
 	color: #ffd479;
-	font-size: 12px;
+	font-size: var(--text-caption);
 }
 
 @container app-frame (width >= 64rem) {

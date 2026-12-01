@@ -66,8 +66,8 @@
 
 .nickname {
 	display: inline-block;
+	max-inline-size: 100%;
 	margin: 0;
-	font-size: 1.0625rem;
 	color: #fff;
 }
 
@@ -78,7 +78,7 @@
 
 .tagline {
 	margin: 0.125rem 0 0;
-	font-size: 0.8125rem;
+	font-size: var(--text-small);
 	color: var(--color-lavender-light);
 }
 
@@ -146,7 +146,7 @@
 	border: 0;
 	background: transparent;
 	color: #fff;
-	font-size: calc(17 * var(--dp));
+	font-size: var(--text-body);
 	cursor: pointer;
 }
 
@@ -174,7 +174,7 @@
 }
 
 .hintSmall {
-	font-size: calc(12 * var(--dp));
+	font-size: var(--text-caption);
 	color: var(--color-lavender-light);
 }
 
@@ -196,7 +196,7 @@
 	border-radius: 16px;
 	background: #fffdfd;
 	color: var(--color-ink);
-	font-size: calc(15 * var(--dp));
+	font-size: var(--text-small);
 	line-height: 1.5;
 	text-align: center;
 	word-break: keep-all;
@@ -249,7 +249,7 @@
 	background: rgb(16 12 44 / 85%);
 	color: #fff;
 	font: inherit;
-	font-size: 13px;
+	font-size: var(--text-small);
 	transform: translateY(-50%);
 	cursor: pointer;
 }
@@ -300,10 +300,6 @@
 		grid-column: 1 / -1;
 	}
 
-	.nickname {
-		font-size: 1.5rem;
-	}
-
 	.sky {
 		border-radius: 1rem;
 		background: radial-gradient(
@@ -340,7 +336,7 @@
 		border: 1px solid var(--color-stroke);
 		border-radius: 999px;
 		background: var(--color-panel);
-		font-size: 0.9375rem;
+		font-size: var(--text-small);
 	}
 
 	.pager[data-customizing] .stack {

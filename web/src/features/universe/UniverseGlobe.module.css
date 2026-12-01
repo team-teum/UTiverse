@@ -7,7 +7,7 @@
 .help {
 	max-inline-size: 19rem;
 	margin: 0.75rem 0 0;
-	font-size: 0.875rem;
+	font-size: var(--text-small);
 	text-wrap: balance;
 	text-align: center;
 	color: var(--color-lavender-light);
@@ -51,7 +51,7 @@
 		0 10px 24px rgb(0 0 0 / 40%),
 		0 0 32px rgb(190 154 250 / 30%);
 	color: #fff;
-	font-size: calc(14 * var(--dp));
+	font-size: var(--text-small);
 	font-weight: 700;
 	text-shadow: 0 1px 4px rgb(60 30 120 / 70%);
 	cursor: pointer;
@@ -324,7 +324,7 @@
 	border: 1px solid var(--color-stroke);
 	border-radius: 0.625rem;
 	background: var(--color-panel);
-	font-size: 0.8125rem;
+	font-size: var(--text-small);
 	line-height: 1.4;
 	white-space: nowrap;
 	overflow: hidden;
@@ -459,7 +459,7 @@
 
 	.help {
 		margin: 0;
-		font-size: 1rem;
+		font-size: var(--text-body);
 		text-align: start;
 		line-height: 1.6;
 	}
@@ -475,7 +475,7 @@
 		padding-inline: 1.25rem;
 		border-width: 2px;
 		border-radius: 999px;
-		font-size: 1rem;
+		font-size: var(--text-body);
 		font-weight: 700;
 	}
 

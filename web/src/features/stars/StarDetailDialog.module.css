@@ -9,7 +9,7 @@
 
 .date {
 	margin: 0;
-	font-size: calc(20 * var(--dp));
+	font-size: var(--text-subheading);
 	font-weight: 400;
 }
 
@@ -58,7 +58,7 @@
 
 .body {
 	margin: 0;
-	font-size: clamp(1rem, calc(20 * var(--dp)), 1.25rem);
+	font-size: var(--text-body);
 	line-height: 1.5;
 	white-space: pre-wrap;
 	text-wrap: pretty;

@@ -20,6 +20,11 @@
 	   너비·높이 중 더 좁은 쪽에 맞춰서, 창 크기를 바꿔도 부품 크기 비율은 그대로이고
 	   남는 공간은 각 화면의 레이아웃(가운데 정렬·여백)이 나눠 가진다. */
 	--dp: min(calc(100cqw / 402), calc(100cqh / 874));
-	--font-body: system-ui, sans-serif;
+	--font-body: "Pretendard", system-ui, sans-serif;
 	--font-pixel: "Galmuri11", var(--font-body);
+	--text-caption: 0.75rem;
+	--text-small: 0.875rem;
+	--text-body: 1rem;
+	--text-subheading: 1.25rem;
+	--text-heading: 1.5rem;
 }

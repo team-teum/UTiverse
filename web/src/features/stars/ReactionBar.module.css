@@ -96,7 +96,7 @@
 	border-radius: 999px;
 	background: var(--tone-strong);
 	color: #fff;
-	font-size: min(0.6875rem, 4.4cqi);
+	font-size: var(--text-caption);
 	font-weight: 700;
 	line-height: 1rem;
 	text-align: center;
@@ -106,7 +106,7 @@
 .label {
 	max-inline-size: 100%;
 	overflow: hidden;
-	font-size: min(0.6875rem, 4.5cqi);
+	font-size: var(--text-caption);
 	letter-spacing: -0.02em;
 	text-overflow: ellipsis;
 	color: #555;

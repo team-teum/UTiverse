@@ -31,7 +31,7 @@
 	background: transparent;
 	color: #fff;
 	font: inherit;
-	font-size: calc(15 * var(--dp));
+	font-size: var(--text-small);
 	font-weight: 700;
 	white-space: nowrap;
 	cursor: pointer;
@@ -84,7 +84,7 @@
 .note {
 	margin: calc(8 * var(--dp)) 0 0;
 	color: var(--color-lavender-light);
-	font-size: 0.75rem;
+	font-size: var(--text-caption);
 	text-align: center;
 }
 
@@ -179,7 +179,7 @@
 	border: 1px solid rgb(129 126 196 / 60%);
 	border-radius: 999px;
 	background: rgb(18 15 46 / 80%);
-	font-size: calc(14 * var(--dp));
+	font-size: var(--text-small);
 	font-weight: 700;
 }
 
@@ -194,7 +194,7 @@
 	background: #fffdfd;
 	box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
 	color: var(--color-ink);
-	font-size: calc(12 * var(--dp));
+	font-size: var(--text-caption);
 	line-height: 1.4;
 	text-align: center;
 	word-break: keep-all;
@@ -247,7 +247,7 @@
 		0 0 32px rgb(190 154 250 / 30%);
 	color: #fff;
 	font: inherit;
-	font-size: calc(14 * var(--dp));
+	font-size: var(--text-small);
 	font-weight: 700;
 	text-shadow: 0 1px 4px rgb(60 30 120 / 70%);
 	cursor: pointer;
@@ -311,14 +311,14 @@
 
 .needTitle {
 	margin: 0;
-	font-size: calc(16 * var(--dp));
+	font-size: var(--text-subheading);
 	font-weight: 700;
 }
 
 .needText {
 	margin: 0;
 	color: var(--color-lavender-light);
-	font-size: calc(13 * var(--dp));
+	font-size: var(--text-small);
 	line-height: 1.6;
 	word-break: keep-all;
 }
@@ -331,7 +331,7 @@
 
 .needActions button {
 	padding-inline: 8px;
-	font-size: calc(14 * var(--dp));
+	font-size: var(--text-small);
 	word-break: keep-all;
 }
 
@@ -367,7 +367,7 @@
 	border-radius: 999px;
 	background: rgb(11 7 20 / 80%);
 	color: var(--color-lavender-light);
-	font-size: calc(11 * var(--dp));
+	font-size: var(--text-caption);
 	white-space: nowrap;
 	transform: translate(-50%, -50%);
 }
@@ -387,7 +387,7 @@
 }
 
 .centerLabel {
-	font-size: calc(12 * var(--dp));
+	font-size: var(--text-caption);
 	font-weight: 700;
 }
 
@@ -423,7 +423,7 @@
 	border: 1px solid rgb(129 126 196 / 60%);
 	border-radius: 999px;
 	background: rgb(18 15 46 / 90%);
-	font-size: calc(11 * var(--dp));
+	font-size: var(--text-caption);
 	white-space: nowrap;
 }
 
@@ -432,7 +432,7 @@
 	gap: 10px;
 	align-items: center;
 	color: var(--color-lavender-light);
-	font-size: calc(12 * var(--dp));
+	font-size: var(--text-caption);
 }
 
 @container app-frame (width >= 64rem) {
@@ -453,7 +453,7 @@
 	}
 
 	.cardStar {
-		font-size: 0.875rem;
+		font-size: var(--text-small);
 	}
 
 	.nearby,
@@ -495,7 +495,7 @@
 	background: transparent;
 	color: #cfc8f5;
 	font: inherit;
-	font-size: 13px;
+	font-size: var(--text-small);
 	cursor: pointer;
 }
 
