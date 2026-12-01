@@ -1,22 +1,24 @@
-/* 배경 없이 화면 위에 얹힌다. 높이는 Figma 글자 영역(18~57) 기준 */
 .header {
 	position: relative;
 	z-index: 2;
 	flex: none;
-	block-size: calc(66 * var(--dp));
 	padding-block-start: env(safe-area-inset-top, 0px);
 	color: #fff;
 }
 
 .nav {
-	position: relative;
-	block-size: 100%;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-block-size: max(56px, calc(66 * var(--dp)));
+	padding-inline: max(12px, env(safe-area-inset-left, 0px))
+		max(16px, env(safe-area-inset-right, 0px));
 }
 
 .menu,
 .my,
 .home {
-	position: absolute;
+	flex: none;
 	display: grid;
 	place-items: center;
 	min-inline-size: 44px;
@@ -29,29 +31,17 @@
 	cursor: pointer;
 }
 
-/* MY: Inter Bold 32, 자간 -2.24, (279, 18) 51×39 → 오른쪽 끝에서 72 (화면 너비가 비율과 달라도 끝에 붙게) */
 .my {
-	inset-inline-end: calc(72 * var(--dp));
-	inset-block-start: calc(18 * var(--dp));
-	min-inline-size: calc(51 * var(--dp));
-	block-size: calc(39 * var(--dp));
+	min-inline-size: max(44px, calc(51 * var(--dp)));
 	font-size: calc(32 * var(--dp));
 	font-weight: 700;
 	letter-spacing: -0.07em;
 	line-height: 1;
 }
 
-/* 집 34×33, (343, 18) → 오른쪽 끝에서 25 */
-.home {
-	inset-inline-end: calc(25 * var(--dp));
-	inset-block-start: calc(18 * var(--dp));
-	min-inline-size: calc(34 * var(--dp));
-}
-
 .home svg {
 	inline-size: calc(46 * var(--dp));
 	block-size: calc(45.6 * var(--dp));
-	margin: calc(-2.6 * var(--dp)) calc(-6 * var(--dp)) calc(-10 * var(--dp));
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 4;
@@ -59,11 +49,8 @@
 	filter: drop-shadow(0 4px 4px rgb(0 0 0 / 25%));
 }
 
-/* ☰ (17, 22) 36×27 */
 .menu {
-	inset-inline-start: calc(35 * var(--dp) - 22px);
-	inset-block-start: calc(35.5 * var(--dp) - 22px);
-	z-index: 3;
+	margin-inline-end: auto;
 }
 
 .menu svg {
