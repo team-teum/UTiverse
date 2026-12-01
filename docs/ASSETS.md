@@ -105,7 +105,7 @@ Figma의 캘린더 이미지([49:6666](https://www.figma.com/design/aje3Gr9X9WnO
 | `web/public/fonts/Pretendard-Regular.subset.woff2` | 기본 UI | Regular (400), [SIL OFL 1.1](../web/public/fonts/Pretendard-OFL.txt) |
 | `web/public/fonts/Pretendard-Bold.subset.woff2` | 기본 UI 강조 | Bold (700), 같은 라이선스 |
 
-Pretendard는 제공받은 WOFF2 서브셋 중 두 굵기만 배포한다. 두 파일이 [공식 v1.3.9 배포본](https://github.com/orioncactus/pretendard/tree/v1.3.9/packages/pretendard/dist/web/static/woff2-subset)과 일치함을 확인했다. 웹폰트 교체 시 파일·라이선스, `web/src/styles/global.css`의 `@font-face`, `web/src/styles/tokens.css`의 토큰을 함께 확인한다. 사용 범위는 [시각 가이드](./DESIGN.md#글꼴)를 따른다.
+앱에서 쓰는 웹폰트와 라이선스만 `web/public/fonts/`에 둔다. 내려받은 전체 서브셋 폴더는 저장소에 넣지 않는다. Pretendard는 두 굵기만 배포하며, 두 파일이 [공식 v1.3.9 배포본](https://github.com/orioncactus/pretendard/tree/v1.3.9/packages/pretendard/dist/web/static/woff2-subset)과 일치함을 확인했다. 웹폰트 교체 시 파일·라이선스, `web/src/styles/global.css`의 `@font-face`, `web/src/styles/tokens.css`의 토큰을 함께 확인한다. 사용 범위는 [시각 가이드](./DESIGN.md#글꼴)를 따른다.
 
 ## 4. 내보내기 메모 (개발자용)
 
