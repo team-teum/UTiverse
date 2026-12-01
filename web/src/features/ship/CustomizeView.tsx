@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ColorPicker } from "../../components/ColorPicker";
 import {
 	AVATAR_TABS,
@@ -54,6 +54,11 @@ export function CustomizeView({
 	const category =
 		tab.categories.find((item) => item.key === categoryKey) ??
 		tab.categories[0];
+	const itemsId = useId();
+	const itemsRef = useRef<HTMLUListElement>(null);
+	const [scrollPosition, setScrollPosition] = useState<
+		"start" | "middle" | "end" | null
+	>(null);
 	const colorTrigger = useRef<HTMLButtonElement>(null);
 	const restoreColorFocus = useRef(false);
 	const value = look[category.key];
@@ -69,6 +74,38 @@ export function CustomizeView({
 		restoreColorFocus.current = false;
 		colorTrigger.current?.focus({ preventScroll: true });
 	}, [picking]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 목록 교체나 아이템 수 변경은 목록 너비를 바꾸지 않아도 다시 측정해야 한다.
+	useLayoutEffect(() => {
+		const items = itemsRef.current;
+		if (!items) {
+			setScrollPosition(null);
+			return;
+		}
+
+		const updatePosition = () => {
+			const end = items.scrollWidth - items.clientWidth;
+			// scrollLeft can be fractional even though the widths are rounded.
+			setScrollPosition(
+				end <= 1
+					? null
+					: items.scrollLeft <= 1
+						? "start"
+						: items.scrollLeft >= end - 1
+							? "end"
+							: "middle",
+			);
+		};
+
+		updatePosition();
+		const observer = new ResizeObserver(updatePosition);
+		observer.observe(items);
+		items.addEventListener("scroll", updatePosition, { passive: true });
+		return () => {
+			observer.disconnect();
+			items.removeEventListener("scroll", updatePosition);
+		};
+	}, [category.key, options.length, picking]);
 
 	return (
 		<section className={styles.view} aria-label="꾸미기">
@@ -148,7 +185,12 @@ export function CustomizeView({
 						}}
 					/>
 				) : (
-					<ul className={styles.items} aria-label={`${category.label} 고르기`}>
+					<ul
+						id={itemsId}
+						ref={itemsRef}
+						className={styles.items}
+						aria-label={`${category.label} 고르기`}
+					>
 						{category.picker && (
 							<li>
 								<button
@@ -213,8 +255,34 @@ export function CustomizeView({
 						})}
 					</ul>
 				)}
-				{!picking && category.options.length > 4 && (
-					<p className={styles.foot}>옆으로 넘겨 보기 →</p>
+				{!picking && scrollPosition && (
+					<>
+						<p className={styles.foot}>옆으로 넘겨 보기 →</p>
+						<div className={styles.scrollControls}>
+							{(["start", "end"] as const).map((edge) => (
+								<button
+									key={edge}
+									type="button"
+									aria-controls={itemsId}
+									aria-disabled={scrollPosition === edge}
+									aria-label={
+										edge === "start"
+											? "이전 꾸미기 아이템"
+											: "다음 꾸미기 아이템"
+									}
+									onClick={() => {
+										const items = itemsRef.current;
+										if (!items || scrollPosition === edge) return;
+										items.scrollBy({
+											left: items.clientWidth * (edge === "start" ? -0.8 : 0.8),
+										});
+									}}
+								>
+									{edge === "start" ? "‹ 이전" : "다음 ›"}
+								</button>
+							))}
+						</div>
+					</>
 				)}
 			</div>
 		</section>
