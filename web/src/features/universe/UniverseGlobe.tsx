@@ -30,6 +30,7 @@ import styles from "./UniverseGlobe.module.css";
 const STEP = Math.PI / 8;
 const FLIGHT_MS = 680;
 const TRAIL_FOCUS_MS = 800;
+const RECENTER_MS = 600;
 const VISIT_STATE = { fromUniverse: true };
 const STREAKS = Array.from({ length: 24 }, (_, index) => ({
 	angle: `${(index * 137.5) % 360}deg`,
@@ -116,12 +117,12 @@ export function UniverseGlobe({
 			historyViews.get(entryKey) ??
 			(resumeView ? latestViews.get(viewerId) : undefined),
 	);
+	const ownSlot = profiles.findIndex((p) => p.id === viewerId);
 	const [rotation, setRotation] = useState<Rotation>(() => {
 		if (origin) return origin.rotation;
-		const slot = profiles.findIndex((p) => p.id === viewerId);
-		return slot < 0
+		return ownSlot < 0
 			? NO_ROTATION
-			: facePoint(spherePoint(slot, profiles.length));
+			: facePoint(spherePoint(ownSlot, profiles.length));
 	});
 	const rotationRef = useRef(rotation);
 	rotationRef.current = rotation;
@@ -140,46 +141,50 @@ export function UniverseGlobe({
 		profileId: string;
 	} | null>(null);
 	const [announcement, setAnnouncement] = useState("");
-	const frameTrails = useEffectEvent(
-		(trails: NonNullable<typeof revealTrails>) => {
-			const primary = trails.at(-1)?.id;
-			const mine = profiles.findIndex((profile) => profile.id === viewerId);
-			const neighbor = profiles.findIndex((profile) => profile.id === primary);
-			if (mine < 0 || neighbor < 0) return;
-			const from = rotationRef.current;
-			const to = facePair(
-				spherePoint(mine, profiles.length),
-				spherePoint(neighbor, profiles.length),
-				from,
-			);
-			let frame = 0;
-			function cancel() {
-				window.cancelAnimationFrame(frame);
-				reframing.current = null;
-			}
-			function finish() {
-				cancel();
-				setRotation(to);
-				setReadyReveal(trails);
-			}
-			if (reducedMotion) {
+	function frameRotation(to: Rotation, duration: number, onFinish: () => void) {
+		reframing.current?.cancel();
+		const from = rotationRef.current;
+		let frame = 0;
+		function cancel() {
+			window.cancelAnimationFrame(frame);
+			if (reframing.current?.cancel === cancel) reframing.current = null;
+		}
+		function finish() {
+			cancel();
+			setRotation(to);
+			onFinish();
+		}
+		if (reducedMotion) {
+			finish();
+			return;
+		}
+		const start = performance.now();
+		function tick(now: number) {
+			const progress = Math.max(0, (now - start) / duration);
+			if (progress >= 1) {
 				finish();
 				return;
 			}
-			const start = performance.now();
-			function tick(now: number) {
-				const progress = Math.max(0, (now - start) / TRAIL_FOCUS_MS);
-				if (progress >= 1) {
-					finish();
-					return;
-				}
-				const eased = (1 - Math.cos(Math.PI * progress)) / 2;
-				setRotation(blendRotation(from, to, eased));
-				frame = window.requestAnimationFrame(tick);
-			}
-			reframing.current = { cancel, finish };
+			const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+			setRotation(blendRotation(from, to, eased));
 			frame = window.requestAnimationFrame(tick);
-			return cancel;
+		}
+		reframing.current = { cancel, finish };
+		frame = window.requestAnimationFrame(tick);
+		return cancel;
+	}
+
+	const frameTrails = useEffectEvent(
+		(trails: NonNullable<typeof revealTrails>) => {
+			const primary = trails.at(-1)?.id;
+			const neighbor = profiles.findIndex((profile) => profile.id === primary);
+			if (ownSlot < 0 || neighbor < 0) return;
+			const to = facePair(
+				spherePoint(ownSlot, profiles.length),
+				spherePoint(neighbor, profiles.length),
+				rotationRef.current,
+			);
+			return frameRotation(to, TRAIL_FOCUS_MS, () => setReadyReveal(trails));
 		},
 	);
 	useLayoutEffect(() => {
@@ -198,7 +203,13 @@ export function UniverseGlobe({
 		});
 	}, [autoRotate, flight, reducedMotion]);
 
-	useEffect(() => () => zoomRef.current?.cancel(), []);
+	useEffect(
+		() => () => {
+			zoomRef.current?.cancel();
+			reframing.current?.cancel();
+		},
+		[],
+	);
 
 	useLayoutEffect(() => {
 		// End the current flight without playing the remaining zoom.
@@ -337,6 +348,21 @@ export function UniverseGlobe({
 		return true;
 	}
 
+	function recenter() {
+		if (ownSlot < 0 || zoomRef.current || dragRef.current) return;
+		const point = spherePoint(ownSlot, profiles.length);
+		const current = rotationRef.current;
+		if (projectPoint(point, current).depth < -1 + 1e-8) {
+			reframing.current?.cancel();
+			setAnnouncement("내 별이 이미 가운데에 있어요.");
+			return;
+		}
+		setAnnouncement("");
+		frameRotation(facePoint(point, current), RECENTER_MS, () => {
+			setAnnouncement("내 별을 가운데로 옮겼어요.");
+		});
+	}
+
 	function rotateWithKey(direction: (typeof DIRECTIONS)[number]) {
 		if (zoomRef.current) return;
 		reframing.current?.cancel();
@@ -364,8 +390,10 @@ export function UniverseGlobe({
 			moved: false,
 		};
 		// 원래 누른 링크/버튼이 capture해야 짧은 탭의 native click이 유지된다.
-		const target = (event.target as Element).closest<HTMLElement>("a, button");
-		target?.setPointerCapture(event.pointerId);
+		const target =
+			(event.target as Element).closest<HTMLElement>("a, button") ??
+			event.currentTarget;
+		target.setPointerCapture(event.pointerId);
 	}
 
 	function moveDrag(event: PointerEvent<HTMLDivElement>) {
@@ -410,7 +438,7 @@ export function UniverseGlobe({
 		profile,
 		point: projectPoint(spherePoint(index, profiles.length), rotation),
 	}));
-	const mine = stars.find((s) => s.profile.id === viewerId)?.point;
+	const mine = stars[ownSlot]?.point;
 	const neighbors = stars.filter(({ profile }) => linked.has(profile.id));
 
 	const pulseNextStar = useEffectEvent(() => {
@@ -459,7 +487,20 @@ export function UniverseGlobe({
 	const gradientId = (id: string) => `globe-link-${id}-${suffix}`;
 
 	return (
-		<div className={styles.view}>
+		<div
+			className={`${styles.view} ${dragging ? styles.dragging : ""}`}
+			onPointerMove={moveDrag}
+			onPointerUp={endDrag}
+			onPointerCancel={cancelDrag}
+			onLostPointerCapture={cancelDrag}
+		>
+			<div
+				className={styles.dragSurface}
+				aria-hidden="true"
+				onPointerDown={(event) => {
+					if (event.pointerType === "mouse") startDrag(event);
+				}}
+			/>
 			<p id={helpId} className="sr-only">
 				방향키를 눌러 우주를 돌릴 수 있어요.
 			</p>
@@ -468,15 +509,11 @@ export function UniverseGlobe({
 			>
 				<div
 					ref={globeRef}
-					className={`${styles.globe} ${dragging ? styles.dragging : ""}`}
+					className={styles.globe}
 					onKeyDownCapture={(event) => {
 						if (event.key === "Tab") reframing.current?.cancel();
 					}}
 					onPointerDown={startDrag}
-					onPointerMove={moveDrag}
-					onPointerUp={endDrag}
-					onPointerCancel={cancelDrag}
-					onLostPointerCapture={cancelDrag}
 				>
 					{/* 처음 한 번: 구 위에서 손가락이 좌우로 밀어 보인다. 한 번 돌리면 다시 나오지 않는다 */}
 					{showRotationHint && showSwipeHint && !flight && (
@@ -564,9 +601,11 @@ export function UniverseGlobe({
 										onClick={(event) => handleVisitClick(event, profile, front)}
 									>
 										<span
-											className={`${styles.dot} ${pulsing ? styles.pulse : ""} ${self ? styles.mine : ""} ${revealed ? styles.revealStar : ""}`}
+											className={`${styles.dot} ${pulsing ? styles.pulse : ""} ${revealed ? styles.revealStar : ""}`}
 											aria-hidden="true"
-										/>
+										>
+											{self && <span className={styles.ownDust} />}
+										</span>
 										<span className={styles.name}>
 											{profile.nickname}
 											{self ? " · 나" : ""}
@@ -607,6 +646,22 @@ export function UniverseGlobe({
 					</div>
 				)}
 			</div>
+			{mine && (
+				<button
+					type="button"
+					className={styles.recenter}
+					aria-label="내 별 찾기"
+					aria-disabled={flight !== null}
+					title="내 별 찾기"
+					onClick={recenter}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="12" cy="12" r="7" />
+						<circle cx="12" cy="12" r="2" fill="currentColor" />
+						<path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+					</svg>
+				</button>
+			)}
 			<div className={styles.controls}>
 				<p className={styles.help}>
 					드래그해서 둘러보세요.

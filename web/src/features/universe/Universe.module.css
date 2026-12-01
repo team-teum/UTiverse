@@ -1,8 +1,10 @@
 .screen {
-	/* 트랜스젠더 프라이드 색은 우주 장면의 빛에만 사용한다. */
+	/* 트랜스젠더 프라이드 색은 우주 장면 안에서만 사용한다. */
 	--universe-blue: #5bcefa;
 	--universe-pink: #f5a9b8;
 	--universe-white: #fff;
+	/* 넓은 화면의 드래그 영역과 찾기 버튼은 별 무대가 아니라 우주 화면을 기준으로 둔다. */
+	position: relative;
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;

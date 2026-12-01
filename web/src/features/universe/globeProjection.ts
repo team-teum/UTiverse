@@ -39,14 +39,17 @@ export function spherePoint(index: number, count: number) {
 	return { x: Math.cos(angle) * ring, y, z: Math.sin(angle) * ring };
 }
 
-/** Rotate a unit sphere point onto the front-facing axis without changing its slot. */
-export function facePoint({
-	x,
-	y,
-	z,
-}: ReturnType<typeof spherePoint>): Rotation {
-	if (z >= 1) return { w: 0, x: 0, y: 1, z: 0 };
-	return normalize({ w: 1 - z, x: -y, y: x, z: 0 });
+/** Center a unit sphere point with the shortest turn from the current view. */
+export function facePoint(
+	point: ReturnType<typeof spherePoint>,
+	current = NO_ROTATION,
+): Rotation {
+	const { x, y, z } = rotatePoint(point, current);
+	const turn =
+		z >= 1
+			? { w: 0, x: 0, y: 1, z: 0 }
+			: normalize({ w: 1 - z, x: -y, y: x, z: 0 });
+	return normalize(multiply(turn, current));
 }
 
 /** Frame the midpoint; nearly opposite stars are better shown as a partial trail. */
@@ -61,10 +64,7 @@ export function facePair(
 	const length = Math.hypot(x, y, z);
 	const midpoint =
 		length < 0.4 ? from : { x: x / length, y: y / length, z: z / length };
-	// Center the pair with a camera-relative correction instead of resetting the roll.
-	return normalize(
-		multiply(facePoint(rotatePoint(midpoint, current)), current),
-	);
+	return facePoint(midpoint, current);
 }
 
 /** Blend along the shorter turn; q and -q represent the same rotation. */

@@ -35,6 +35,19 @@ describe("globe projection", () => {
 		}
 	});
 
+	it("recenters from the current view, including a fully hidden star", () => {
+		const point = spherePoint(9, 29);
+		const initial = facePoint(point);
+		const turned = rotateBy(initial, Math.PI, 0);
+		assertClose(projectPoint(point, turned).depth, 1);
+		for (const current of [turned, rotateBy(initial, 1.7, -0.8)]) {
+			const centered = projectPoint(point, facePoint(point, current));
+			assertClose(centered.x, 0);
+			assertClose(centered.y, 0);
+			assertClose(centered.depth, -1);
+		}
+	});
+
 	it("frames two stars evenly and keeps the viewer centered for opposite pairs", () => {
 		const mine = { x: 0, y: 0, z: -1 };
 		const neighbor = { x: 1, y: 0, z: 0 };

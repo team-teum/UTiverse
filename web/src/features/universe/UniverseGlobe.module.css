@@ -13,8 +13,56 @@
 	color: var(--color-lavender-light);
 }
 
+.dragSurface {
+	display: none;
+}
+
 .stage {
+	position: relative;
+	grid-area: 1 / 1;
 	inline-size: 100%;
+}
+
+.recenter {
+	z-index: 1;
+	display: grid;
+	grid-area: 1 / 1;
+	align-self: end;
+	justify-self: end;
+	place-items: center;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	margin: 4px;
+	padding: 0;
+	border: 1px solid var(--color-stroke);
+	border-radius: 50%;
+	background: var(--color-panel);
+	color: var(--color-lavender-light);
+	cursor: pointer;
+}
+
+.recenter svg {
+	inline-size: 22px;
+	block-size: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.recenter:focus-visible {
+	outline-offset: 3px;
+}
+
+.recenter[aria-disabled="true"] {
+	opacity: 0.5;
+	cursor: default;
+}
+
+@media (hover: hover) {
+	.recenter:hover:not([aria-disabled="true"]) {
+		border-color: currentColor;
+	}
 }
 
 .controls {
@@ -205,10 +253,51 @@
 	}
 }
 
-.mine {
-	outline: 1px solid #ffe8f5;
-	outline-offset: 3px;
-	border-radius: 50%;
+.ownDust {
+	position: absolute;
+	inset: -13px;
+	background:
+		radial-gradient(
+			circle at 22% 24%,
+			var(--universe-pink) 1.3px,
+			transparent 2px
+		),
+		radial-gradient(
+			circle at 35% 10%,
+			var(--universe-pink) 0.6px,
+			transparent 1.3px
+		),
+		radial-gradient(
+			circle at 8% 37%,
+			var(--universe-blue) 0.5px,
+			transparent 1.2px
+		),
+		radial-gradient(
+			circle at 16% 54%,
+			var(--universe-pink) 0.7px,
+			transparent 1.5px
+		),
+		radial-gradient(
+			circle at 78% 28%,
+			var(--universe-blue) 0.7px,
+			transparent 1.4px
+		),
+		radial-gradient(
+			circle at 85% 52%,
+			var(--universe-blue) 1.3px,
+			transparent 2px
+		),
+		radial-gradient(
+			circle at 71% 74%,
+			var(--universe-blue) 0.8px,
+			transparent 1.5px
+		),
+		radial-gradient(
+			circle at 94% 68%,
+			var(--universe-pink) 0.5px,
+			transparent 1.3px
+		);
+	pointer-events: none;
 }
 
 .stars {
@@ -439,9 +528,29 @@
 		margin-inline: auto;
 	}
 
+	@media (any-pointer: fine) {
+		.dragSurface {
+			position: absolute;
+			inset: 0;
+			display: block;
+			cursor: grab;
+		}
+
+		.dragging .dragSurface {
+			cursor: grabbing;
+		}
+	}
+
 	.stage {
 		container-type: inline-size;
 		max-inline-size: min(36rem, 77cqh);
+	}
+
+	.recenter {
+		position: absolute;
+		inset-block-end: 1.5rem;
+		inset-inline-end: 1.5rem;
+		margin: 0;
 	}
 
 	.globe {
@@ -518,6 +627,13 @@
 		border: 1px solid GrayText;
 		clip-path: none;
 		transform: rotate(45deg) scale(0.6);
+	}
+
+	.ownDust {
+		inset: -4px;
+		border: 2px solid LinkText;
+		border-radius: 50%;
+		background: none;
 	}
 
 	.name {
