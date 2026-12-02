@@ -41,8 +41,10 @@ interface ShipPageProps {
 	startAtCustomize?: boolean;
 	/** 꾸미기 쪽으로 넘어간 비율이 바뀔 때 (0 = 별자리, 1 = 꾸미기) */
 	onProgress?: (progress: number) => void;
-	/** 꾸미기 장에서 우주선 아래에 보일 저장·돌아가기 버튼 */
-	customizeActions?: ReactNode;
+	/** 꾸미기 장에서 우주선 아래에 보일 돌아가기 버튼 */
+	customizeBack?: ReactNode;
+	/** 아이템을 고른 뒤 쓰는 꾸미기 패널 하단 조작 */
+	customizeFooter?: ReactNode;
 	/** 별자리 장으로 돌아가기 전에 물어볼 게 있으면 false (저장 안 한 꾸미기) */
 	beforeClose?: () => boolean;
 	/** 값이 바뀌면 별자리 장으로 돌아간다 (저장 뒤 등) */
@@ -63,7 +65,8 @@ export function ShipPage({
 	customize,
 	startAtCustomize,
 	onProgress,
-	customizeActions,
+	customizeBack,
+	customizeFooter,
 	beforeClose,
 	closeSignal = 0,
 	onBack,
@@ -76,6 +79,7 @@ export function ShipPage({
 	const openedFromHint = useRef(false);
 	const hintRef = useRef<HTMLDivElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
+	const panelScrollRef = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(Boolean(customize && startAtCustomize));
 	const previousOpen = useRef(open);
 
@@ -140,7 +144,7 @@ export function ShipPage({
 	useEffect(() => {
 		if (closeSignal > 0) {
 			setOpen(false);
-			panelRef.current?.scrollTo({ top: 0 });
+			panelScrollRef.current?.scrollTo({ top: 0 });
 		}
 	}, [closeSignal]);
 
@@ -149,7 +153,7 @@ export function ShipPage({
 			return;
 		}
 		setOpen(next);
-		if (!next) panelRef.current?.scrollTo({ top: 0 });
+		if (!next) panelScrollRef.current?.scrollTo({ top: 0 });
 	}
 
 	function isSideBySide(element: HTMLElement) {
@@ -160,7 +164,7 @@ export function ShipPage({
 
 	function onTouchStart(event: TouchEvent<HTMLElement>) {
 		if (isSideBySide(event.currentTarget)) return;
-		const panel = panelRef.current;
+		const panel = panelScrollRef.current;
 		const inPanel = Boolean(panel?.contains(event.target as Node));
 		touch.current = {
 			x: event.touches[0].clientX,
@@ -190,7 +194,7 @@ export function ShipPage({
 			return;
 		const now = Date.now();
 		if (now - lastWheel.current < 700) return;
-		const panel = panelRef.current;
+		const panel = panelScrollRef.current;
 		const inPanel = Boolean(panel?.contains(event.target as Node));
 		if (!open && event.deltaY > 25) {
 			lastWheel.current = now;
@@ -397,10 +401,10 @@ export function ShipPage({
 
 				{customize && (
 					<>
-						{/* 우주선과 패널 사이 한 칸: 위에선 "위로 스와이프", 꾸미기에선 저장·돌아가기 */}
+						{/* 우주선과 패널 사이 한 칸: 위에선 "위로 스와이프", 꾸미기에선 돌아가기 */}
 						<div ref={hintRef} className={styles.hintSlot}>
-							{open && customizeActions ? (
-								customizeActions
+							{open && customizeBack ? (
+								customizeBack
 							) : (
 								<button
 									type="button"
@@ -451,7 +455,10 @@ export function ShipPage({
 							}
 							inert={!open}
 						>
-							{customize}
+							<div ref={panelScrollRef} className={styles.customizeScroll}>
+								{customize}
+							</div>
+							{open && customizeFooter}
 						</div>
 					</>
 				)}

@@ -142,7 +142,7 @@
 	overscroll-behavior-x: contain;
 	scroll-snap-type: x proximity;
 	scroll-padding-inline: calc(12 * var(--dp));
-	touch-action: pan-x;
+	touch-action: pan-x pan-y;
 	list-style: none;
 }
 
@@ -247,7 +247,7 @@
 	display: none;
 }
 
-@media (any-hover: hover) and (any-pointer: fine) {
+@media (hover: hover) and (pointer: fine) {
 	.foot {
 		display: none;
 	}

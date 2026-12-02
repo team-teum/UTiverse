@@ -162,8 +162,8 @@ function OwnedShip({ me }: { me: Profile }) {
 				}}
 				closeSignal={closeSignal}
 				beforeClose={canClosePanel}
-				customizeActions={
-					<div className={styles.actions}>
+				customizeBack={
+					<div className={styles.backRow}>
 						<button
 							type="button"
 							className={styles.back}
@@ -173,6 +173,10 @@ function OwnedShip({ me }: { me: Profile }) {
 						>
 							← 돌아가기
 						</button>
+					</div>
+				}
+				customizeFooter={
+					<div className={styles.saveFooter}>
 						<span className={styles.state} aria-live="polite">
 							{saving ? "저장 중…" : dirty ? "저장 안 됨" : "저장됨 ✓"}
 						</span>

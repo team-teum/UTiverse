@@ -164,13 +164,20 @@
 }
 
 .customize {
+	display: flex;
+	flex-direction: column;
 	box-sizing: border-box;
 	block-size: var(--panel-height, auto);
 	transition: opacity 360ms ease;
+	padding-block-end: calc(12 * var(--dp));
+}
+
+.customizeScroll {
+	flex: 1 1 auto;
+	min-block-size: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	touch-action: pan-y;
-	padding-block-end: calc(12 * var(--dp));
 }
 
 .hintSmall {
@@ -358,6 +365,10 @@
 
 	.customize {
 		block-size: auto;
+	}
+
+	.customizeScroll {
 		overflow: visible;
+		touch-action: auto;
 	}
 }
