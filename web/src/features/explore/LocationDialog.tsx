@@ -27,7 +27,12 @@ export function LocationDialog({
 	const authorize = useParticipation();
 	const titleId = useId();
 	const [sido, setSido] = useState(current?.sido ?? "");
-	const [sigungu, setSigungu] = useState(current?.sigungu ?? "");
+	// 개편으로 사라진 이름(예: 인천 서구)이면 다시 고르게 비워 둔다.
+	const [sigungu, setSigungu] = useState(
+		current && REGIONS[current.sido]?.includes(current.sigungu)
+			? current.sigungu
+			: "",
+	);
 	const [visible, setVisible] = useState(current?.visible ?? false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
