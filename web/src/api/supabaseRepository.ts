@@ -6,6 +6,7 @@ import {
 	SHIP_TABS,
 	withLook,
 } from "../pixel/look";
+import type { Json, Tables } from "./database.types";
 import {
 	getPreviewClient,
 	signInPreview,
@@ -16,7 +17,7 @@ import {
 import { createSupabasePreferences } from "./supabasePreferences";
 import {
 	type Comment,
-	type DistanceTier,
+	type CommentNotification,
 	type Profile,
 	REACTION_TYPES,
 	type ReactionSummary,
@@ -31,27 +32,15 @@ const commentFields =
 	"id,star_id,parent_id,body,created_at,author:profiles!comments_profile_id_fkey(id,nickname)";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-interface ProfileRow {
-	id: string;
-	nickname: string;
-	tagline: string;
-	is_example: boolean;
-	look: Partial<Look>;
-}
-interface StarRow {
-	id: string;
-	profile_id: string;
-	body: string;
-	created_at: string;
-}
-interface CommentRow {
-	id: string;
-	star_id: string;
-	parent_id: string | null;
-	body: string;
-	created_at: string;
-	author: Comment["author"];
-}
+type ProfileRow = Pick<
+	Tables<"profiles">,
+	"id" | "nickname" | "tagline" | "is_example"
+> & { look: Json };
+type StarRow = Tables<"stars">;
+type CommentRow = Pick<
+	Tables<"comments">,
+	"id" | "star_id" | "parent_id" | "body" | "created_at"
+> & { author: Comment["author"] };
 
 // Profile rows are public, so only renderer-supported values enter the renderer.
 const categories = [...AVATAR_TABS, ...SHIP_TABS].flatMap(
@@ -59,27 +48,27 @@ const categories = [...AVATAR_TABS, ...SHIP_TABS].flatMap(
 );
 function toProfile(row: ProfileRow): Profile {
 	const look = withLook();
-	for (const category of categories) {
-		const value = row.look[category.key];
-		if (typeof value === "string" && isLookValue(category, value))
-			look[category.key] = value;
+	const saved = row.look;
+	if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+		for (const category of categories) {
+			const value = saved[category.key];
+			if (typeof value === "string" && isLookValue(category, value))
+				look[category.key] = value;
+		}
 	}
 	return {
 		id: row.id,
 		nickname: row.nickname,
 		tagline: row.tagline,
-		isExample: row.is_example,
+		isExample: row.is_example ?? false,
 		look,
 		identity: null,
 	};
 }
-interface IdentityRow {
-	profile_id?: string;
+function toPublicIdentity(row: {
 	ids: string[];
 	other: string;
-	visible?: boolean;
-}
-function toPublicIdentity(row: IdentityRow): Identity | null {
+}): Identity | null {
 	const ids = row.ids.filter(isIdentityId);
 	return ids.length ? { ids, other: row.other, visible: true } : null;
 }
@@ -152,9 +141,9 @@ export function createSupabaseRepository(): Repository {
 			profile_ids: profileIds,
 		});
 		if (error) return found;
-		for (const row of data as IdentityRow[]) {
+		for (const row of data) {
 			const identity = toPublicIdentity(row);
-			if (row.profile_id && identity) found.set(row.profile_id, identity);
+			if (identity) found.set(row.profile_id, identity);
 		}
 		return found;
 	}
@@ -162,7 +151,7 @@ export function createSupabaseRepository(): Repository {
 		const client = await getPreviewClient();
 		const { data, error } = await client.rpc("my_identity");
 		if (error) throw new Error("내 정체성 정보를 불러오지 못했어요.");
-		const row = (data as IdentityRow[])[0];
+		const row = data[0];
 		return row
 			? {
 					ids: row.ids.filter(isIdentityId),
@@ -201,7 +190,7 @@ export function createSupabaseRepository(): Repository {
 			.from("profiles")
 			.select(profileFields)
 			.eq("id", id)
-			.maybeSingle<ProfileRow>();
+			.maybeSingle();
 		if (error) throw new Error("프로필을 불러오지 못했어요.");
 		return data ? toProfile(data) : null;
 	}
@@ -223,10 +212,10 @@ export function createSupabaseRepository(): Repository {
 		const client = await getPreviewClient();
 		const { data, error } = await client
 			.from("profiles")
-			.update(values)
+			.update({ ...values, look: values.look && { ...values.look } })
 			.eq("id", id)
 			.select(profileFields)
-			.single<ProfileRow>();
+			.single();
 		if (error) throw new Error("프로필을 저장하지 못했어요.");
 		notify();
 		return { ...toProfile(data), identity };
@@ -242,10 +231,7 @@ export function createSupabaseRepository(): Repository {
 				.order("id")
 				.limit(500);
 			const last = roster.at(-1);
-			const { data, error } = await (last
-				? query.gt("id", last.id)
-				: query
-			).returns<typeof roster>();
+			const { data, error } = await (last ? query.gt("id", last.id) : query);
 			if (error) throw new Error("우주를 불러오지 못했어요.");
 			roster.push(...data);
 			if (data.length < 500) return roster;
@@ -255,9 +241,7 @@ export function createSupabaseRepository(): Repository {
 		const id = await myId();
 		const client = await getPreviewClient();
 		const query = client.from("profiles").select(profileFields).order("id");
-		const { data, error } = await (id ? query.neq("id", id) : query).returns<
-			ProfileRow[]
-		>();
+		const { data, error } = await (id ? query.neq("id", id) : query);
 		if (error) throw new Error("우주선을 불러오지 못했어요.");
 		return withIdentities(data.map(toProfile));
 	}
@@ -269,8 +253,7 @@ export function createSupabaseRepository(): Repository {
 			.select(starFields)
 			.eq("profile_id", profileId)
 			.order("created_at")
-			.order("id")
-			.returns<StarRow[]>();
+			.order("id");
 		if (error) throw new Error("별을 불러오지 못했어요.");
 		return data.map(toStar);
 	}
@@ -281,7 +264,7 @@ export function createSupabaseRepository(): Repository {
 			.from("stars")
 			.select(starFields)
 			.eq("id", id)
-			.maybeSingle<StarRow>();
+			.maybeSingle();
 		if (error) throw new Error("별을 불러오지 못했어요.");
 		return data ? toStar(data) : null;
 	}
@@ -321,7 +304,7 @@ export function createSupabaseRepository(): Repository {
 				viewerId ? client.rpc("my_globe_links") : { data: [], error: null },
 			]);
 			if (links.error) throw new Error("우주를 불러오지 못했어요.");
-			return { profiles, viewerId, linkedIds: (links.data ?? []) as string[] };
+			return { profiles, viewerId, linkedIds: links.data ?? [] };
 		},
 		listStars,
 		getStar,
@@ -360,10 +343,8 @@ export function createSupabaseRepository(): Repository {
 			const client = await getPreviewClient();
 			const { data, error } = await client.rpc("similar_profiles");
 			if (error) throw new Error("닮은 별을 불러오지 못했어요.");
-			const rows = data as (ProfileRow &
-				IdentityRow & { shared: string[]; all_match: boolean })[];
 			const result: SimilarShip[] = [];
-			for (const row of rows) {
+			for (const row of data) {
 				const identity = toPublicIdentity(row);
 				const shared = row.shared.filter(isIdentityId);
 				if (identity && shared.length)
@@ -381,8 +362,7 @@ export function createSupabaseRepository(): Repository {
 				card_count: count,
 			});
 			if (error) throw new Error("우주선을 불러오지 못했어요.");
-			const rows = data as (ProfileRow & { latest_star: string | null })[];
-			return rows.map((row) => ({
+			return data.map((row) => ({
 				profile: toProfile(row),
 				latestStar: row.latest_star,
 			}));
@@ -395,7 +375,7 @@ export function createSupabaseRepository(): Repository {
 				.from("stars")
 				.insert({ profile_id: id, body: body.trim() })
 				.select(starFields)
-				.single<StarRow>();
+				.single();
 			if (error) throw new Error("별을 저장하지 못했어요.");
 			notify();
 			return toStar(data);
@@ -419,8 +399,7 @@ export function createSupabaseRepository(): Repository {
 				.select(commentFields)
 				.eq("star_id", starId)
 				.order("created_at")
-				.order("id")
-				.returns<CommentRow[]>();
+				.order("id");
 			if (error) throw new Error("댓글을 불러오지 못했어요.");
 			return data.map(toComment);
 		},
@@ -432,8 +411,7 @@ export function createSupabaseRepository(): Repository {
 				.select(`${commentFields},stars!inner(profile_id)`)
 				.eq("stars.profile_id", profileId)
 				.order("created_at")
-				.order("id")
-				.returns<CommentRow[]>();
+				.order("id");
 			if (error) throw new Error("댓글을 불러오지 못했어요.");
 			return data.map(toComment);
 		},
@@ -449,7 +427,7 @@ export function createSupabaseRepository(): Repository {
 					body: body.trim(),
 				})
 				.select(commentFields)
-				.single<CommentRow>();
+				.single();
 			if (error) throw new Error("댓글을 저장하지 못했어요.");
 			notify();
 			return toComment(data);
@@ -460,6 +438,39 @@ export function createSupabaseRepository(): Repository {
 				target_id: id,
 			});
 			if (error) throw new Error("댓글을 지우지 못했어요.");
+			notify();
+		},
+		async listCommentNotifications() {
+			if (!(await getSession())) return [];
+			const client = await getPreviewClient();
+			const { data, error } = await client
+				.from("comment_notifications")
+				.select("comment_id,star_id,star_owner_id,kind,created_at,is_read")
+				.order("created_at", { ascending: false })
+				.order("comment_id", { ascending: false })
+				.limit(50);
+			if (error) throw new Error("알림을 불러오지 못했어요.");
+			return data.map((row): CommentNotification => {
+				if (row.kind !== "comment" && row.kind !== "reply")
+					throw new Error("알림을 불러오지 못했어요.");
+				return {
+					commentId: row.comment_id,
+					starId: row.star_id,
+					starOwnerId: row.star_owner_id,
+					kind: row.kind,
+					createdAt: row.created_at,
+					isRead: row.is_read,
+				};
+			});
+		},
+		async markCommentNotificationsRead(commentIds) {
+			if (!commentIds.length) return;
+			const client = await getPreviewClient();
+			const { error } = await client
+				.from("comment_notifications")
+				.update({ is_read: true })
+				.in("comment_id", commentIds);
+			if (error) throw new Error("알림을 읽음으로 표시하지 못했어요.");
 			notify();
 		},
 		async getReactions(id) {
@@ -473,9 +484,7 @@ export function createSupabaseRepository(): Repository {
 				mine: [],
 			};
 			for (const kind of REACTION_TYPES) {
-				const row = (
-					data as { kind: string; total: number; mine: boolean }[]
-				).find((row) => row.kind === kind);
+				const row = data.find((row) => row.kind === kind);
 				if (row) result.counts[kind] = row.total;
 				if (row?.mine) result.mine.push(kind);
 			}
@@ -506,9 +515,12 @@ export function createSupabaseRepository(): Repository {
 			if (error?.message === "NEARBY_RATE_LIMIT")
 				throw new Error("잠시 뒤에 주변 별을 다시 찾아 주세요.");
 			if (error) throw new Error("주변 별을 불러오지 못했어요.");
-			const rows = data as (ProfileRow & { tier: DistanceTier })[];
-			const profiles = await withIdentities(rows.map(toProfile));
-			return rows.map((row, i) => ({ profile: profiles[i], tier: row.tier }));
+			const profiles = await withIdentities(data.map(toProfile));
+			return data.map(({ tier }, i) => {
+				if (tier !== "sigungu" && tier !== "sido" && tier !== "nation")
+					throw new Error("주변 별을 불러오지 못했어요.");
+				return { profile: profiles[i], tier };
+			});
 		},
 		readScope: () => scope,
 		subscribe(listener) {

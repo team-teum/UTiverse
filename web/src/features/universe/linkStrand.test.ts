@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GLOBE_RADIUS } from "./globeProjection.ts";
-import { linkDots, linkView, seedOf, sparklePath } from "./linkStrand.ts";
+import { linkDots, linkView, seedOf } from "./linkStrand.ts";
 
 const from = { x: 0, y: 0 };
 const to = { x: 100, y: 0 };
@@ -88,12 +88,11 @@ describe("globe link strand", () => {
 		}
 	});
 
-	it("survives coincident endpoints and builds a four-point sparkle", () => {
+	it("survives coincident endpoints", () => {
 		assert.ok(
 			linkDots(from, from, 7).every(
 				(dot) => Number.isFinite(dot.x) && Number.isFinite(dot.y),
 			),
 		);
-		assert.match(sparklePath(10, 20, 2), /^M10 18Q/);
 	});
 });

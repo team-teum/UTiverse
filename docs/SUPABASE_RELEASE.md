@@ -15,10 +15,10 @@
 - [ ] 운영자 개인 환경에서 CLI 로그인 후 아래 **첫 명령만 먼저** 실행한다. ref가 팀의 프로젝트이고 예상 migration만 표시되는지 검토한다. 기존 데이터가 새 텍스트 제약에 걸리면 중단하고 담당자와 처리한다. 자동 절단하거나 이력을 덮어쓰지 않는다.
 
   ```bash
-  npx --yes supabase@3.2.0 db push --remote="$PROJECT_REF" --dry-run --skip-vault
+  npx --yes supabase@3.5.0 db push --remote="$PROJECT_REF" --dry-run --skip-vault
   # 대상과 백업 확인 및 승인 후:
-  npx --yes supabase@3.2.0 db push --remote="$PROJECT_REF" --skip-vault
-  npx --yes supabase@3.2.0 db advisors --remote="$PROJECT_REF" --type security
+  npx --yes supabase@3.5.0 db push --remote="$PROJECT_REF" --skip-vault
+  npx --yes supabase@3.5.0 db advisors --remote="$PROJECT_REF" --type security
   ```
 
 - [ ] `--include-seed`는 쓰지 않는다. 랜덤 카드에는 다른 프로필이 필요하고 빈 행사 테이블에는 일정이 없다. 팀이 승인한 예시 콘텐츠·행사만 별도로 넣는다. 로컬 테스트용 가상 위치를 실제 사용자에게 부여하지 않는다.

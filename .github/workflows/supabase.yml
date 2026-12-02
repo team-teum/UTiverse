@@ -16,8 +16,8 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Start disposable local database (no hosted credentials)
-        run: npx --yes supabase@3.2.0 start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit >/dev/null
+        run: npx --yes supabase@3.5.0 start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit >/dev/null
       - name: Run API contracts with publishable key only
         run: |
-          key=$(npx --yes supabase@3.2.0 status -o json | jq -er .PUBLISHABLE_KEY)
+          key=$(npx --yes supabase@3.5.0 status -o json | jq -er .PUBLISHABLE_KEY)
           SUPABASE_LOCAL_PUBLISHABLE_KEY="$key" node --test supabase/tests/auth-profiles.test.mjs

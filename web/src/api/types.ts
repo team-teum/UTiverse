@@ -53,6 +53,15 @@ export interface Comment {
 	createdAt: string;
 }
 
+export interface CommentNotification {
+	commentId: string;
+	starId: string;
+	starOwnerId: string;
+	kind: "comment" | "reply";
+	createdAt: string;
+	isRead: boolean;
+}
+
 export interface ReactionSummary {
 	counts: Record<ReactionType, number>;
 	mine: ReactionType[];
@@ -96,6 +105,9 @@ export const REPORT_REASONS = [
 	"기타",
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
+export type ReportTarget =
+	| { kind: "star"; id: string }
+	| { kind: "comment"; id: string };
 
 export interface CommunityEvent {
 	id: string;
@@ -152,6 +164,9 @@ export interface Repository {
 	listConstellationComments(profileId: string): Promise<Comment[]>;
 	/** 없는 댓글은 무시하고, 남의 댓글 삭제는 거절한다. 답글은 지운 댓글의 부모 또는 별에 붙인다. */
 	deleteComment(commentId: string): Promise<void>;
+	/** Newest first, at most 50, scoped to the signed-in profile. */
+	listCommentNotifications(): Promise<CommentNotification[]>;
+	markCommentNotificationsRead(commentIds: string[]): Promise<void>;
 	getReactions(starId: string): Promise<ReactionSummary>;
 	toggleReaction(starId: string, type: ReactionType): Promise<void>;
 	/** 튜토리얼을 끝까지 봤거나 건너뛰었는지 (샌드박스: 메모리, 새로고침하면 초기화) */
@@ -194,10 +209,7 @@ export interface Repository {
 	/** 위치를 공개한 우주선의 거리 단계만. 내 위치가 없으면 빈 배열 */
 	exploreNearby(): Promise<NearbyShip[]>;
 	/** 샌드박스는 실제로 접수하지 않는다 */
-	report(
-		target: { starId?: string; commentId?: string },
-		reason: ReportReason,
-	): Promise<void>;
+	report(target: ReportTarget, reason: ReportReason): Promise<void>;
 	/** 해당 월(YYYY-MM)의 행사, 날짜순 */
 	listEvents(month: string): Promise<CommunityEvent[]>;
 	getEvent(eventId: string): Promise<CommunityEvent | null>;

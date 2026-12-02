@@ -1,10 +1,32 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database as GeneratedDatabase } from "./database.types";
+
+// Function arguments have no nullability metadata. Exactly one report target is null.
+type PublicSchema = GeneratedDatabase["public"];
+type ReportRpc = PublicSchema["Functions"]["submit_report"];
+type ReportArgs = ReportRpc["Args"];
+export type Database = Omit<GeneratedDatabase, "public"> & {
+	public: Omit<PublicSchema, "Functions"> & {
+		Functions: Omit<PublicSchema["Functions"], "submit_report"> & {
+			submit_report: Omit<ReportRpc, "Args"> & {
+				Args: Omit<ReportArgs, "target_star" | "target_comment"> &
+					(
+						| { target_star: ReportArgs["target_star"]; target_comment: null }
+						| {
+								target_star: null;
+								target_comment: ReportArgs["target_comment"];
+						  }
+					);
+			};
+		};
+	};
+};
 
 const hosted = import.meta.env.HOSTED_SUPABASE;
 const origin = hosted
 	? import.meta.env.VITE_SUPABASE_URL
 	: "http://127.0.0.1:54321";
-let pendingClient: Promise<SupabaseClient> | undefined;
+let pendingClient: Promise<SupabaseClient<Database>> | undefined;
 
 export function getPreviewClient() {
 	const key = hosted
@@ -14,7 +36,7 @@ export function getPreviewClient() {
 		throw new Error("로컬 Supabase 공개 키와 설정을 확인해 주세요.");
 	}
 	pendingClient ??= import("@supabase/supabase-js").then(({ createClient }) =>
-		createClient(origin, key, {
+		createClient<Database>(origin, key, {
 			auth: {
 				storageKey: hosted
 					? `utiverse-${new URL(origin).hostname}`

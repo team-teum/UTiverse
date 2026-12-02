@@ -394,16 +394,11 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			);
 		},
 
-		async report(target, reason) {
-			// 샌드박스: 실제로 접수하지 않는다. 대상이 있는지만 확인한다.
-			if (target.starId) findStar(target.starId);
-			if (
-				target.commentId &&
-				!comments.some((c) => c.id === target.commentId)
-			) {
+		async report(target) {
+			// 샌드박스에서는 대상만 확인하고 실제로 접수하지 않는다.
+			if (target.kind === "star") findStar(target.id);
+			else if (!comments.some((comment) => comment.id === target.id))
 				throw new Error("이미 지워졌거나 없는 댓글이에요.");
-			}
-			void reason;
 		},
 
 		async listEvents(month) {
@@ -576,6 +571,12 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 				);
 			notify();
 		},
+
+		// The sandbox has one active profile and no incoming activity.
+		async listCommentNotifications() {
+			return [];
+		},
+		async markCommentNotificationsRead() {},
 
 		async getReactions(starId) {
 			const summary: ReactionSummary = {

@@ -1,19 +1,17 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import { CHARACTER_SIZE, drawCharacter, loadAvatarSheet } from "./character";
+import type { Look } from "./look";
+import styles from "./PixelCanvas.module.css";
 import { drawRoom, ROOM_SIZE } from "./room";
 import { drawShip, drawShipItem, SHIP_SIZE } from "./ship";
 
 /** 캔버스 내부 해상도 배율 (도트는 정수 칸이라 배율과 상관없이 또렷하다) */
 const RES = 2;
 
-import type { Look } from "./look";
-import styles from "./PixelCanvas.module.css";
-
-type Kind = "character" | "face" | "ship" | "room";
+type Kind = "character" | "ship" | "room";
 
 const SIZES: Record<Kind, { width: number; height: number }> = {
 	character: CHARACTER_SIZE,
-	face: { width: 32, height: 26 },
 	ship: SHIP_SIZE,
 	room: ROOM_SIZE,
 };
@@ -39,8 +37,6 @@ export function PixelCanvas({
 }: PixelCanvasProps) {
 	const ref = useRef<HTMLCanvasElement>(null);
 	const { width, height } = SIZES[kind];
-	const key = JSON.stringify(look);
-	const flagKey = (flags ?? []).join(",");
 
 	useEffect(() => {
 		let active = true;
@@ -48,14 +44,12 @@ export function PixelCanvas({
 			const canvas = ref.current;
 			const ctx = canvas?.getContext("2d");
 			if (!active || !canvas || !ctx) return;
-			const current = JSON.parse(key) as Look;
-			const wallFlags = flagKey ? flagKey.split(",") : [];
 			ctx.setTransform(RES, 0, 0, RES, 0, 0);
 			ctx.imageSmoothingEnabled = false;
 			ctx.clearRect(0, 0, width, height);
-			if (kind === "character" || kind === "face") drawCharacter(ctx, current);
-			else if (kind === "ship") drawShip(ctx, current);
-			else drawRoom(ctx, current, wallFlags);
+			if (kind === "character") drawCharacter(ctx, look);
+			else if (kind === "ship") drawShip(ctx, look);
+			else drawRoom(ctx, look, flags ?? []);
 		};
 		draw();
 		// 아바타 시트를 처음 불러오면 다시 그린다
@@ -63,7 +57,7 @@ export function PixelCanvas({
 		return () => {
 			active = false;
 		};
-	}, [kind, key, flagKey, width, height]);
+	}, [kind, look, flags, width, height]);
 
 	return (
 		<canvas
@@ -114,7 +108,6 @@ export function ItemPixel({
 	className?: string;
 }) {
 	const ref = useRef<HTMLCanvasElement>(null);
-	const key = JSON.stringify(look);
 
 	useEffect(() => {
 		let active = true;
@@ -130,7 +123,7 @@ export function ItemPixel({
 			if (!wctx) return;
 			wctx.setTransform(RES, 0, 0, RES, 0, 0);
 			wctx.imageSmoothingEnabled = false;
-			drawItem(wctx, category, JSON.parse(key) as Look);
+			drawItem(wctx, category, look);
 			const { data, width, height } = wctx.getImageData(
 				0,
 				0,
@@ -178,7 +171,7 @@ export function ItemPixel({
 		return () => {
 			active = false;
 		};
-	}, [category, key]);
+	}, [category, look]);
 
 	return (
 		<canvas

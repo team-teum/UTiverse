@@ -22,11 +22,11 @@
 
 Optimize for local reasoning with the simplest code that makes behavior clear. A reader should be able to understand a change from the code and the contracts of its immediate dependencies.
 
-- **Keep code and comments lean.** Prefer clear names, types, and direct control flow. Add a helper or abstraction only if it makes the code easier to understand or change. Use short comments for intent, constraints, or trade-offs the code can't express clearly; don't narrate the implementation.
-- **State the contract.** At meaningful boundaries, document only what callers need and can't tell from the interface: non-obvious requirements, guarantees, failure behavior, or side effects. Don't promise incidental details.
-- **Enforce invariants close to the state.** Prefer types and restricted mutation that keep related values consistent. Document an invariant next to its owner when the code alone doesn't make it clear.
-- **Keep effects explicit.** Where it helps, separate decisions from file I/O, preferences, and UI updates. Pass relevant inputs explicitly rather than reaching for global state from decision logic.
-- **Apply this incrementally.** Where a change requires tracing several files to answer a basic question, look for a clearer contract or boundary. Test the guarantees that callers rely on, including meaningful failure cases. Don't add comments or abstractions just to satisfy a checklist.
+- **Prefer direct code and familiar names.** Use the project's domain terms consistently. Avoid inventive synonyms and obscure abbreviations. Don't wrap a single operation or invent a general-purpose primitive unless it names a real concept, protects an invariant, or clarifies a boundary. Reuse a suitable platform or project API before building your own.
+- **Remove obsolete layers when changing a flow.** If only a wrapper or its tests still use a helper, check whether the wrapper is still needed. Keep adapters that serve a real compatibility or dependency boundary; leave unrelated cleanup out of the change.
+- **Parse at the boundary; preserve invariants at the owner.** Use standard parsers and encoders for structured data, not regex extraction or chains of replacements. Turn untrusted input into a value whose type or constructor carries the guarantees callers need; a type assertion isn't validation. Don't recheck a guarantee the producer already enforces.
+- **Make contracts and effects explicit.** Use named, typed fields for data callers depend on, not an unstructured `extras` bag. Pass relevant inputs explicitly and separate decisions from I/O or UI updates when it improves clarity. Comment on non-obvious constraints, guarantees, failures, or side effects, not what the code already says.
+- **Test behavior, not implementation.** Cover guarantees users and callers rely on, including regressions and meaningful failures. Assert outcomes rather than internal call order, exact log text, or incidental metrics unless those details are part of the contract.
 
 ## 작업 마무리
 

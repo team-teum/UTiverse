@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { Profile } from "../../api/types";
 import { identityFlags } from "../../lib/identity";
 import { PixelCanvas } from "../../pixel/PixelCanvas";
@@ -16,6 +17,8 @@ export function ShipView({
 	isMine: boolean;
 	cutaway?: number;
 }) {
+	const { identity } = profile;
+	const flags = useMemo(() => identityFlags(identity), [identity]);
 	const owner = isMine ? "내" : `${profile.nickname}의`;
 	return (
 		<div className={styles.ship}>
@@ -29,7 +32,7 @@ export function ShipView({
 				<PixelCanvas
 					kind="room"
 					look={profile.look}
-					flags={identityFlags(profile.identity)}
+					flags={flags}
 					label={cutaway > 0.5 ? `${owner} 우주선 안쪽 2층 방` : ""}
 					className={`${styles.layer} ${styles.cutaway}`}
 					style={{ opacity: cutaway }}

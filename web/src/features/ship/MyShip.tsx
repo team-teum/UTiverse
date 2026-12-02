@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { repo } from "../../api/repository";
@@ -105,7 +105,11 @@ function OwnedShip({ me }: { me: Profile }) {
 		if (startAtCustomize) navigate("/me", { replace: true });
 	}, [startAtCustomize, navigate]);
 
-	const previewLook: Look = { ...me.look, ...draft };
+	const savedLook = me.look;
+	const previewLook = useMemo(
+		() => ({ ...savedLook, ...draft }),
+		[savedLook, draft],
+	);
 	const preview = { ...me, look: previewLook };
 
 	const leave =

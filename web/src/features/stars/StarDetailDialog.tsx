@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { accountPreviewEnabled, repo } from "../../api/repository";
+import type { ReportTarget } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FigmaCloseIcon, MoreIcon } from "../../components/icons";
 import { ModalDialog } from "../../components/ModalDialog";
@@ -44,9 +45,7 @@ export function StarDetailDialog({
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
-	const [reporting, setReporting] = useState<{ commentId?: string } | null>(
-		null,
-	);
+	const [reporting, setReporting] = useState<ReportTarget | null>(null);
 	const { message: reported, show: setReported } = useParticipationFeedback();
 	const { blocker, skipNext } = useDiscardGuard(draft.trim().length > 0);
 
@@ -108,7 +107,7 @@ export function StarDetailDialog({
 												className={styles.menuItem}
 												onClick={() => {
 													setMenuOpen(false);
-													setReporting({});
+													setReporting({ kind: "star", id: star.id });
 												}}
 											>
 												신고하기
@@ -157,7 +156,7 @@ export function StarDetailDialog({
 								myProfileId={myProfileId}
 								draft={draft}
 								onDraftChange={setDraft}
-								onReport={(commentId) => setReporting({ commentId })}
+								onReport={(id) => setReporting({ kind: "comment", id })}
 							/>
 						</>
 					)}
@@ -166,18 +165,15 @@ export function StarDetailDialog({
 
 			{reporting && (
 				<ReportDialog
-					what={reporting.commentId ? "댓글" : "별"}
+					what={reporting.kind === "comment" ? "댓글" : "별"}
 					onCancel={() => setReporting(null)}
 					onSubmit={async (reason) => {
-						const target = reporting.commentId
-							? { commentId: reporting.commentId }
-							: { starId };
 						let scope = repo.readScope?.() ?? 0;
 						try {
 							if (!(await authorize())) return;
 							scope = repo.readScope?.() ?? 0;
 							setReporting(null);
-							await repo.report(target, reason);
+							await repo.report(reporting, reason);
 							setReported(
 								accountPreviewEnabled
 									? "신고를 접수했어요."

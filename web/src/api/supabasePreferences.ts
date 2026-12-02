@@ -1,18 +1,11 @@
-import { getPreviewClient } from "./supabaseClient";
-import type { CommunityEvent, MyLocation, Repository, Session } from "./types";
+import type { Tables } from "./database.types";
+import { type Database, getPreviewClient } from "./supabaseClient";
+import type { CommunityEvent, Repository, Session } from "./types";
 
 const guestProgress = "utiverse-local-guest-tutorial";
 const eventFields =
 	"id,title,date,end_date,time,place,host,description,tags,link,is_example";
-type EventRow = Omit<
-	CommunityEvent,
-	"endDate" | "time" | "link" | "isExample"
-> & {
-	end_date: string | null;
-	time: string | null;
-	link: CommunityEvent["link"] | null;
-	is_example: boolean;
-};
+type EventRow = Tables<"events">;
 
 function toEvent({
 	end_date,
@@ -25,7 +18,14 @@ function toEvent({
 		...event,
 		endDate: end_date ?? undefined,
 		time: time ?? undefined,
-		link: link ?? undefined,
+		link:
+			link &&
+			typeof link === "object" &&
+			!Array.isArray(link) &&
+			typeof link.label === "string" &&
+			typeof link.url === "string"
+				? { label: link.label, url: link.url }
+				: undefined,
 		isExample: is_example,
 	};
 }
@@ -52,9 +52,9 @@ export function createSupabasePreferences({
 	| "report"
 > {
 	let guestDone = false;
-	async function write(
-		functionName: string,
-		args: Record<string, unknown>,
+	async function write<Name extends keyof Database["public"]["Functions"]>(
+		functionName: Name,
+		args: Database["public"]["Functions"][Name]["Args"],
 		fallback: string,
 	) {
 		if (!(await getSession()))
@@ -102,9 +102,7 @@ export function createSupabasePreferences({
 		async getMyLocation() {
 			if (!(await getSession())) return null;
 			const client = await getPreviewClient();
-			const { data, error } = await client
-				.rpc("my_location")
-				.maybeSingle<MyLocation>();
+			const { data, error } = await client.rpc("my_location").maybeSingle();
 			if (error) throw new Error("위치를 불러오지 못했어요.");
 			return data;
 		},
@@ -134,8 +132,7 @@ export function createSupabasePreferences({
 				.lt("date", next.toISOString().slice(0, 10))
 				.or(`date.gte.${start},end_date.gte.${start}`)
 				.order("date")
-				.order("id")
-				.returns<EventRow[]>();
+				.order("id");
 			if (error) throw new Error("행사를 불러오지 못했어요.");
 			return data.map(toEvent);
 		},
@@ -145,7 +142,7 @@ export function createSupabasePreferences({
 				.from("events")
 				.select(eventFields)
 				.eq("id", id)
-				.maybeSingle<EventRow>();
+				.maybeSingle();
 			if (error) throw new Error("행사를 불러오지 못했어요.");
 			return data ? toEvent(data) : null;
 		},
@@ -154,8 +151,7 @@ export function createSupabasePreferences({
 			const client = await getPreviewClient();
 			const { data, error } = await client
 				.from("event_bookmarks")
-				.select(`event:events(${eventFields})`)
-				.returns<{ event: EventRow }[]>();
+				.select(`event:events(${eventFields})`);
 			if (error) throw new Error("책갈피를 불러오지 못했어요.");
 			return data
 				.map(({ event }) => toEvent(event))
@@ -183,11 +179,17 @@ export function createSupabasePreferences({
 		report: (target, reason) =>
 			write(
 				"submit_report",
-				{
-					target_star: target.starId ?? null,
-					target_comment: target.commentId ?? null,
-					report_reason: reason,
-				},
+				target.kind === "star"
+					? {
+							target_star: target.id,
+							target_comment: null,
+							report_reason: reason,
+						}
+					: {
+							target_star: null,
+							target_comment: target.id,
+							report_reason: reason,
+						},
 				"신고하지 못했어요. 다시 시도해 주세요.",
 			),
 	};

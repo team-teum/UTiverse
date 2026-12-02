@@ -25,6 +25,12 @@ const ITEMS = [
 		icon: "M7 4h10v16l-5-3.5L7 20z",
 	},
 	{
+		to: "/notifications",
+		label: "알림",
+		hint: "새 댓글과 답글",
+		icon: "M5 17h14l-2-3v-3a5 5 0 0 0-10 0v3zM10 20h4",
+	},
+	{
 		to: "/settings",
 		label: "설정",
 		hint: "닉네임 · 위치 · 계정",

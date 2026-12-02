@@ -130,6 +130,21 @@ describe("sandbox repository", () => {
 		assert.equal((await repo.getReactions(star.id)).counts.empathy, 0);
 	});
 
+	it("checks that a reported star or comment still exists", async () => {
+		const repo = createSandboxRepository();
+		const star = await repo.createStar("신고 테스트");
+		const comment = await repo.createComment(star.id, "테스트 댓글");
+		const starTarget = { kind: "star", id: star.id } as const;
+		const commentTarget = { kind: "comment", id: comment.id } as const;
+
+		await repo.report(starTarget, "스팸");
+		await repo.report(commentTarget, "스팸");
+		await repo.deleteComment(comment.id);
+		await assert.rejects(repo.report(commentTarget, "스팸"), Error);
+		await repo.deleteStar(star.id);
+		await assert.rejects(repo.report(starTarget, "스팸"), Error);
+	});
+
 	it("bookmarks only existing events and can remove them again", async () => {
 		const repo = createSandboxRepository();
 		const eventId = "tdor-2026";

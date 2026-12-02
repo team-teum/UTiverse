@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ColorPicker } from "../../components/ColorPicker";
 import {
 	AVATAR_TABS,
@@ -19,7 +19,6 @@ interface CustomizeViewProps {
 	onPick: (patch: Partial<Look>) => void;
 	mode: CustomizeMode;
 	onModeChange: (mode: CustomizeMode) => void;
-	/** 내가 만든 별 수: 잠긴 아이템을 여는 조건 */
 }
 
 const MODES = [
@@ -34,7 +33,7 @@ const MODES = [
 /**
  * S13 우주선 꾸미기 · S14 캐릭터 꾸미기 (Figma 33:14371 · 33:15522 구성).
  * 꾸미기 게임처럼: 인테리어/드레스룸 → 종류 탭 → 카테고리 칩 → 아이템 카드.
- * 고르면 우주선에 바로 미리 보이고, 「저장하기」를 눌러야 저장된다. 잠긴 아이템은 별을 만들면 하나씩 열린다.
+ * 고르면 우주선에 바로 미리 보이고, 「저장하기」를 눌러야 저장된다.
  */
 export function CustomizeView({
 	look,
@@ -62,12 +61,18 @@ export function CustomizeView({
 	const colorTrigger = useRef<HTMLButtonElement>(null);
 	const restoreColorFocus = useRef(false);
 	const value = look[category.key];
-	const options =
-		category.key === "skin" && value === LEGACY_MINT_SKIN
-			? [{ id: LEGACY_MINT_SKIN, label: "기존 민트" }, ...category.options]
-			: category.options;
+	const previews = useMemo(() => {
+		const options =
+			category.key === "skin" && look.skin === LEGACY_MINT_SKIN
+				? [{ id: LEGACY_MINT_SKIN, label: "기존 민트" }, ...category.options]
+				: category.options;
+		return options.map((option) => ({
+			...option,
+			look: { ...look, [category.key]: option.id },
+		}));
+	}, [category, look]);
 	const customColor =
-		hexOf(value) !== null && !options.some(({ id }) => id === value);
+		hexOf(value) !== null && !previews.some(({ id }) => id === value);
 
 	useLayoutEffect(() => {
 		if (picking || !restoreColorFocus.current) return;
@@ -105,7 +110,7 @@ export function CustomizeView({
 			observer.disconnect();
 			items.removeEventListener("scroll", updatePosition);
 		};
-	}, [category.key, options.length, picking]);
+	}, [category.key, previews.length, picking]);
 
 	return (
 		<section className={styles.view} aria-label="꾸미기">
@@ -215,9 +220,8 @@ export function CustomizeView({
 								</button>
 							</li>
 						)}
-						{options.map((option) => {
+						{previews.map((option) => {
 							const selected = value === option.id;
-							const preview = { ...look, [category.key]: option.id };
 							return (
 								<li key={option.id}>
 									<button
@@ -238,7 +242,7 @@ export function CustomizeView({
 											) : (
 												<ItemPixel
 													category={category.key}
-													look={preview}
+													look={option.look}
 													className={styles.art}
 												/>
 											)}

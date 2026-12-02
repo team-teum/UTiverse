@@ -53,7 +53,7 @@ biome.json         린팅·포맷팅 설정
 Docker가 실행 중일 때 저장소 루트에서 실행합니다. 
 
 ```bash
-npx --yes supabase@3.2.0 start \
+npx --yes supabase@3.5.0 start \
   -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit
 cd web
 npm run dev:supabase

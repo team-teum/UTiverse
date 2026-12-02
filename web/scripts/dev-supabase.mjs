@@ -10,7 +10,7 @@ try {
 				process.env.npm_execpath,
 				"exec",
 				"--yes",
-				"--package=supabase@3.2.0",
+				"--package=supabase@3.5.0",
 				"--",
 				"supabase",
 				"status",

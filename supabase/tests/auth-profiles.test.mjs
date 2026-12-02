@@ -4,7 +4,9 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 
 // Intentionally no configurable remote URL. This test creates throwaway users.
-const url = "http://127.0.0.1:54321";
+const port = Number(process.env.SUPABASE_LOCAL_PORT ?? 54321);
+assert.ok(Number.isInteger(port) && port > 0 && port <= 65535);
+const url = `http://127.0.0.1:${port}`;
 const key = process.env.SUPABASE_LOCAL_PUBLISHABLE_KEY;
 assert.ok(
 	key?.startsWith("sb_publishable_"),
@@ -226,7 +228,11 @@ test("globe links are outgoing, deduplicated and caller-only", async () => {
 	assert.deepEqual(await links(b), [a.profileId]);
 
 	const remove = (id) =>
-		expectStatus(204, "/rest/v1/rpc/delete_own_comment", post(a, { target_id: id }));
+		expectStatus(
+			204,
+			"/rest/v1/rpc/delete_own_comment",
+			post(a, { target_id: id }),
+		);
 	await remove(first);
 	assert.deepEqual(await links(a), [b.profileId]);
 	await remove(second);
@@ -719,4 +725,93 @@ test("remaining features persist privately and local operators can review, suspe
 		),
 		"0",
 	);
+});
+
+test("comment notifications go to the right accounts and are private", async () => {
+	const owner = await signUp("별 주인");
+	const guest = await signUp("방문자");
+	const other = await signUp("다른 여행자");
+	const token = (account) => account.session.access_token;
+	const write = (path, account, body) =>
+		expectStatus(201, path, { method: "POST", token: token(account), body });
+	const [star] = await write("/rest/v1/stars", owner, {
+		profile_id: owner.profileId,
+		body: "새 별",
+	});
+	const add = async (account, parent_id = null) => {
+		const [comment] = await write("/rest/v1/comments", account, {
+			profile_id: account.profileId,
+			star_id: star.id,
+			parent_id,
+			body: "비공개 알림에 본문을 복사하지 않아요",
+		});
+		return comment.id;
+	};
+	const inbox = "/rest/v1/comment_notifications";
+	const list = (account) => expectStatus(200, inbox, { token: token(account) });
+	const row = (account, commentId, kind) => ({
+		recipient_id: account.profileId,
+		comment_id: commentId,
+		star_id: star.id,
+		star_owner_id: owner.profileId,
+		kind,
+		is_read: false,
+	});
+	const withoutDate = (items) =>
+		items.map(({ created_at, ...data }) => {
+			assert.ok(Number.isFinite(Date.parse(created_at)));
+			return data;
+		});
+	const ownComment = await add(owner);
+	assert.deepEqual(await list(owner), []);
+	const first = await add(guest);
+	const reply = await add(owner, first);
+	const both = await add(other, first);
+	const deduped = await add(other, ownComment);
+	assert.deepEqual(withoutDate(await list(owner)), [
+		row(owner, first, "comment"),
+		row(owner, both, "comment"),
+		row(owner, deduped, "reply"),
+	]);
+	assert.deepEqual(withoutDate(await list(guest)), [
+		row(guest, reply, "reply"),
+		row(guest, both, "reply"),
+	]);
+	assert.deepEqual(await list(other), []);
+	await expectPermissionDenied(inbox);
+	await expectPermissionDenied(inbox, {
+		method: "POST",
+		token: token(owner),
+		body: row(owner, reply, "reply"),
+	});
+	const target = `${inbox}?comment_id=eq.${both}`;
+	const patch = (account, body) => ({
+		method: "PATCH",
+		token: token(account),
+		body,
+	});
+	assert.deepEqual(
+		await expectStatus(200, target, patch(other, { is_read: true })),
+		[],
+	);
+	await expectPermissionDenied(
+		target,
+		patch(guest, { recipient_id: other.profileId }),
+	);
+	await expectStatus(200, target, patch(guest, { is_read: true }));
+	assert.equal(
+		(await list(guest)).find((item) => item.comment_id === both)?.is_read,
+		true,
+	);
+	assert.equal(
+		(await list(owner)).find((item) => item.comment_id === both)?.is_read,
+		false,
+	);
+	await expectStatus(204, "/rest/v1/rpc/delete_own_comment", {
+		method: "POST",
+		token: token(other),
+		body: { target_id: both },
+	});
+	assert.ok(!(await list(owner)).some((item) => item.comment_id === both));
+	assert.ok(!(await list(guest)).some((item) => item.comment_id === both));
 });
