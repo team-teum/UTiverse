@@ -6,6 +6,7 @@ import {
 import { isValidLength } from "../lib/postText.ts";
 import { isValidRegion } from "../lib/regions.ts";
 import { DEFAULT_LOOK, withLook } from "../pixel/look.ts";
+import { sandboxModeration } from "./moderation.ts";
 import { sandboxEvents } from "./sandboxEvents.ts";
 import { exampleLocations, exampleProfiles } from "./sandboxExamples.ts";
 import {
@@ -492,6 +493,8 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			if (!isValidLength(body, STAR_MAX_CHARS)) {
 				throw new Error(`별은 1~${STAR_MAX_CHARS}자로 써 주세요.`);
 			}
+			const blocked = sandboxModeration(body);
+			if (blocked) throw blocked;
 			const star: Star = {
 				id: newId(),
 				profileId: me.id,
@@ -537,6 +540,8 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			if (!isValidLength(body, COMMENT_MAX_CHARS)) {
 				throw new Error(`댓글은 1~${COMMENT_MAX_CHARS}자로 써 주세요.`);
 			}
+			const blocked = sandboxModeration(body);
+			if (blocked) throw blocked;
 			const stored: StoredComment = {
 				id: newId(),
 				starId,

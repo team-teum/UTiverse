@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { ModerationError } from "../../api/moderation";
 import { repo } from "../../api/repository";
 import { COMMENT_MAX_CHARS, type Comment } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { ModerationDialog } from "../../components/ModerationDialog";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { commentsByParent } from "../../lib/commentThreads";
 import { formatRelative } from "../../lib/dateFormat";
@@ -53,6 +55,7 @@ export function CommentSection({
 	const [deleting, setDeleting] = useState<Comment | null>(null);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [replyTo, setReplyTo] = useState<Comment | null>(null);
+	const [moderation, setModeration] = useState<ModerationError | null>(null);
 	// 댓글은 회원가입·로그인한 사람만 (샌드박스도 같은 흐름). 가입하면 쓰던 댓글을 그대로 등록한다.
 	const { data: session } = useRepositoryData("session", () =>
 		repo.getSession(),
@@ -113,8 +116,9 @@ export function CommentSection({
 			onCommentCreated(comment.id);
 			onDraftChange("");
 			setReplyTo(null);
-		} catch {
-			setSubmitError("댓글을 저장하지 못했어요. 다시 시도해 주세요.");
+		} catch (cause) {
+			if (cause instanceof ModerationError) setModeration(cause);
+			else setSubmitError("댓글을 저장하지 못했어요. 다시 시도해 주세요.");
 		} finally {
 			setSubmitting(false);
 		}
@@ -309,6 +313,27 @@ export function CommentSection({
 				/>
 			)}
 
+			{moderation && (
+				<ModerationDialog
+					notice={
+						moderation.outcome === "pending"
+							? { kind: "pending" }
+							: {
+									kind: "rejected",
+									target: "comment",
+									category: moderation.category,
+								}
+					}
+					onClose={() => {
+						setModeration(null);
+						// 보류된 댓글은 서버가 들고 있으므로 입력 칸을 비운다.
+						if (moderation.outcome === "pending") {
+							onDraftChange("");
+							setReplyTo(null);
+						} else inputRef.current?.focus();
+					}}
+				/>
+			)}
 			{deleting && (
 				<ConfirmDialog
 					message="이 댓글을 지울까요?"
