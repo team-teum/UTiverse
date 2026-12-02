@@ -1,9 +1,11 @@
 import { type FormEvent, useId, useRef, useState } from "react";
+import { ModerationError } from "../../api/moderation";
 import { repo } from "../../api/repository";
 import { STAR_MAX_CHARS, type Star } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FigmaCloseIcon } from "../../components/icons";
 import { ModalDialog } from "../../components/ModalDialog";
+import { ModerationDialog } from "../../components/ModerationDialog";
 import { useDiscardGuard } from "../../hooks/useDiscardGuard";
 import { countChars, lengthError } from "../../lib/postText";
 import styles from "./WriteStarDialog.module.css";
@@ -30,6 +32,7 @@ export function WriteStarDialog({
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [confirmClose, setConfirmClose] = useState(false);
+	const [moderation, setModeration] = useState<ModerationError | null>(null);
 
 	const length = countChars(body);
 	const dirty = body.trim().length > 0;
@@ -59,10 +62,12 @@ export function WriteStarDialog({
 		try {
 			const star = await repo.createStar(body);
 			onCreated(star);
-		} catch {
-			setError(
-				"별을 저장하지 못했어요. 쓴 글은 그대로 있으니 다시 시도해 주세요.",
-			);
+		} catch (cause) {
+			if (cause instanceof ModerationError) setModeration(cause);
+			else
+				setError(
+					"별을 저장하지 못했어요. 쓴 글은 그대로 있으니 다시 시도해 주세요.",
+				);
 			setSubmitting(false);
 		}
 	}
@@ -149,6 +154,25 @@ export function WriteStarDialog({
 					</button>
 				</form>
 			</ModalDialog>
+			{moderation && (
+				<ModerationDialog
+					notice={
+						moderation.outcome === "pending"
+							? { kind: "pending" }
+							: {
+									kind: "rejected",
+									target: "star",
+									category: moderation.category,
+								}
+					}
+					onClose={() => {
+						setModeration(null);
+						// 보류된 글은 서버가 들고 있으므로 작성 창을 닫는다.
+						if (moderation.outcome === "pending") onClose();
+						else inputRef.current?.focus();
+					}}
+				/>
+			)}
 			{confirmClose && (
 				<ConfirmDialog
 					message="작성 중인 글이 사라져요"

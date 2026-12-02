@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { ModerationError } from "./moderation.ts";
 import { createSandboxRepository } from "./sandboxRepository.ts";
 
 describe("sandbox repository", () => {
@@ -229,5 +230,29 @@ describe("sandbox repository", () => {
 			);
 			assert.equal(ship.profile.identity?.visible, true);
 		}
+	});
+	it("rejects sandbox moderation test phrases without saving", async () => {
+		const repo = createSandboxRepository();
+		await repo.signUp({
+			email: "mod@example.com",
+			password: "pass123456",
+			nickname: "검사",
+		});
+		const me = await repo.getMyProfile();
+		assert.ok(me);
+		const before = await repo.listStars(me.id);
+		await assert.rejects(
+			repo.createStar("안녕 #거절테스트"),
+			(error) =>
+				error instanceof ModerationError &&
+				error.outcome === "rejected" &&
+				error.category === "identity_hate",
+		);
+		await assert.rejects(
+			repo.createStar("안녕 #확인테스트"),
+			(error) =>
+				error instanceof ModerationError && error.outcome === "pending",
+		);
+		assert.deepEqual(await repo.listStars(me.id), before);
 	});
 });
