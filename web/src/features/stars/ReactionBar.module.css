@@ -1,9 +1,8 @@
 /* 카카오톡 「반응 남기기」처럼: 동그란 이모지 + 각자 다른 파스텔 색 */
 .bar {
-	/* 좁은 화면에서도 다섯 개가 겹치지 않게 막대 너비에 맞춰 줄어든다 */
 	container-type: inline-size;
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr));
 	gap: 0.125rem;
 	margin: 0;
 	padding: 0.5rem 0.25rem;
@@ -105,12 +104,12 @@
 
 .label {
 	max-inline-size: 100%;
-	overflow: hidden;
 	font-size: var(--text-caption);
 	letter-spacing: -0.02em;
-	text-overflow: ellipsis;
 	color: #555;
-	white-space: nowrap;
+	text-align: center;
+	word-break: keep-all;
+	overflow-wrap: break-word;
 }
 
 .pressed .label {
