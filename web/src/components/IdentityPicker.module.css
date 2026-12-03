@@ -96,11 +96,11 @@
 	cursor: pointer;
 }
 
-.option:not([aria-disabled="true"]):hover {
+.option:not(:disabled):hover {
 	background: #211a4a;
 }
 
-.option[aria-disabled="true"] {
+.option:disabled {
 	color: #a9a6d6;
 	cursor: not-allowed;
 }

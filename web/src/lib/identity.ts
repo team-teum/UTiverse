@@ -1,4 +1,4 @@
-// 정체성 태그. 고르지 않아도 되고(빈 목록), 최대 2개. 「기타」는 직접 쓴 말이 태그가 된다.
+// 정체성 태그. 고르지 않아도 된다(빈 목록). 「기타」는 직접 쓴 말이 태그가 된다.
 // 깃발 색은 우주선 벽 깃발(pixel/ship.ts)과 같은 키를 쓴다.
 
 export const IDENTITY_OPTIONS = [
@@ -33,7 +33,6 @@ export type IdentityOption =
 	| typeof IDENTITY_EXPLORING;
 export type IdentityId = IdentityOption["id"];
 
-export const IDENTITY_MAX = 2;
 export const IDENTITY_OTHER_MAX = 12;
 
 /** 본인에게는 visible까지, 다른 사람에게는 보이기를 켠 경우에만 내려온다 (visible: true). */
@@ -72,8 +71,6 @@ export function cleanIdentity(input: Identity): Identity {
 	const ids = [...new Set(input.ids)].filter(isIdentityId);
 	if (ids.includes("exploring") && ids.length > 1)
 		throw new Error("탐색 중일 때는 다른 정체성을 함께 고르지 않아요.");
-	if (ids.length > IDENTITY_MAX)
-		throw new Error(`정체성은 ${IDENTITY_MAX}개까지 고를 수 있어요.`);
 	const other = ids.includes("other") ? input.other.trim() : "";
 	if (ids.includes("other") && !other)
 		throw new Error("기타를 골랐다면 나를 부르는 말을 써 주세요.");
@@ -82,7 +79,7 @@ export function cleanIdentity(input: Identity): Identity {
 	return { ids, other, visible: input.visible };
 }
 
-/** 우주선 벽에 걸 깃발 키 (고른 순서대로, 최대 2개) */
+/** 우주선 벽에 걸 깃발 키 (고른 순서대로) */
 export function identityFlags(identity: Identity | null | undefined): string[] {
 	return (identity?.ids ?? []).map((id) => identityOption(id).flag);
 }

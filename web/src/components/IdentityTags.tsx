@@ -104,7 +104,7 @@ export function IdentityPills({
 	);
 }
 
-/** 탐색 카드용: 글자 없이 깃발 동그라미만 (0~2개) */
+/** 탐색 카드에는 처음 두 깃발만 미리 보여 준다. 방문하면 태그 전체를 볼 수 있다. */
 export function IdentityDots({
 	identity,
 	className,
@@ -113,14 +113,15 @@ export function IdentityDots({
 	className?: string;
 }) {
 	if (!identity?.ids.length) return null;
-	const names = identity.ids.map((id) => identityLabel(id, identity.other));
+	const preview = identity.ids.slice(0, 2);
+	const names = preview.map((id) => identityLabel(id, identity.other));
 	return (
 		<span
 			className={`${styles.dots} ${className ?? ""}`}
 			role="img"
 			aria-label={`${names.join(", ")} 깃발`}
 		>
-			{identity.ids.map((id) => (
+			{preview.map((id) => (
 				<FlagMark key={id} id={id} className={styles.dot} />
 			))}
 		</span>

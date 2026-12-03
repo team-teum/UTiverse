@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from "react";
 import {
-	IDENTITY_MAX,
 	IDENTITY_OPTIONS,
 	IDENTITY_OTHER_MAX,
 	type Identity,
@@ -12,7 +11,7 @@ import ui from "./SpaceUi.module.css";
 
 /**
  * 정체성 고르기 (가입 2단계·설정 공용). 먼저 「탐색 중인가요?」를 묻는다.
- * 탐색 중이면 새싹 깃발 하나, 알고 있으면 드롭다운에서 최대 2개(「기타」는 직접 쓰기).
+ * 탐색 중이면 새싹 깃발 하나, 알고 있으면 목록에서 해당하는 항목을 고른다(「기타」는 직접 쓰기).
  * 보이기 스위치를 끄면 태그와 우주선 깃발이 나에게만 보인다.
  */
 export function IdentityPicker({
@@ -28,7 +27,6 @@ export function IdentityPicker({
 	const [open, setOpen] = useState(false);
 	const listRef = useRef<HTMLFieldSetElement>(null);
 	const buttonRef = useRef<HTMLButtonElement>(null);
-	const full = value.ids.length >= IDENTITY_MAX;
 	const exploring = value.ids.includes("exploring");
 	const [choosingKnown, setChoosingKnown] = useState(false);
 	const stage = exploring
@@ -49,10 +47,9 @@ export function IdentityPicker({
 	}
 
 	function toggle(option: IdentityId) {
-		let ids: IdentityId[];
-		if (value.ids.includes(option)) ids = value.ids.filter((x) => x !== option);
-		else if (full) return;
-		else ids = [...value.ids, option];
+		const ids = value.ids.includes(option)
+			? value.ids.filter((id) => id !== option)
+			: [...value.ids, option];
 		onChange({
 			...value,
 			ids,
@@ -98,7 +95,7 @@ export function IdentityPicker({
 			{stage === "known" && (
 				<>
 					<span className={ui.label} id={`${id}-label`}>
-						정체성 (선택 · 최대 {IDENTITY_MAX}개)
+						정체성 (선택)
 					</span>
 					<div className={styles.box}>
 						<button
@@ -155,8 +152,7 @@ export function IdentityPicker({
 						>
 							<legend className="sr-only">정체성 고르기</legend>
 							<p id={`${id}-count`} className={styles.count} role="status">
-								{value.ids.length}/{IDENTITY_MAX} 골랐어요.
-								{full && " 다른 항목을 고르려면 하나를 먼저 빼 주세요."}
+								{value.ids.length}개 골랐어요.
 							</p>
 							{IDENTITY_OPTIONS.map((option) => {
 								const selected = value.ids.includes(option.id);
@@ -165,7 +161,6 @@ export function IdentityPicker({
 										key={option.id}
 										type="button"
 										aria-pressed={selected}
-										aria-disabled={(full && !selected) || undefined}
 										className={`${styles.option} ${option.id === "other" ? styles.sep : ""}`}
 										onClick={() => toggle(option.id)}
 									>

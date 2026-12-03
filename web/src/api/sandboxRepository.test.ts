@@ -167,23 +167,23 @@ describe("sandbox repository", () => {
 	it("keeps my hidden identity for me and rejects invalid identities", async () => {
 		const repo = createSandboxRepository();
 		const me = await repo.updateMyIdentity({
-			ids: ["trans-woman", "other"],
+			ids: ["trans-woman", "agender", "demiboy", "other"],
 			other: "  별빛  ",
 			visible: false,
 		});
 		assert.deepEqual(me.identity, {
-			ids: ["trans-woman", "other"],
+			ids: ["trans-woman", "agender", "demiboy", "other"],
 			other: "별빛",
 			visible: false,
 		});
 
 		await assert.rejects(
 			repo.updateMyIdentity({
-				ids: ["agender", "neutrois", "demiboy"],
+				ids: ["exploring", "agender"],
 				other: "",
 				visible: true,
 			}),
-			/2개까지/,
+			/탐색 중일 때/,
 		);
 		await assert.rejects(
 			repo.updateMyIdentity({ ids: ["other"], other: "  ", visible: true }),

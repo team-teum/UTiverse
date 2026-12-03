@@ -404,6 +404,58 @@ function localOperator(sql) {
 	).trim();
 }
 
+test("identity selection saves every option and still honors visibility and validation", async (t) => {
+	const owner = await signUp("정체성 선택 검사");
+	const token = owner.session.access_token;
+	t.after(() =>
+		localOperator(
+			`delete from auth.users where id = '${owner.session.user.id}'`,
+		),
+	);
+	const ids = [
+		"trans-woman",
+		"trans-man",
+		"transgender",
+		"nonbinary",
+		"genderfluid",
+		"agender",
+		"demigirl",
+		"demiboy",
+		"androgyne",
+		"neutrois",
+		"other",
+	];
+	const save = (status, ids, visible) =>
+		expectStatus(status, "/rest/v1/rpc/save_my_identity", {
+			method: "POST",
+			token,
+			body: {
+				identity_ids: ids,
+				identity_other: "별빛",
+				show_identity: visible,
+			},
+		});
+	const publicIdentity = () =>
+		expectStatus(200, "/rest/v1/rpc/public_identities", {
+			method: "POST",
+			body: { profile_ids: [owner.profileId] },
+		});
+	await save(204, ids, false);
+	assert.deepEqual(
+		await expectStatus(200, "/rest/v1/rpc/my_identity", { token }),
+		[{ ids, other: "별빛", visible: false }],
+	);
+	assert.deepEqual(await publicIdentity(), []);
+	await save(400, [...ids, "exploring"], true);
+	await save(400, [...ids, "unknown"], true);
+	await save(400, [...ids, "other"], true);
+	assert.deepEqual(await publicIdentity(), []);
+	await save(204, ids, true);
+	assert.deepEqual(await publicIdentity(), [
+		{ profile_id: owner.profileId, ids, other: "별빛" },
+	]);
+});
+
 test("similar discovery matches custom labels before limiting results", async (t) => {
 	const mine = await signUp("닮은 별 검사 A");
 	const neighbor = await signUp("닮은 별 검사 B");
@@ -435,6 +487,13 @@ test("similar discovery matches custom labels before limiting results", async (t
 	const partial = (await similar()).find(({ id }) => id === neighbor.profileId);
 	assert.deepEqual(partial?.shared, ["nonbinary"]);
 	assert.equal(partial.all_match, false);
+	await save(["other", "nonbinary", "demiboy"], label, false, ta);
+	await save(["agender", "neutrois", "demiboy"], "", true, tb);
+	const thirdChoice = (await similar()).find(
+		({ id }) => id === neighbor.profileId,
+	);
+	assert.deepEqual(thirdChoice?.shared, ["demiboy"]);
+	assert.equal(thirdChoice.all_match, false);
 
 	await save(["other"], label, false, ta);
 	assert.deepEqual(await similar(), []);
