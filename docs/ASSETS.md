@@ -47,7 +47,7 @@ Figma 링크는 「1109 화면 목업 구성」 파일의 해당 노드다. `has
 | `bg.space` | `web/public/assets/bg/space.png` | S03 우주, S05~S14 공통 배경 | 「홈화면 컴포넌트」 [44:11686](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=44-11686) — **Figma 셰이더 채우기** | 402×874 cover | 임시 | 셰이더라 이미지 파일이 없음. 프레임을 PNG(3배)로 렌더해서 사용. 최종본은 별 반짝임 애니메이션을 고려해 **별이 적은 배경** 권장(작은 별은 코드로 반짝임) |
 | `universe.cluster` (사용 안 함) | `web/public/assets/universe/cluster.png` | 과거 정적 대체안 참고 | image 52 [49:6313](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=49-6313) · hash `cf68f060` | 269×301 | 제외 | 기본 회전 우주는 필수이므로 정적 대체 이미지로 쓰지 않음 |
 
-홈 화면 설치 아이콘은 `web/public/assets/brand/app-icon-{192,512}.png`다. `brand.titleArt`에서 정사각형 PNG로 내보냈으며, `web/public/manifest.webmanifest`와 `web/index.html`에서 직접 참조한다.
+홈 화면 설치 아이콘은 `web/public/assets/brand/app-icon-{192,512}.png`다. `brand.titleArt`에서 정사각형 PNG로 내보냈으며, `web/public/manifest.webmanifest`에서 참조한다. `web/index.html`은 192×192 PNG를 브라우저 탭 아이콘과 Apple 홈 화면 아이콘에 함께 쓴다.
 
 ### 3.2 캐릭터 · 안내 요정
 
