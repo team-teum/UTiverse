@@ -182,7 +182,7 @@
 	aspect-ratio: 1;
 	-webkit-user-select: none;
 	user-select: none;
-	/* 회전 영역에서만 브라우저의 스크롤 제스처를 막는다. */
+	/* 회전과 확대는 별 무대 안에서만 브라우저 제스처를 대신한다. */
 	touch-action: none;
 	cursor: grab;
 }
@@ -228,7 +228,7 @@
 	position: absolute;
 	left: 50%;
 	top: 50%;
-	transform: translate(-50%, -50%);
+	transform: translate(-50%, -50%) scale(var(--globe-zoom));
 	inline-size: calc(400 * var(--dp));
 	block-size: calc(400 * var(--dp));
 	pointer-events: none;

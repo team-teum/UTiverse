@@ -1,8 +1,16 @@
 /* 72×142 도트를 2배로 (한 화면에 별자리 또는 꾸미기 패널과 함께 보이게) */
 .ship {
-	position: relative;
+	display: block;
 	inline-size: calc(144 * var(--dp));
 	block-size: calc(284 * var(--dp));
+	/* 그림만 확대해 이웃 별의 터치 영역을 가리지 않는다. */
+	overflow: clip;
+}
+
+.art {
+	position: relative;
+	display: block;
+	block-size: 100%;
 }
 
 .layer {

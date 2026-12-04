@@ -17,6 +17,7 @@ import { accountPreviewEnabled, repo } from "../../api/repository";
 import type { Profile, Star } from "../../api/types";
 import { IdentityPills } from "../../components/IdentityTags";
 import { Toast } from "../../components/Toast";
+import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { StarDetailDialog } from "../stars/StarDetailDialog";
 import { WriteStarDialog } from "../stars/WriteStarDialog";
@@ -74,6 +75,7 @@ export function ShipPage({
 	// MY: 별자리 화면 ⇄ 꾸미기 화면 두 장. 위/아래로 밀면 중간에 멈추지 않고 한 장씩 넘어간다.
 	const sectionRef = useRef<HTMLElement>(null);
 	const shipRef = useRef<HTMLDivElement>(null);
+	const zoom = usePinchZoom(0.75, 1.25);
 	const shipButtonRef = useRef<HTMLButtonElement>(null);
 	const customizeHintRef = useRef<HTMLButtonElement>(null);
 	const openedFromHint = useRef(false);
@@ -163,7 +165,10 @@ export function ShipPage({
 	}
 
 	function onTouchStart(event: TouchEvent<HTMLElement>) {
-		if (isSideBySide(event.currentTarget)) return;
+		if (event.touches.length !== 1 || isSideBySide(event.currentTarget)) {
+			touch.current = null;
+			return;
+		}
 		const panel = panelScrollRef.current;
 		const inPanel = Boolean(panel?.contains(event.target as Node));
 		touch.current = {
@@ -188,6 +193,7 @@ export function ShipPage({
 
 	function onWheel(event: WheelEvent<HTMLElement>) {
 		if (
+			event.ctrlKey ||
 			isSideBySide(event.currentTarget) ||
 			Math.abs(event.deltaY) <= Math.abs(event.deltaX)
 		)
@@ -274,6 +280,9 @@ export function ShipPage({
 			data-customizing={customize && open ? "" : undefined}
 			onTouchStart={customize ? onTouchStart : undefined}
 			onTouchEnd={customize ? onTouchEnd : undefined}
+			onTouchCancel={() => {
+				touch.current = null;
+			}}
 			onWheel={customize ? onWheel : undefined}
 		>
 			<div
@@ -356,46 +365,51 @@ export function ShipPage({
 					ref={shipRef}
 					className={`${styles.ship} ${progress > 0 ? styles.shipSmall : ""}`}
 				>
-					{customize ? (
+					<div
+						className={styles.shipPreview}
+						onPointerDown={zoom.start}
+						onPointerMove={zoom.move}
+						onPointerUp={zoom.end}
+						onPointerCancel={zoom.end}
+						onLostPointerCapture={zoom.end}
+					>
 						<button
 							type="button"
 							className={styles.shipButton}
 							ref={shipButtonRef}
-							data-tour="my-ship"
+							data-tour={customize ? "my-ship" : "ship"}
 							aria-label={
-								progress > 0.5 ? "별자리로 돌아가기" : "우주선 꾸미기 열기"
+								customize
+									? open
+										? "별자리로 돌아가기"
+										: "우주선 꾸미기 열기"
+									: `${profile.nickname}의 우주선 ${peek ? "닫기" : "열어 보기"}`
 							}
-							onClick={() => turn(!open)}
-						>
-							<ShipView profile={profile} isMine={isMine} cutaway={progress} />
-						</button>
-					) : (
-						<>
-							{/* 남의 우주선: 누르면 안이 보이며 한 줄 소개 말풍선이 뜨고, 다시 누르면 닫힌다 */}
-							<button
-								type="button"
-								className={styles.shipButton}
-								aria-label={`${profile.nickname}의 우주선 ${peek ? "닫기" : "열어 보기"}`}
-								aria-expanded={peek}
-								data-tour="ship"
-								onClick={() => {
+							aria-expanded={customize ? undefined : peek}
+							onClick={(event) => {
+								if (event.detail > 0 && zoom.suppressClick()) return;
+								if (customize) turn(!open);
+								else {
 									if (!peek) reportTourAction("ship-knock");
 									setPeek(!peek);
-								}}
-							>
-								<ShipView
-									profile={profile}
-									isMine={isMine}
-									cutaway={peek ? 1 : 0}
-								/>
-							</button>
-							<p
-								className={`${styles.peekBubble} ${peek ? styles.peekShow : ""}`}
-								aria-live="polite"
-							>
-								{peek ? profile.tagline || "놀러 와 줘서 고마워!" : ""}
-							</p>
-						</>
+								}
+							}}
+						>
+							<ShipView
+								profile={profile}
+								isMine={isMine}
+								scale={zoom.scale}
+								cutaway={customize ? progress : peek ? 1 : 0}
+							/>
+						</button>
+					</div>
+					{!customize && (
+						<p
+							className={`${styles.peekBubble} ${peek ? styles.peekShow : ""}`}
+							aria-live="polite"
+						>
+							{peek ? profile.tagline || "놀러 와 줘서 고마워!" : ""}
+						</p>
 					)}
 				</div>
 

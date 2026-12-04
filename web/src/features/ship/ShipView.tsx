@@ -11,33 +11,37 @@ import styles from "./ShipView.module.css";
 export function ShipView({
 	profile,
 	isMine,
+	scale,
 	cutaway,
 }: {
 	profile: Pick<Profile, "nickname" | "look" | "identity">;
 	isMine: boolean;
+	scale: number;
 	cutaway?: number;
 }) {
 	const { identity } = profile;
 	const flags = useMemo(() => identityFlags(identity), [identity]);
 	const owner = isMine ? "내" : `${profile.nickname}의`;
 	return (
-		<div className={styles.ship}>
-			<PixelCanvas
-				kind="ship"
-				look={profile.look}
-				label={`${owner} 우주선. 창문으로 캐릭터가 보여요`}
-				className={styles.layer}
-			/>
-			{cutaway !== undefined && (
+		<span className={styles.ship}>
+			<span className={styles.art} style={{ scale }}>
 				<PixelCanvas
-					kind="room"
+					kind="ship"
 					look={profile.look}
-					flags={flags}
-					label={cutaway > 0.5 ? `${owner} 우주선 안쪽 2층 방` : ""}
-					className={`${styles.layer} ${styles.cutaway}`}
-					style={{ opacity: cutaway }}
+					label={`${owner} 우주선. 창문으로 캐릭터가 보여요`}
+					className={styles.layer}
 				/>
-			)}
-		</div>
+				{cutaway !== undefined && (
+					<PixelCanvas
+						kind="room"
+						look={profile.look}
+						flags={flags}
+						label={cutaway > 0.5 ? `${owner} 우주선 안쪽 2층 방` : ""}
+						className={`${styles.layer} ${styles.cutaway}`}
+						style={{ opacity: cutaway }}
+					/>
+				)}
+			</span>
+		</span>
 	);
 }

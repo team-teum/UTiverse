@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { GlobeSky } from "../../api/types";
+import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useReducedMotion } from "../../lib/motion";
 import { reportTourAction } from "../tour/tourStore";
 import { GlobeTrail } from "./GlobeTrail";
@@ -50,6 +51,7 @@ type VisitTrigger = { profileId: string } | "telescope";
 
 interface GlobeView {
 	rotation: Rotation;
+	scale: number;
 	trigger?: VisitTrigger;
 }
 
@@ -117,6 +119,8 @@ export function UniverseGlobe({
 			historyViews.get(entryKey) ??
 			(resumeView ? latestViews.get(viewerId) : undefined),
 	);
+	const zoom = usePinchZoom(0.7, 1.2, origin?.scale);
+	const scale = zoom.scale;
 	const ownSlot = profiles.findIndex((p) => p.id === viewerId);
 	const [rotation, setRotation] = useState<Rotation>(() => {
 		if (origin) return origin.rotation;
@@ -238,15 +242,18 @@ export function UniverseGlobe({
 
 	useLayoutEffect(() => {
 		const trigger = rotation === origin?.rotation ? origin.trigger : undefined;
-		rememberView(viewerId, entryKey, { rotation, trigger });
-	}, [entryKey, origin, rotation, viewerId]);
+		rememberView(viewerId, entryKey, { rotation, scale, trigger });
+	}, [entryKey, origin, rotation, scale, viewerId]);
 
 	function handleVisitClick(
 		event: MouseEvent<HTMLAnchorElement>,
 		profile: GlobeSky["profiles"][number],
 		front: boolean,
 	) {
-		if (!front || (event.detail > 0 && suppressClick.current)) {
+		if (
+			!front ||
+			(event.detail > 0 && (suppressClick.current || zoom.suppressClick()))
+		) {
 			event.preventDefault();
 			return;
 		}
@@ -270,14 +277,14 @@ export function UniverseGlobe({
 		if (startVisitFlight(profile, event.currentTarget, trigger)) {
 			event.preventDefault();
 		} else {
-			rememberView(viewerId, entryKey, { rotation, trigger });
+			rememberView(viewerId, entryKey, { rotation, scale, trigger });
 		}
 	}
 
 	function openExplore() {
 		if (zoomRef.current) return;
 		// 돌아오면 같은 방향과 「탐색하기」 버튼 초점을 되살린다.
-		rememberView(viewerId, entryKey, { rotation, trigger: "telescope" });
+		rememberView(viewerId, entryKey, { rotation, scale, trigger: "telescope" });
 		navigate("/explore");
 	}
 
@@ -285,7 +292,7 @@ export function UniverseGlobe({
 		profile: GlobeSky["profiles"][number],
 		trigger: VisitTrigger,
 	) {
-		rememberView(viewerId, entryKey, { rotation, trigger });
+		rememberView(viewerId, entryKey, { rotation, scale, trigger });
 		navigate(profile.id === viewerId ? "/me" : `/ship/${profile.id}`, {
 			state: VISIT_STATE,
 		});
@@ -349,7 +356,8 @@ export function UniverseGlobe({
 	}
 
 	function recenter() {
-		if (ownSlot < 0 || zoomRef.current || dragRef.current) return;
+		if (ownSlot < 0 || zoomRef.current || dragRef.current || zoom.isPinching())
+			return;
 		const point = spherePoint(ownSlot, profiles.length);
 		const current = rotationRef.current;
 		if (projectPoint(point, current).depth < -1 + 1e-8) {
@@ -371,11 +379,24 @@ export function UniverseGlobe({
 		reportTourAction("globe-drag");
 	}
 
+	function startGlobeGesture(event: PointerEvent<HTMLDivElement>) {
+		if (zoomRef.current) return;
+		if (zoom.start(event)) {
+			dragRef.current = null;
+			reframing.current?.cancel();
+			setDragging(true);
+			setAnnouncement("");
+			return;
+		}
+		startDrag(event);
+	}
+
 	function startDrag(event: PointerEvent<HTMLDivElement>) {
 		if (
 			zoomRef.current ||
 			!event.isPrimary ||
 			event.button !== 0 ||
+			zoom.isPinching() ||
 			dragRef.current
 		)
 			return;
@@ -397,6 +418,7 @@ export function UniverseGlobe({
 	}
 
 	function moveDrag(event: PointerEvent<HTMLDivElement>) {
+		zoom.move(event);
 		const drag = dragRef.current;
 		if (!drag || drag.pointerId !== event.pointerId) return;
 		const dx = event.clientX - drag.x;
@@ -417,20 +439,14 @@ export function UniverseGlobe({
 		);
 	}
 
-	function endDrag(event: PointerEvent<HTMLDivElement>) {
-		if (dragRef.current?.pointerId !== event.pointerId) return;
-		if (dragRef.current.moved) {
-			setAnnouncement("우주를 돌렸어요.");
+	function endGesture(event: PointerEvent<HTMLDivElement>) {
+		zoom.end(event);
+		if (dragRef.current?.pointerId === event.pointerId) {
+			if (event.type !== "pointerup") suppressClick.current = true;
+			else if (dragRef.current.moved) setAnnouncement("우주를 돌렸어요.");
+			dragRef.current = null;
 		}
-		dragRef.current = null;
-		setDragging(false);
-	}
-
-	function cancelDrag(event: PointerEvent<HTMLDivElement>) {
-		if (dragRef.current?.pointerId !== event.pointerId) return;
-		suppressClick.current = true;
-		dragRef.current = null;
-		setDragging(false);
+		if (!dragRef.current && !zoom.isPinching()) setDragging(false);
 	}
 
 	const linked = new Set(linkedIds);
@@ -490,9 +506,9 @@ export function UniverseGlobe({
 		<div
 			className={`${styles.view} ${dragging ? styles.dragging : ""}`}
 			onPointerMove={moveDrag}
-			onPointerUp={endDrag}
-			onPointerCancel={cancelDrag}
-			onLostPointerCapture={cancelDrag}
+			onPointerUp={endGesture}
+			onPointerCancel={endGesture}
+			onLostPointerCapture={endGesture}
 		>
 			<div
 				className={styles.dragSurface}
@@ -510,10 +526,11 @@ export function UniverseGlobe({
 				<div
 					ref={globeRef}
 					className={styles.globe}
+					style={{ "--globe-zoom": scale } as CSSProperties}
 					onKeyDownCapture={(event) => {
 						if (event.key === "Tab") reframing.current?.cancel();
 					}}
-					onPointerDown={startDrag}
+					onPointerDown={startGlobeGesture}
 				>
 					{/* 처음 한 번: 구 위에서 손가락이 좌우로 밀어 보인다. 한 번 돌리면 다시 나오지 않는다 */}
 					{showRotationHint && showSwipeHint && !flight && (
@@ -578,7 +595,7 @@ export function UniverseGlobe({
 									aria-hidden={!front}
 									style={
 										{
-											transform: `translate(-50%, -50%) translate(calc(${point.x} * var(--dp)), calc(${point.y} * var(--dp)))`,
+											transform: `translate(-50%, -50%) translate(calc(${point.x * scale} * var(--dp)), calc(${point.y * scale} * var(--dp)))`,
 											zIndex: Math.round((1 - point.depth) * 100),
 											"--star-scale": point.scale,
 											"--rear-depth": Math.max(0, point.depth),
