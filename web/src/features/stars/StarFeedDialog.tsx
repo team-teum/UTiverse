@@ -32,6 +32,7 @@ import { useStarFeedViews } from "./useStarFeedViews";
 interface StarFeedDialogProps {
 	profile: Profile;
 	anchorId: string;
+	visitId?: string;
 	commentStarId: string | null;
 	focusCommentId: string | null;
 	myProfileId: string;
@@ -120,6 +121,7 @@ function PageEdge({
 export function StarFeedDialog({
 	profile,
 	anchorId,
+	visitId,
 	commentStarId,
 	focusCommentId,
 	myProfileId,
@@ -238,6 +240,7 @@ export function StarFeedDialog({
 	const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
 	useStarFeedViews(
 		scrollRef,
+		visitId,
 		entry.starId,
 		feed?.stars,
 		Boolean(commentStarId || reporting || deleting),

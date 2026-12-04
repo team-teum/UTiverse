@@ -18,6 +18,7 @@ import { createSupabasePreferences } from "./supabasePreferences";
 import {
 	type Comment,
 	type CommentNotification,
+	type GlobeLinks,
 	type GlobeSky,
 	type Profile,
 	REACTION_TYPES,
@@ -35,6 +36,32 @@ const starFeedFields = `${starFields},view_count,comments(count)`;
 const commentFields =
 	"id,star_id,parent_id,body,created_at,author:profiles!comments_profile_id_fkey(id,nickname)";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const READ_PAGE_SIZE = 500;
+
+// Pass the timestamp back verbatim: JavaScript dates lose sub-millisecond precision.
+function chronologicalFilter(op: "gt" | "lt", createdAt: string, id: string) {
+	return `created_at.${op}.${createdAt},and(created_at.eq.${createdAt},id.${op}.${id})`;
+}
+
+async function readChronologicalRows<
+	Row extends { id: string; created_at: string },
+>(
+	loadPage: (
+		after: string | null,
+	) => PromiseLike<{ data: Row[] | null; error: unknown }>,
+	message: string,
+): Promise<Row[]> {
+	const rows: Row[] = [];
+	for (;;) {
+		const last = rows.at(-1);
+		const { data, error } = await loadPage(
+			last ? chronologicalFilter("gt", last.created_at, last.id) : null,
+		);
+		if (error || !data) throw new Error(message);
+		rows.push(...data);
+		if (data.length < READ_PAGE_SIZE) return rows;
+	}
+}
 
 type ProfileRow = Pick<
 	Tables<"profiles">,
@@ -236,6 +263,14 @@ export function createSupabaseRepository(): Repository {
 		notify();
 		return { ...toProfile(data), identity };
 	}
+	async function getGlobeLinks(): Promise<GlobeLinks> {
+		const viewerId = await myId();
+		if (!viewerId) return { viewerId, linkedIds: [] };
+		const client = await getPreviewClient();
+		const { data, error } = await client.rpc("my_globe_links");
+		if (error) throw new Error("별빛 자취를 불러오지 못했어요.");
+		return { viewerId, linkedIds: data ?? [] };
+	}
 	async function globeRoster() {
 		const client = await getPreviewClient();
 		const roster: GlobeSky["profiles"] = [];
@@ -273,14 +308,32 @@ export function createSupabaseRepository(): Repository {
 	async function listStars(profileId: string) {
 		if (!uuid.test(profileId)) return [];
 		const client = await getPreviewClient();
-		const { data, error } = await client
-			.from("stars")
-			.select(starFields)
-			.eq("profile_id", profileId)
-			.order("created_at")
-			.order("id");
-		if (error) throw new Error("별을 불러오지 못했어요.");
-		return data.map(toStar);
+		const rows = await readChronologicalRows((after) => {
+			const query = client
+				.from("stars")
+				.select(starFields)
+				.eq("profile_id", profileId)
+				.order("created_at")
+				.order("id")
+				.limit(READ_PAGE_SIZE);
+			return after ? query.or(after) : query;
+		}, "별을 불러오지 못했어요.");
+		return rows.map(toStar);
+	}
+	async function listCommentsForStars(starIds: readonly string[]) {
+		if (starIds.length === 0 || starIds.some((id) => !uuid.test(id))) return [];
+		const client = await getPreviewClient();
+		const rows = await readChronologicalRows((after) => {
+			const query = client
+				.from("comments")
+				.select(commentFields)
+				.in("star_id", starIds)
+				.order("created_at")
+				.order("id")
+				.limit(READ_PAGE_SIZE);
+			return after ? query.or(after) : query;
+		}, "댓글을 불러오지 못했어요.");
+		return rows.map(toComment);
 	}
 	async function getStar(id: string) {
 		if (!uuid.test(id)) return null;
@@ -321,15 +374,13 @@ export function createSupabaseRepository(): Repository {
 		getMyProfile,
 		getProfile,
 		listOtherProfiles,
+		getGlobeLinks,
 		async getGlobeSky() {
-			const client = await getPreviewClient();
-			const viewerId = await myId();
 			const [profiles, links] = await Promise.all([
 				globeRoster(),
-				viewerId ? client.rpc("my_globe_links") : { data: [], error: null },
+				getGlobeLinks(),
 			]);
-			if (links.error) throw new Error("우주를 불러오지 못했어요.");
-			return { profiles, viewerId, linkedIds: links.data ?? [] };
+			return { profiles, ...links };
 		},
 		listStars,
 		async listStarFeedPage(profileId, cursor, direction) {
@@ -338,14 +389,11 @@ export function createSupabaseRepository(): Repository {
 			const client = await getPreviewClient();
 			const newer = direction === "newer";
 			const op = newer ? "gt" : "lt";
-			// The cursor comes from a stored post. Keep the timestamp's full precision.
 			const { data, error } = await client
 				.from("stars")
 				.select(starFeedFields)
 				.eq("profile_id", profileId)
-				.or(
-					`created_at.${op}.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.${op}.${cursor.id})`,
-				)
+				.or(chronologicalFilter(op, cursor.createdAt, cursor.id))
 				.order("created_at", { ascending: newer })
 				.order("id", { ascending: newer })
 				.limit(STAR_FEED_PAGE_SIZE + 1);
@@ -451,30 +499,8 @@ export function createSupabaseRepository(): Repository {
 			if (error || !data) throw new Error("별을 지우지 못했어요.");
 			notify();
 		},
-		async listComments(starId) {
-			if (!uuid.test(starId)) return [];
-			const client = await getPreviewClient();
-			const { data, error } = await client
-				.from("comments")
-				.select(commentFields)
-				.eq("star_id", starId)
-				.order("created_at")
-				.order("id");
-			if (error) throw new Error("댓글을 불러오지 못했어요.");
-			return data.map(toComment);
-		},
-		async listConstellationComments(profileId) {
-			if (!uuid.test(profileId)) return [];
-			const client = await getPreviewClient();
-			const { data, error } = await client
-				.from("comments")
-				.select(`${commentFields},stars!inner(profile_id)`)
-				.eq("stars.profile_id", profileId)
-				.order("created_at")
-				.order("id");
-			if (error) throw new Error("댓글을 불러오지 못했어요.");
-			return data.map(toComment);
-		},
+		listComments: (starId) => listCommentsForStars([starId]),
+		listConstellationComments: listCommentsForStars,
 		async createComment(starId, body, parentId = null) {
 			const id = await requireId();
 			const client = await getPreviewClient();

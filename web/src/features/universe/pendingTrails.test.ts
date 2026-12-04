@@ -14,8 +14,9 @@ function sky(viewerId: string | null, linkedIds: string[] = []): GlobeSky {
 
 describe("new trail reveals", () => {
 	it("reveals a new connection once, only on its owner's globe", () => {
-		queueNewTrail(sky("me"), "me", "neighbor");
-		queueNewTrail(sky("me"), "me", "neighbor");
+		const before = { viewerId: "me", linkedIds: [] };
+		queueNewTrail(before, "me", "neighbor");
+		queueNewTrail(before, "me", "neighbor");
 		assert.deepEqual(takeNewTrails(sky("other", ["neighbor"])), []);
 		assert.deepEqual(takeNewTrails(sky(null)), []);
 		assert.deepEqual(takeNewTrails(sky("me", ["neighbor"])), [profiles[1]]);

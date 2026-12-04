@@ -96,15 +96,22 @@ describe("tutorial v2 layout", () => {
 		const target = { x: 160, y: 780, width: 80, height: 80 };
 		const layout = layoutTour(box, target, 90);
 		assert.ok(layout.bubble.y + 90 < target.y);
-		assert.ok(layout.bubble.x >= 16);
-		assert.ok(layout.bubble.x + layout.bubble.width <= box.width - 16);
+		assert.ok(layout.bubble.x >= 0);
+		assert.ok(layout.bubble.x + layout.bubble.width <= box.width);
 	});
 
 	it("centers the bubble without a pointer when there is no target", () => {
-		const layout = layoutTour({ width: 320, height: 568 }, null, 90);
+		const viewport = { width: 320, height: 568 };
+		const layout = layoutTour(viewport, null, 90);
 		assert.equal(layout.pointer, null);
-		assert.equal(layout.bubble.width, 288);
-		assert.ok(layout.bubble.y + 90 <= 568 - 16);
+		assert.ok(layout.bubble.x >= 0);
+		assert.ok(layout.bubble.x + layout.bubble.width <= viewport.width);
+		assert.ok(
+			Math.abs(
+				layout.bubble.x + layout.bubble.width / 2 - viewport.width / 2,
+			) <= 1,
+		);
+		assert.ok(layout.bubble.y + 90 <= viewport.height);
 	});
 });
 

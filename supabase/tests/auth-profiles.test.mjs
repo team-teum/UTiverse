@@ -404,6 +404,63 @@ function localOperator(sql) {
 	).trim();
 }
 
+test("guest views deduplicate retries, protect the counter, and keep totals after expiry", async (t) => {
+	const owner = await signUp("조회수 검사");
+	const token = owner.session.access_token;
+	t.after(() =>
+		localOperator(
+			`delete from auth.users where id = '${owner.session.user.id}'`,
+		),
+	);
+	const [star] = await expectStatus(201, "/rest/v1/stars", {
+		method: "POST",
+		body: { profile_id: owner.profileId, body: "조회수 검사 글" },
+		token,
+	});
+	const view = (visitId, sessionId) =>
+		expectStatus(200, "/rest/v1/rpc/record_star_view", {
+			method: "POST",
+			body: { target_id: star.id, visit_id: visitId, session_id: sessionId },
+		});
+	const starPath = `/rest/v1/stars?id=eq.${star.id}&select=view_count`;
+	const visitId = randomUUID();
+	const sessionId = randomUUID();
+	assert.equal(await view(visitId, sessionId), 1);
+	assert.equal(await view(visitId, randomUUID()), 1);
+	assert.equal(await view(randomUUID(), sessionId), 1);
+	for (const viewer of [undefined, token]) {
+		await expectPermissionDenied(starPath, {
+			method: "PATCH",
+			body: { view_count: 100 },
+			token: viewer,
+		});
+	}
+	assert.equal(
+		localOperator(
+			`select has_table_privilege('anon', 'private.star_view_visits', 'select') or has_table_privilege('authenticated', 'private.star_view_visits', 'select')`,
+		),
+		"f",
+	);
+
+	localOperator(
+		`update private.star_view_visits set viewed_at = now() - interval '2 minutes' where star_id = '${star.id}'`,
+	);
+	// Exercise the scheduled cleanup itself without waiting a minute in CI.
+	localOperator(
+		localOperator(
+			"select command from cron.job where jobname = 'expire-star-view-visits'",
+		),
+	);
+	assert.equal(
+		localOperator(
+			`select count(*) from private.star_view_visits where star_id = '${star.id}'`,
+		),
+		"0",
+	);
+	assert.deepEqual(await expectStatus(200, starPath), [{ view_count: 1 }]);
+	assert.equal(await view(randomUUID(), sessionId), 2);
+});
+
 test("identity selection saves every option and still honors visibility and validation", async (t) => {
 	const owner = await signUp("정체성 선택 검사");
 	const token = owner.session.access_token;

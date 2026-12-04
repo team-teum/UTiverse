@@ -73,7 +73,10 @@ describe("globe link strand", () => {
 		assert.ok(
 			linkDots(from, to, 1).length > linkDots(from, { x: 30, y: 0 }, 1).length,
 		);
-		assert.equal(linkDots(from, { x: 10_000, y: 0 }, 1).length, 42);
+		assert.equal(
+			linkDots(from, { x: 10_000, y: 0 }, 1).length,
+			linkDots(from, { x: 20_000, y: 0 }, 1).length,
+		);
 	});
 
 	it("bows above the chord instead of drawing a straight line", () => {

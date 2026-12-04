@@ -1,10 +1,10 @@
-import type { GlobeSky } from "../../api/types.ts";
+import type { GlobeLinks, GlobeSky } from "../../api/types.ts";
 
 // Private, one-time home feedback for a successful comment in this tab.
 const pending = new Map<string, Set<string>>();
 
 export function queueNewTrail(
-	before: GlobeSky | null,
+	before: GlobeLinks | null,
 	authorId: string,
 	ownerId: string,
 ) {

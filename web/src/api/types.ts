@@ -16,14 +16,17 @@ export const REACTION_TYPES = [
 ] as const;
 export type ReactionType = (typeof REACTION_TYPES)[number];
 
-export interface GlobeSky {
+export interface GlobeLinks {
+	viewerId: string | null;
+	/** Other authors whose posts the viewer has commented on; empty for guests. */
+	linkedIds: string[];
+}
+
+export interface GlobeSky extends GlobeLinks {
 	/** Same ID-ordered roster for every viewer. */
 	profiles: (Pick<Profile, "id" | "nickname"> & {
 		latestStar: (Pick<Star, "id"> & { preview: string }) | null;
 	})[];
-	viewerId: string | null;
-	/** Other authors whose posts the viewer has commented on; empty for guests. */
-	linkedIds: string[];
 }
 
 export interface Profile {
@@ -162,6 +165,7 @@ export interface Repository {
 	/** 나를 뺀 우주선 목록. 우주의 점 하나가 프로필 하나에 대응한다. */
 	listOtherProfiles(): Promise<Profile[]>;
 	getGlobeSky(): Promise<GlobeSky>;
+	getGlobeLinks(): Promise<GlobeLinks>;
 	/** 오래된 순 */
 	listStars(profileId: string): Promise<Star[]>;
 	listStarFeedPage(
@@ -189,8 +193,8 @@ export interface Repository {
 		body: string,
 		parentId?: string | null,
 	): Promise<Comment>;
-	/** 한 사람의 별(글)에 달린 모든 댓글·대댓글. 별자리 가지를 그린다 */
-	listConstellationComments(profileId: string): Promise<Comment[]>;
+	/** 현재 별자리 장에 있는 글들의 댓글·대댓글만, 오래된 순 */
+	listConstellationComments(starIds: readonly string[]): Promise<Comment[]>;
 	/** 없는 댓글은 무시하고, 남의 댓글 삭제는 거절한다. 답글은 지운 댓글의 부모 또는 별에 붙인다. */
 	deleteComment(commentId: string): Promise<void>;
 	/** Newest first, at most 50, scoped to the signed-in profile. */

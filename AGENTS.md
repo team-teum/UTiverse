@@ -20,13 +20,18 @@
 
 ## 코드 작성 원칙
 
-Optimize for local reasoning with the simplest code that makes behavior clear. A reader should be able to understand a change from the code and the contracts of its immediate dependencies.
+Optimize for local reasoning: a reader should be able to understand the code from the contracts of its immediate dependencies. Prefer fewer moving parts, not fewer keystrokes.
 
-- **Prefer direct code and familiar names.** Use the project's domain terms consistently. Avoid inventive synonyms and obscure abbreviations. Don't wrap a single operation or invent a general-purpose primitive unless it names a real concept, protects an invariant, or clarifies a boundary. Reuse a suitable platform or project API before building your own.
+- **Write the direct version first.** Use the project's domain terms and familiar names. Reuse an appropriate platform or project API before building a primitive. Keep one-off operations inline unless extracting them names a real concept, protects an invariant, or clarifies a boundary. Don't add an interface for a hypothetical second implementation or extract code solely to unit-test it.
 - **Remove obsolete layers when changing a flow.** If only a wrapper or its tests still use a helper, check whether the wrapper is still needed. Keep adapters that serve a real compatibility or dependency boundary; leave unrelated cleanup out of the change.
 - **Parse at the boundary; preserve invariants at the owner.** Use standard parsers and encoders for structured data, not regex extraction or chains of replacements. Turn untrusted input into a value whose type or constructor carries the guarantees callers need; a type assertion isn't validation. Don't recheck a guarantee the producer already enforces.
 - **Make contracts and effects explicit.** Use named, typed fields for data callers depend on, not an unstructured `extras` bag. Pass relevant inputs explicitly and separate decisions from I/O or UI updates when it improves clarity. Comment on non-obvious constraints, guarantees, failures, or side effects, not what the code already says.
-- **Test behavior, not implementation.** Cover guarantees users and callers rely on, including regressions and meaningful failures. Assert outcomes rather than internal call order, exact log text, or incidental metrics unless those details are part of the contract.
+
+### 테스트와 검증
+
+- **Verify every change; don't add a permanent test for every change.** Run relevant existing checks first. Add or extend an automated test when it protects a meaningful gap: a contract users or callers depend on, a plausible costly failure (such as permissions or data loss), or a regression worth catching again. A small visual or copy change may only need a targeted manual check.
+- **Test outcomes at the layer that owns the guarantee.** Prefer extending an existing case to adding a parallel one. Test invalid input where it can actually enter the system. Don't assert internal call order, exact logs, or incidental metrics unless they're part of the contract. Add a cross-layer test only when it catches an integration failure the narrower test cannot.
+- **Maintain tests with the code.** Update, consolidate, or remove tests made redundant or obsolete by the change. Preserve distinct guarantees; don't keep a wrapper or fixture just because a test references it. Record directly verified behavior even when no new test is committed.
 
 ## 작업 마무리
 

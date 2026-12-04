@@ -226,14 +226,33 @@ export function ShipPage({
 	const [searchParams, setSearchParams] = useSearchParams();
 	const openStarId = searchParams.get("star");
 	const focusCommentId = searchParams.get("comment");
-	const readingHistory = location.state as {
-		sheet?: boolean;
-		commentSheet?: boolean;
-		feedAnchor?: string;
-	} | null;
-	const feedAnchor = readingHistory?.feedAnchor ?? openStarId;
+	const state: unknown = location.state;
+	const readingHistory = state && typeof state === "object" ? state : {};
+	const sheet = "sheet" in readingHistory && readingHistory.sheet === true;
+	const commentSheet =
+		"commentSheet" in readingHistory && readingHistory.commentSheet === true;
+	const feedAnchor =
+		"feedAnchor" in readingHistory &&
+		typeof readingHistory.feedAnchor === "string"
+			? readingHistory.feedAnchor
+			: openStarId;
 	const openCommentStar =
 		focusCommentId || searchParams.has("comments") ? openStarId : null;
+	const visitId =
+		"starFeedVisitId" in readingHistory &&
+		typeof readingHistory.starFeedVisitId === "string"
+			? readingHistory.starFeedVisitId
+			: undefined;
+
+	useEffect(() => {
+		// Direct links and globe bubbles already open the reader. Attach their visit
+		// to the same router entry so refresh and Back/Forward preserve it.
+		if (!openStarId || visitId || !crypto.randomUUID) return;
+		setSearchParams(searchParams, {
+			replace: true,
+			state: { ...location.state, starFeedVisitId: crypto.randomUUID() },
+		});
+	}, [location.state, openStarId, searchParams, setSearchParams, visitId]);
 
 	const { data: stars, error } = useRepositoryData(`stars:${profile.id}`, () =>
 		repo.listStars(profile.id),
@@ -250,13 +269,13 @@ export function ShipPage({
 		setNewCommentIds([]);
 		setSearchParams(
 			commentId ? { star: star.id, comment: commentId } : { star: star.id },
-			{ state: { sheet: true } },
+			{ state: { sheet: true, starFeedVisitId: crypto.randomUUID?.() } },
 		);
 	}
 
 	function closeStar() {
 		// 이 화면에서 열었으면 뒤로가기와 같게 닫는다(휴대폰 뒤로가기와 기록을 맞춤).
-		if (readingHistory?.sheet) navigate(-1);
+		if (sheet) navigate(-1);
 		else setSearchParams({}, { replace: true });
 	}
 
@@ -264,17 +283,22 @@ export function ShipPage({
 		setSearchParams(
 			{ star: starId, comments: "1" },
 			{
-				state: { sheet: readingHistory?.sheet, feedAnchor, commentSheet: true },
+				state: {
+					sheet,
+					feedAnchor,
+					commentSheet: true,
+					starFeedVisitId: visitId,
+				},
 			},
 		);
 	}
 
 	function closeComments() {
-		if (readingHistory?.commentSheet) navigate(-1);
+		if (commentSheet) navigate(-1);
 		else if (feedAnchor) {
 			setSearchParams(
 				{ star: feedAnchor },
-				{ replace: true, state: { sheet: readingHistory?.sheet } },
+				{ replace: true, state: { sheet, starFeedVisitId: visitId } },
 			);
 		}
 	}
@@ -523,6 +547,7 @@ export function ShipPage({
 					key={feedAnchor}
 					profile={profile}
 					anchorId={feedAnchor}
+					visitId={visitId}
 					commentStarId={openCommentStar}
 					focusCommentId={focusCommentId}
 					myProfileId={myProfileId}

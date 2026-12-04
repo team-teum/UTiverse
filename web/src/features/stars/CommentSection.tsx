@@ -115,7 +115,7 @@ export function CommentSection({
 			const before =
 				ownerId === myProfileId
 					? null
-					: await repo.getGlobeSky().catch(() => null);
+					: await repo.getGlobeLinks().catch(() => null);
 			const comment = await repo.createComment(
 				starId,
 				draft,

@@ -16,11 +16,14 @@ describe("sandbox repository", () => {
 		});
 		const ownStar = await repo.createStar("내 별");
 		await repo.createComment(ownStar.id, "내 글에 댓글");
-		assert.deepEqual((await repo.getGlobeSky()).linkedIds, []);
+		assert.deepEqual((await repo.getGlobeLinks()).linkedIds, []);
 		const [neighbor] = await repo.listOtherProfiles();
 		const [star] = await repo.listStars(neighbor.id);
 		const first = await repo.createComment(star.id, "반가워요");
-		assert.deepEqual((await repo.getGlobeSky()).linkedIds, [neighbor.id]);
+		assert.deepEqual(await repo.getGlobeLinks(), {
+			viewerId: ownStar.profileId,
+			linkedIds: [neighbor.id],
+		});
 		const reply = await repo.createComment(star.id, "답글", first.id);
 		const after = await repo.getGlobeSky();
 		assert.deepEqual(
@@ -33,11 +36,15 @@ describe("sandbox repository", () => {
 		const guest = await repo.getGlobeSky();
 		assert.equal(guest.viewerId, null);
 		assert.deepEqual(guest.linkedIds, []);
+		assert.deepEqual(await repo.getGlobeLinks(), {
+			viewerId: null,
+			linkedIds: [],
+		});
 		await repo.signIn({ email: "sky@example.com", password: "pass123456" });
 		await repo.deleteComment(first.id);
 		assert.deepEqual((await repo.getGlobeSky()).linkedIds, [neighbor.id]);
 		await repo.deleteComment(reply.id);
-		assert.deepEqual((await repo.getGlobeSky()).linkedIds, []);
+		assert.deepEqual((await repo.getGlobeLinks()).linkedIds, []);
 	});
 	it("keeps empty profiles on the globe and previews their latest post once they write", async (t) => {
 		const repo = createSandboxRepository();
@@ -174,7 +181,12 @@ describe("sandbox repository", () => {
 		const first = await repo.createStar("첫 별");
 		const next = await repo.createStar("다음 별");
 		const comment = await repo.createComment(first.id, "첫 댓글");
-		await repo.createComment(first.id, "답글", comment.id);
+		const reply = await repo.createComment(first.id, "답글", comment.id);
+		assert.deepEqual(await repo.listConstellationComments([next.id]), []);
+		assert.deepEqual(await repo.listConstellationComments([first.id]), [
+			comment,
+			reply,
+		]);
 		assert.equal((await repo.getStar(first.id))?.commentCount, 2);
 		const direction =
 			first.createdAt < next.createdAt ||

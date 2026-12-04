@@ -243,6 +243,18 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 		};
 	}
 
+	async function getGlobeLinks() {
+		if (!session) return { viewerId: null, linkedIds: [] };
+		const owners = new Map(stars.map((star) => [star.id, star.profileId]));
+		const outgoing = new Set<string>();
+		for (const comment of comments) {
+			if (comment.profileId !== me.id) continue;
+			const owner = owners.get(comment.starId);
+			if (owner && owner !== me.id) outgoing.add(owner);
+		}
+		return { viewerId: me.id, linkedIds: [...outgoing] };
+	}
+
 	function findStar(starId: string): Star {
 		const star = stars.find((item) => item.id === starId);
 		if (!star) throw new Error("이미 지워졌거나 없는 별이에요.");
@@ -464,6 +476,8 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 				: publicProfile(profile);
 		},
 
+		getGlobeLinks,
+
 		async getGlobeSky() {
 			const latestByProfile = new Map<string, Star>();
 			for (const star of stars) {
@@ -487,19 +501,7 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 					};
 				})
 				.sort((a, b) => a.id.localeCompare(b.id));
-			if (!session) return { profiles: roster, viewerId: null, linkedIds: [] };
-			const owners = new Map(stars.map((star) => [star.id, star.profileId]));
-			const outgoing = new Set<string>();
-			for (const comment of comments) {
-				if (comment.profileId !== me.id) continue;
-				const owner = owners.get(comment.starId);
-				if (owner && owner !== me.id) outgoing.add(owner);
-			}
-			return {
-				profiles: roster,
-				viewerId: me.id,
-				linkedIds: [...outgoing],
-			};
+			return { profiles: roster, ...(await getGlobeLinks()) };
 		},
 
 		async listOtherProfiles() {
@@ -592,11 +594,9 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 				.map(toComment);
 		},
 
-		async listConstellationComments(profileId) {
-			const own = new Set(
-				stars.filter((star) => star.profileId === profileId).map((s) => s.id),
-			);
-			return comments.filter((c) => own.has(c.starId)).map(toComment);
+		async listConstellationComments(starIds) {
+			const visible = new Set(starIds);
+			return comments.filter((c) => visible.has(c.starId)).map(toComment);
 		},
 
 		async createComment(starId, body, parentId = null) {

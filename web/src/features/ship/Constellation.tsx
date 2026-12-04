@@ -159,9 +159,12 @@ export function Constellation({
 	const pending = useRef<number | null>(null);
 	const restoreFocus = useRef<Element | null>(null);
 	const [announcement, setAnnouncement] = useState("");
-	const { data: allComments } = useRepositoryData(
-		`constellation:${profileId}`,
-		() => repo.listConstellationComments(profileId),
+	const visibleStarIds = stars
+		.slice(current * STARS_PER_PAGE, (current + 1) * STARS_PER_PAGE)
+		.map(({ id }) => id);
+	const { data: comments } = useRepositoryData(
+		`constellation:${profileId}:${visibleStarIds.join(",")}`,
+		() => repo.listConstellationComments(visibleStarIds),
 	);
 
 	useLayoutEffect(() => {
@@ -292,15 +295,11 @@ export function Constellation({
 			);
 		}
 
-		const countFor = (starId: string) =>
-			(allComments ?? []).filter((c) => c.starId === starId).length;
+		const pageComments = index === current ? (comments ?? []) : [];
+		const commentsFor = (starId: string) =>
+			pageComments.filter((c) => c.starId === starId);
 		const branches = visible.flatMap((star, index) =>
-			growBranches(
-				points[index],
-				(allComments ?? []).filter((c) => c.starId === star.id),
-				profileId,
-				star,
-			),
+			growBranches(points[index], commentsFor(star.id), profileId, star),
 		);
 
 		return (
@@ -364,6 +363,7 @@ export function Constellation({
 					<ul className={styles.list}>
 						{visible.map((star, index) => {
 							const [x, y] = points[index];
+							const commentCount = commentsFor(star.id).length;
 							return (
 								<li
 									key={star.id}
@@ -376,7 +376,7 @@ export function Constellation({
 									<button
 										type="button"
 										className={`${styles.star} ${star.id === highlightId ? `${styles.new} ${sparkle.twinkle}` : ""}`}
-										aria-label={`${formatMonthDay(star.createdAt)} 별: ${star.body.slice(0, 20)}${countFor(star.id) ? `, 댓글 ${countFor(star.id)}개` : ""}`}
+										aria-label={`${formatMonthDay(star.createdAt)} 별: ${star.body.slice(0, 20)}${commentCount ? `, 댓글 ${commentCount}개` : ""}`}
 										data-star-id={star.id}
 										onClick={(event) => activateStar(event, visible)}
 									>
