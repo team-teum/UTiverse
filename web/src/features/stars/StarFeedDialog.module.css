@@ -1,0 +1,133 @@
+.header,
+.postHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.header {
+	flex: none;
+	padding: 0.375rem 0.75rem 0.375rem 1rem;
+	border-block-end: 1px solid #d5d4df;
+}
+
+.header h2 {
+	margin: 0;
+	font-size: var(--text-subheading);
+	overflow-wrap: anywhere;
+}
+
+.scroll {
+	min-block-size: 0;
+	padding: 0.75rem 1rem 1.25rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.feedScroll {
+	flex: 1;
+	/* Newer pages are prepended while retaining the current reading position. */
+	overflow-anchor: none;
+}
+
+.post {
+	padding-block: 0.625rem 1rem;
+	border-block-end: 1px solid #d5d4df;
+}
+
+.byline {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-inline-size: 0;
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.avatarHead {
+	flex: none;
+	inline-size: 2rem;
+	block-size: auto;
+}
+
+.bylineText {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.125rem 0.5rem;
+	min-inline-size: 0;
+}
+
+.nickname {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.date {
+	font-weight: 400;
+	color: #5c5970;
+	white-space: nowrap;
+}
+
+.body {
+	margin: 0.25rem 0 1rem;
+	font-size: var(--text-body);
+	line-height: 1.6;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.commentsButton,
+.loadButton,
+.menuItem {
+	min-block-size: 44px;
+	padding: 0.375rem 0.625rem;
+	border: 0;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: #4c3172;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.commentsButton {
+	padding-inline: 0.25rem;
+	color: #5c5970;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.commentsButton:hover,
+.loadButton:hover,
+.menuItem:hover {
+	text-decoration: underline;
+}
+
+.menuWrap {
+	position: relative;
+}
+
+.menuItem {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline-end: 0;
+	z-index: 1;
+	min-inline-size: 7rem;
+	background: #fff;
+	box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+	color: #a91b34;
+}
+
+.edge,
+.muted {
+	padding: 0.5rem 0;
+	text-align: center;
+	color: #5c5970;
+}
+
+.notice {
+	margin: 0;
+	padding: 0.5rem 1rem;
+}

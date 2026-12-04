@@ -16,6 +16,7 @@ import styles from "./CommentSection.module.css";
 interface CommentSectionProps {
 	starId: string;
 	onCommentCreated: (id: string) => void;
+	onCommentDeleted: () => void;
 	/** 이 댓글로 스크롤하고 잠깐 강조 */
 	focusCommentId?: string | null;
 	/** 별 주인 (점 색: 주인 분홍 · 다른 사람 하늘) */
@@ -34,6 +35,7 @@ interface CommentSectionProps {
 export function CommentSection({
 	starId,
 	onCommentCreated,
+	onCommentDeleted,
 	ownerId,
 	focusCommentId = null,
 	myProfileId,
@@ -138,6 +140,7 @@ export function CommentSection({
 		setDeleteError(null);
 		try {
 			await repo.deleteComment(target.id);
+			onCommentDeleted();
 		} catch {
 			setDeleteError("댓글을 지우지 못했어요. 다시 시도해 주세요.");
 		}

@@ -22,6 +22,7 @@ import {
 	type ReactionType,
 	type Repository,
 	type SimilarShip,
+	STAR_FEED_PAGE_SIZE,
 	STAR_MAX_CHARS,
 	type Star,
 } from "./types.ts";
@@ -107,6 +108,15 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 	let stars: Star[] = [];
 	let comments: StoredComment[] = [];
 	let reactions: StoredReaction[] = [];
+
+	function withCommentCount(star: Star) {
+		return {
+			...star,
+			commentCount: comments.filter((comment) => comment.starId === star.id)
+				.length,
+		};
+	}
+
 	/** 새 테스터가 새로고침하면 다시 false가 되어 튜토리얼을 처음부터 본다 */
 	let tutorialDone = false;
 	/** 내 가상 위치 (테스터가 고른 시·도/시·군·구만) */
@@ -477,9 +487,29 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 				.map((star) => ({ ...star }));
 		},
 
+		async listStarFeedPage(profileId, cursor, direction) {
+			const compare = (a: Pick<Star, "createdAt" | "id">, b: typeof cursor) =>
+				Date.parse(a.createdAt) - Date.parse(b.createdAt) ||
+				a.id.localeCompare(b.id);
+			const newer = direction === "newer";
+			const page = stars
+				.filter(
+					(star) =>
+						star.profileId === profileId &&
+						(newer ? compare(star, cursor) > 0 : compare(star, cursor) < 0),
+				)
+				.sort((a, b) => (newer ? compare(a, b) : compare(b, a)))
+				.slice(0, STAR_FEED_PAGE_SIZE + 1);
+			const items = page.slice(0, STAR_FEED_PAGE_SIZE).map(withCommentCount);
+			return {
+				stars: newer ? items.reverse() : items,
+				hasMore: page.length > items.length,
+			};
+		},
+
 		async getStar(starId) {
 			const star = stars.find((item) => item.id === starId);
-			return star ? { ...star } : null;
+			return star ? withCommentCount(star) : null;
 		},
 
 		async createStar(body) {

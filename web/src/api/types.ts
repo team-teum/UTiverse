@@ -43,6 +43,21 @@ export interface Star {
 	createdAt: string;
 }
 
+/** Feed pages exclude the cursor, and are always returned newest-first. */
+export const STAR_FEED_PAGE_SIZE = 8;
+export type StarFeedCursor = Pick<Star, "id" | "createdAt">;
+export type StarFeedDirection = "newer" | "older";
+
+export interface StarFeedItem extends Star {
+	/** Includes replies. */
+	commentCount: number;
+}
+
+export interface StarFeedPage {
+	stars: StarFeedItem[];
+	hasMore: boolean;
+}
+
 export interface Comment {
 	id: string;
 	starId: string;
@@ -146,8 +161,13 @@ export interface Repository {
 	getGlobeSky(): Promise<GlobeSky>;
 	/** 오래된 순 */
 	listStars(profileId: string): Promise<Star[]>;
+	listStarFeedPage(
+		profileId: string,
+		cursor: StarFeedCursor,
+		direction: StarFeedDirection,
+	): Promise<StarFeedPage>;
 	/** 없는 별은 null */
-	getStar(starId: string): Promise<Star | null>;
+	getStar(starId: string): Promise<StarFeedItem | null>;
 	/** 앞뒤 공백을 빼고 1~500자(코드 포인트)가 아니면 거절한다. */
 	createStar(body: string): Promise<Star>;
 	/** 없거나 내 별이 아니면 거절한다. 삭제하면 댓글과 반응도 함께 지운다. */

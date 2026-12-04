@@ -8,10 +8,14 @@ import { drawShip, drawShipItem, SHIP_SIZE } from "./ship";
 /** 캔버스 내부 해상도 배율 (도트는 정수 칸이라 배율과 상관없이 또렷하다) */
 const RES = 2;
 
-type Kind = "character" | "ship" | "room";
+type Kind = "character" | "head" | "ship" | "room";
+
+// Crop the composed character at the neck, keeping hair and any hood.
+const HEAD_SIZE = { width: CHARACTER_SIZE.width, height: 23 };
 
 const SIZES: Record<Kind, { width: number; height: number }> = {
 	character: CHARACTER_SIZE,
+	head: HEAD_SIZE,
 	ship: SHIP_SIZE,
 	room: ROOM_SIZE,
 };
@@ -47,7 +51,7 @@ export function PixelCanvas({
 			ctx.setTransform(RES, 0, 0, RES, 0, 0);
 			ctx.imageSmoothingEnabled = false;
 			ctx.clearRect(0, 0, width, height);
-			if (kind === "character") drawCharacter(ctx, look);
+			if (kind === "character" || kind === "head") drawCharacter(ctx, look);
 			else if (kind === "ship") drawShip(ctx, look);
 			else drawRoom(ctx, look, flags ?? []);
 		};
@@ -83,7 +87,7 @@ function drawItem(ctx: CanvasRenderingContext2D, key: keyof Look, look: Look) {
 		// 머리만 (몸통 위에서 자른다)
 		ctx.save();
 		ctx.beginPath();
-		ctx.rect(ox, 0, CHARACTER_SIZE.width, 23);
+		ctx.rect(ox, 0, HEAD_SIZE.width, HEAD_SIZE.height);
 		ctx.clip();
 		drawCharacter(ctx, look, ox, 0, { body: true, face: true });
 		ctx.restore();

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ModerationError } from "./moderation.ts";
 import { createSandboxRepository } from "./sandboxRepository.ts";
+import { STAR_FEED_PAGE_SIZE } from "./types.ts";
 
 describe("sandbox repository", () => {
 	it("keeps the globe slots and shows one private link per author I comment on", async () => {
@@ -79,6 +80,67 @@ describe("sandbox repository", () => {
 
 		assert.equal((await repo.getMyProfile()).look.hull, hull);
 		assert.equal((await repo.getStar(star.id))?.body, "첫 별");
+	});
+
+	it("pages from a post in both directions without gaps, even at the same timestamp", async (t) => {
+		t.mock.timers.enable({
+			apis: ["Date"],
+			now: new Date("2026-12-01T00:00:00Z"),
+		});
+		const repo = createSandboxRepository();
+		const { id } = await repo.getMyProfile();
+		const posts = await Promise.all(
+			Array.from({ length: 4 * STAR_FEED_PAGE_SIZE + 1 }, (_, i) =>
+				repo.createStar(`별 ${i + 1}`),
+			),
+		);
+		const sorted = posts
+			.map((star) => ({ ...star, commentCount: 0 }))
+			.sort((a, b) => b.id.localeCompare(a.id));
+		const anchor = sorted[2 * STAR_FEED_PAGE_SIZE];
+		for (const direction of ["newer", "older"] as const) {
+			const newer = direction === "newer";
+			const page = await repo.listStarFeedPage(id, anchor, direction);
+			assert.equal(page.stars.length, STAR_FEED_PAGE_SIZE);
+			assert.equal(page.hasMore, true);
+			const cursor = newer ? page.stars[0] : page.stars.at(-1);
+			assert(cursor);
+			const last = await repo.listStarFeedPage(id, cursor, direction);
+			assert.equal(last.hasMore, false);
+			assert.deepEqual(
+				newer ? [...last.stars, ...page.stars] : [...page.stars, ...last.stars],
+				newer
+					? sorted.slice(0, 2 * STAR_FEED_PAGE_SIZE)
+					: sorted.slice(2 * STAR_FEED_PAGE_SIZE + 1),
+			);
+		}
+		assert.deepEqual(await repo.listStarFeedPage(id, sorted[0], "newer"), {
+			stars: [],
+			hasMore: false,
+		});
+	});
+
+	it("includes comments and replies in feed counts and reflects deletion", async () => {
+		const repo = createSandboxRepository();
+		const first = await repo.createStar("첫 별");
+		const next = await repo.createStar("다음 별");
+		const comment = await repo.createComment(first.id, "첫 댓글");
+		await repo.createComment(first.id, "답글", comment.id);
+		assert.equal((await repo.getStar(first.id))?.commentCount, 2);
+		const direction =
+			first.createdAt < next.createdAt ||
+			(first.createdAt === next.createdAt &&
+				first.id.localeCompare(next.id) < 0)
+				? "older"
+				: "newer";
+		const page = await repo.listStarFeedPage(first.profileId, next, direction);
+		assert.equal(
+			page.stars.find((star) => star.id === first.id)?.commentCount,
+			2,
+		);
+		await repo.deleteComment(comment.id);
+		assert.equal((await repo.getStar(first.id))?.commentCount, 1);
+		assert.equal((await repo.getStar(next.id))?.commentCount, 0);
 	});
 
 	it("keeps writes and notifications local to one instance", async (t) => {

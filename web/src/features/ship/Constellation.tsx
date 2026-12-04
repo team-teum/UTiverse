@@ -258,11 +258,13 @@ export function Constellation({
 					nearest = distance;
 				}
 			}
-			if (target !== clicked) target.focus({ preventScroll: true });
 		}
 
 		const star = visible.find(({ id }) => id === target.dataset.starId);
-		if (star) onSelect(star, target.dataset.commentId);
+		if (star) {
+			target.focus({ preventScroll: true });
+			onSelect(star, target.dataset.commentId);
+		}
 	}
 
 	const { points, edges } = getConstellationPattern(profileId);

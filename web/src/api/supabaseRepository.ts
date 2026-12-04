@@ -23,11 +23,14 @@ import {
 	type ReactionSummary,
 	type Repository,
 	type SimilarShip,
+	STAR_FEED_PAGE_SIZE,
 	type Star,
+	type StarFeedItem,
 } from "./types";
 
 const profileFields = "id,nickname,tagline,is_example,look";
 const starFields = "id,profile_id,body,created_at";
+const starFeedFields = `${starFields},comments(count)`;
 const commentFields =
 	"id,star_id,parent_id,body,created_at,author:profiles!comments_profile_id_fkey(id,nickname)";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -79,6 +82,11 @@ function toStar(row: StarRow): Star {
 		body: row.body,
 		createdAt: row.created_at,
 	};
+}
+function toStarFeedItem(
+	row: StarRow & { comments: { count: number }[] },
+): StarFeedItem {
+	return { ...toStar(row), commentCount: row.comments[0]?.count ?? 0 };
 }
 function toComment(row: CommentRow): Comment {
 	return {
@@ -262,11 +270,11 @@ export function createSupabaseRepository(): Repository {
 		const client = await getPreviewClient();
 		const { data, error } = await client
 			.from("stars")
-			.select(starFields)
+			.select(starFeedFields)
 			.eq("id", id)
 			.maybeSingle();
 		if (error) throw new Error("별을 불러오지 못했어요.");
-		return data ? toStar(data) : null;
+		return data ? toStarFeedItem(data) : null;
 	}
 
 	return {
@@ -307,6 +315,30 @@ export function createSupabaseRepository(): Repository {
 			return { profiles, viewerId, linkedIds: links.data ?? [] };
 		},
 		listStars,
+		async listStarFeedPage(profileId, cursor, direction) {
+			if (!uuid.test(profileId) || !uuid.test(cursor.id))
+				return { stars: [], hasMore: false };
+			const client = await getPreviewClient();
+			const newer = direction === "newer";
+			const op = newer ? "gt" : "lt";
+			// The cursor comes from a stored post. Keep the timestamp's full precision.
+			const { data, error } = await client
+				.from("stars")
+				.select(starFeedFields)
+				.eq("profile_id", profileId)
+				.or(
+					`created_at.${op}.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.${op}.${cursor.id})`,
+				)
+				.order("created_at", { ascending: newer })
+				.order("id", { ascending: newer })
+				.limit(STAR_FEED_PAGE_SIZE + 1);
+			if (error) throw new Error("별을 불러오지 못했어요.");
+			const items = data.slice(0, STAR_FEED_PAGE_SIZE).map(toStarFeedItem);
+			return {
+				stars: newer ? items.reverse() : items,
+				hasMore: data.length > items.length,
+			};
+		},
 		getStar,
 		async updateMyProfile(patch, expectedId) {
 			const nickname = patch.nickname?.trim();

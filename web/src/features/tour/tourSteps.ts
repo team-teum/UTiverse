@@ -104,8 +104,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
 		screens: ["lumiStar"],
 		chapter: 1,
 		kind: "info",
-		target: ['[data-tour="comments"] li', '[data-tour="comments"]'],
-		text: "이렇게 댓글도 남길 수 있어!",
+		target: ['[data-tour="comments-button"]'],
+		text: "「댓글 보기」를 누르면 댓글을 읽고 남길 수 있어!",
 	},
 	{
 		id: "colors",

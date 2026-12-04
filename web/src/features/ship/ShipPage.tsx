@@ -19,7 +19,7 @@ import { IdentityPills } from "../../components/IdentityTags";
 import { Toast } from "../../components/Toast";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
-import { StarDetailDialog } from "../stars/StarDetailDialog";
+import { StarFeedDialog } from "../stars/StarFeedDialog";
 import { WriteStarDialog } from "../stars/WriteStarDialog";
 import { LUMI_ID, type TourScreen } from "../tour/tourSteps";
 import { reportTourAction, useTourScreen } from "../tour/tourStore";
@@ -165,7 +165,11 @@ export function ShipPage({
 	}
 
 	function onTouchStart(event: TouchEvent<HTMLElement>) {
-		if (event.touches.length !== 1 || isSideBySide(event.currentTarget)) {
+		if (
+			!event.currentTarget.contains(event.target as Node) ||
+			event.touches.length !== 1 ||
+			isSideBySide(event.currentTarget)
+		) {
 			touch.current = null;
 			return;
 		}
@@ -193,6 +197,7 @@ export function ShipPage({
 
 	function onWheel(event: WheelEvent<HTMLElement>) {
 		if (
+			!event.currentTarget.contains(event.target as Node) ||
 			event.ctrlKey ||
 			isSideBySide(event.currentTarget) ||
 			Math.abs(event.deltaY) <= Math.abs(event.deltaX)
@@ -220,6 +225,15 @@ export function ShipPage({
 	const location = useLocation();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const openStarId = searchParams.get("star");
+	const focusCommentId = searchParams.get("comment");
+	const readingHistory = location.state as {
+		sheet?: boolean;
+		commentSheet?: boolean;
+		feedAnchor?: string;
+	} | null;
+	const feedAnchor = readingHistory?.feedAnchor ?? openStarId;
+	const openCommentStar =
+		focusCommentId || searchParams.has("comments") ? openStarId : null;
 
 	const { data: stars, error } = useRepositoryData(`stars:${profile.id}`, () =>
 		repo.listStars(profile.id),
@@ -242,8 +256,27 @@ export function ShipPage({
 
 	function closeStar() {
 		// 이 화면에서 열었으면 뒤로가기와 같게 닫는다(휴대폰 뒤로가기와 기록을 맞춤).
-		if ((location.state as { sheet?: boolean } | null)?.sheet) navigate(-1);
+		if (readingHistory?.sheet) navigate(-1);
 		else setSearchParams({}, { replace: true });
+	}
+
+	function openComments(starId: string) {
+		setSearchParams(
+			{ star: starId, comments: "1" },
+			{
+				state: { sheet: readingHistory?.sheet, feedAnchor, commentSheet: true },
+			},
+		);
+	}
+
+	function closeComments() {
+		if (readingHistory?.commentSheet) navigate(-1);
+		else if (feedAnchor) {
+			setSearchParams(
+				{ star: feedAnchor },
+				{ replace: true, state: { sheet: readingHistory?.sheet } },
+			);
+		}
 	}
 
 	function handleCreated(star: Star) {
@@ -485,15 +518,19 @@ export function ShipPage({
 					onCreated={handleCreated}
 				/>
 			)}
-			{openStarId && (
-				<StarDetailDialog
-					key={openStarId}
-					starId={openStarId}
-					focusCommentId={searchParams.get("comment")}
+			{feedAnchor && (
+				<StarFeedDialog
+					key={feedAnchor}
+					profile={profile}
+					anchorId={feedAnchor}
+					commentStarId={openCommentStar}
+					focusCommentId={focusCommentId}
 					myProfileId={myProfileId}
 					onClose={closeStar}
+					onOpenComments={openComments}
+					onCloseComments={closeComments}
 					onCommentCreated={(id) => setNewCommentIds((ids) => [...ids, id])}
-					onDeleted={() => {
+					onEntryDeleted={() => {
 						closeStar();
 						setToast("별을 지웠어요");
 					}}

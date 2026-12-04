@@ -1,0 +1,96 @@
+import { useId, useRef, useState } from "react";
+import type { Profile, StarFeedItem } from "../../api/types";
+import { MoreIcon } from "../../components/icons";
+import { formatMonthDay } from "../../lib/dateFormat";
+import { PixelCanvas } from "../../pixel/PixelCanvas";
+import { ReactionBar } from "./ReactionBar";
+import styles from "./StarFeedDialog.module.css";
+
+interface StarFeedPostProps {
+	star: StarFeedItem;
+	author: Pick<Profile, "nickname" | "look">;
+	isEntry: boolean;
+	isMine: boolean;
+	onComments: () => void;
+	onAction: () => void;
+}
+
+export function StarFeedPost({
+	star,
+	author,
+	isEntry,
+	isMine,
+	onComments,
+	onAction,
+}: StarFeedPostProps) {
+	const titleId = useId();
+	const moreButton = useRef<HTMLButtonElement>(null);
+	const [showAction, setShowAction] = useState(false);
+
+	return (
+		<article
+			id={`feed-star-${star.id}`}
+			aria-labelledby={titleId}
+			className={styles.post}
+		>
+			<header className={styles.postHeader}>
+				<h3 id={titleId} tabIndex={-1} className={styles.byline}>
+					<PixelCanvas
+						kind="head"
+						look={author.look}
+						label=""
+						className={styles.avatarHead}
+					/>
+					<span className={styles.bylineText}>
+						<span className={styles.nickname}>{author.nickname}</span>{" "}
+						<time dateTime={star.createdAt} className={styles.date}>
+							{formatMonthDay(star.createdAt)}
+						</time>
+					</span>
+				</h3>
+				<div className={styles.menuWrap}>
+					<button
+						ref={moreButton}
+						type="button"
+						className="icon-button"
+						aria-label="별 더보기"
+						aria-expanded={showAction}
+						onClick={() => setShowAction(!showAction)}
+					>
+						<MoreIcon />
+					</button>
+					{showAction && (
+						<button
+							type="button"
+							className={styles.menuItem}
+							onClick={() => {
+								moreButton.current?.focus({ preventScroll: true });
+								setShowAction(false);
+								onAction();
+							}}
+						>
+							{isMine ? "삭제하기" : "신고하기"}
+						</button>
+					)}
+				</div>
+			</header>
+			<p className={styles.body}>{star.body}</p>
+			<ReactionBar starId={star.id} tourTarget={isEntry} />
+			<button
+				type="button"
+				className={styles.commentsButton}
+				aria-haspopup="dialog"
+				data-comment-trigger=""
+				data-tour={isEntry ? "comments-button" : undefined}
+				onClick={(event) => {
+					event.currentTarget.focus({ preventScroll: true });
+					onComments();
+				}}
+			>
+				{star.commentCount > 1
+					? `댓글 보기(${star.commentCount})`
+					: "댓글 보기"}
+			</button>
+		</article>
+	);
+}

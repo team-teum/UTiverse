@@ -57,7 +57,18 @@
 	overscroll-behavior: contain;
 }
 
-/* 별 상세: Figma Rectangle 55 (54:6879) 341×552, #EDEDED, 둥글기 12 */
+.feed {
+	padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+
+.feed .panel {
+	inline-size: min(100%, 40rem);
+	block-size: 100%;
+	overflow: hidden;
+	background: var(--color-card);
+}
+
+/* 댓글: Figma Rectangle 55 (54:6879) 341×552, #EDEDED, 둥글기 12 */
 .card .panel {
 	inline-size: calc(341 * var(--dp));
 	min-block-size: min(100%, calc(552 * var(--dp)));
