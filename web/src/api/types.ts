@@ -71,7 +71,7 @@ export interface ReactionSummary {
 export interface MyLocation {
 	sido: string;
 	sigungu: string;
-	/** "주변 별 찾기에 내 별 보이기" (기본 꺼짐) */
+	/** 다른 사람의 주변 별 찾기에 표시할지 여부 (기본 꺼짐) */
 	visible: boolean;
 }
 

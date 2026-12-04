@@ -6,6 +6,7 @@ import { ModalDialog } from "../../components/ModalDialog";
 import ui from "../../components/SpaceUi.module.css";
 import { REGIONS, SIDO_LIST } from "../../lib/regions";
 import { useParticipation } from "../auth/ParticipationGate";
+import { LocationVisibilitySwitch } from "./LocationVisibilitySwitch";
 
 interface LocationDialogProps {
 	/** 이미 등록한 위치가 있으면 변경 모드 */
@@ -73,10 +74,7 @@ export function LocationDialog({
 					<AssetImage assetKey="icon.close" alt="" fallback="×" />
 				</button>
 			</div>
-			<p className={ui.text}>
-				가까운 별을 찾기 위해 시·군·구까지만 저장해요. 다른 사람에게는 '같은
-				시·군·구 / 같은 시·도 / 전국' 단계만 보여요.
-			</p>
+			<p className={ui.text}>가까운 별을 찾기 위해 시·군·구까지만 저장해요.</p>
 			<div className={ui.row}>
 				<label className={ui.label} style={{ flex: 1 }}>
 					시·도
@@ -115,22 +113,10 @@ export function LocationDialog({
 				</label>
 			</div>
 			<div className={ui.divider} />
-			<div className={ui.row}>
-				<span className={ui.rowText}>
-					<span className={ui.rowTitle}>주변 별 찾기에 내 별 보이기</span>
-					<span className={ui.rowHint}>
-						끄면 다른 별은 볼 수 있지만 내 별은 보이지 않아요
-					</span>
-				</span>
-				<button
-					type="button"
-					role="switch"
-					aria-checked={visible}
-					aria-label="주변 별 찾기에 내 별 보이기"
-					className={ui.switch}
-					onClick={() => setVisible(!visible)}
-				/>
-			</div>
+			<LocationVisibilitySwitch
+				visible={visible}
+				onToggle={() => setVisible(!visible)}
+			/>
 			<ul className={ui.info}>
 				<li>정확한 거리와 방향은 누구에게도 보이지 않아요</li>
 				<li>별이 궤도 위에 놓이는 자리는 매번 무작위예요</li>

@@ -10,6 +10,7 @@ import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { getReduceMotionInApp, setReduceMotionInApp } from "../../lib/motion";
 import { AuthDialog } from "../auth/AuthDialog";
 import { LocationDialog } from "../explore/LocationDialog";
+import { LocationVisibilitySwitch } from "../explore/LocationVisibilitySwitch";
 import { ProfileEditor } from "./ProfileEditor";
 import styles from "./Settings.module.css";
 
@@ -119,33 +120,21 @@ export function Settings() {
 						: "아직 등록하지 않았어요"}
 				</p>
 				{location && (
-					<div className={ui.row}>
-						<span className={ui.rowText}>
-							<span className={ui.rowTitle}>주변 별 찾기에 내 별 보이기</span>
-							<span className={ui.rowHint}>
-								꺼도 랜덤 탐색·우주에서는 보여요
-							</span>
-						</span>
-						<button
-							type="button"
-							role="switch"
-							aria-checked={location.visible}
-							aria-label="주변 별 찾기에 내 별 보이기"
-							className={ui.switch}
-							onClick={async () => {
-								setLocationError(null);
-								try {
-									await repo.setLocationVisibility(!location.visible);
-								} catch (cause) {
-									setLocationError(
-										cause instanceof Error
-											? cause.message
-											: "공개 설정을 바꾸지 못했어요.",
-									);
-								}
-							}}
-						/>
-					</div>
+					<LocationVisibilitySwitch
+						visible={location.visible}
+						onToggle={async () => {
+							setLocationError(null);
+							try {
+								await repo.setLocationVisibility(!location.visible);
+							} catch (cause) {
+								setLocationError(
+									cause instanceof Error
+										? cause.message
+										: "표시 설정을 바꾸지 못했어요.",
+								);
+							}
+						}}
+					/>
 				)}
 				<div className={styles.buttons}>
 					<button

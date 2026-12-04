@@ -109,39 +109,63 @@ select.field {
 	color: #a9a6d6;
 }
 
-/* 스위치 52×30 (Figma 26:1267) */
+/* Figma의 52×30 트랙은 유지하고, 버튼 전체를 터치 영역으로 쓴다. */
 .switch {
 	position: relative;
 	flex: none;
 	inline-size: 52px;
-	block-size: 30px;
+	min-block-size: 44px;
 	padding: 0;
-	border: 1px solid rgb(129 126 196 / 60%);
+	border: 0;
 	border-radius: 15px;
-	background: #15152b;
+	background: transparent;
 	cursor: pointer;
+}
+
+.switch::before,
+.switch::after {
+	position: absolute;
+	inset-block: 0;
+	margin-block: auto;
+	content: "";
+}
+
+.switch::before {
+	inset-inline: 0;
+	block-size: 30px;
+	border: 1px solid rgb(129 126 196 / 60%);
+	border-radius: inherit;
+	background: #15152b;
 	transition: background 150ms;
 }
 
 .switch::after {
-	position: absolute;
-	inset-block-start: 3px;
-	inset-inline-start: 3px;
+	inset-inline-start: 4px;
 	inline-size: 22px;
 	block-size: 22px;
 	border-radius: 50%;
 	background: #a9a6d6;
-	content: "";
 	transition: transform 150ms;
 }
 
-.switch[aria-checked="true"] {
+.switch[aria-checked="true"]::before {
 	background: var(--color-lavender);
 }
 
 .switch[aria-checked="true"]::after {
 	background: #0b0a1a;
 	transform: translateX(22px);
+}
+
+@media (forced-colors: active) {
+	.switch::before,
+	.switch::after {
+		border: 2px solid ButtonText;
+	}
+
+	.switch:focus-visible {
+		outline: 2px solid Highlight;
+	}
 }
 
 .info {
