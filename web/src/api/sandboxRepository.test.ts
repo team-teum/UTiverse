@@ -69,6 +69,25 @@ describe("sandbox repository", () => {
 		assert.equal((await globeProfile())?.latestStar, null);
 	});
 
+	it("counts guest reads once per feed visit and allows later revisits", async (t) => {
+		t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+		const repo = createSandboxRepository();
+		const [author] = await repo.listOtherProfiles();
+		const [first, second] = await repo.listStars(author.id);
+		assert.equal((await repo.getStar(first.id))?.viewCount, 0);
+		assert.equal(await repo.recordStarView(first.id, "visit-1", "tab-1"), 1);
+		assert.equal(await repo.recordStarView(second.id, "visit-1", "tab-1"), 1);
+		assert.equal(await repo.recordStarView(first.id, "too-fast", "tab-1"), 1);
+		assert.equal(await repo.recordStarView(first.id, "visit-2", "tab-2"), 2);
+		t.mock.timers.tick(60_000);
+		assert.equal(await repo.recordStarView(first.id, "visit-1", "tab-1"), 2);
+		assert.equal(await repo.recordStarView(first.id, "visit-3", "tab-1"), 3);
+		assert.equal((await repo.getStar(first.id))?.viewCount, 3);
+		await assert.rejects(() =>
+			repo.recordStarView("missing", "visit-1", "tab-1"),
+		);
+	});
+
 	it("leaves the profile and subscriptions untouched when a patch is rejected", async (t) => {
 		const repo = createSandboxRepository();
 		const before = await repo.getMyProfile();
@@ -125,7 +144,7 @@ describe("sandbox repository", () => {
 			),
 		);
 		const sorted = posts
-			.map((star) => ({ ...star, commentCount: 0 }))
+			.map((star) => ({ ...star, commentCount: 0, viewCount: 0 }))
 			.sort((a, b) => b.id.localeCompare(a.id));
 		const anchor = sorted[2 * STAR_FEED_PAGE_SIZE];
 		for (const direction of ["newer", "older"] as const) {

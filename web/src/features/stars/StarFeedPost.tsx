@@ -8,6 +8,7 @@ import styles from "./StarFeedDialog.module.css";
 
 interface StarFeedPostProps {
 	star: StarFeedItem;
+	viewCount: number;
 	author: Pick<Profile, "nickname" | "look">;
 	isEntry: boolean;
 	isMine: boolean;
@@ -17,6 +18,7 @@ interface StarFeedPostProps {
 
 export function StarFeedPost({
 	star,
+	viewCount,
 	author,
 	isEntry,
 	isMine,
@@ -30,24 +32,30 @@ export function StarFeedPost({
 	return (
 		<article
 			id={`feed-star-${star.id}`}
+			data-feed-star-id={star.id}
 			aria-labelledby={titleId}
 			className={styles.post}
 		>
 			<header className={styles.postHeader}>
-				<h3 id={titleId} tabIndex={-1} className={styles.byline}>
+				<div className={styles.byline}>
 					<PixelCanvas
 						kind="head"
 						look={author.look}
 						label=""
 						className={styles.avatarHead}
 					/>
-					<span className={styles.bylineText}>
-						<span className={styles.nickname}>{author.nickname}</span>{" "}
-						<time dateTime={star.createdAt} className={styles.date}>
-							{formatMonthDay(star.createdAt)}
-						</time>
-					</span>
-				</h3>
+					<div className={styles.bylineText}>
+						<h3 id={titleId} tabIndex={-1} className={styles.authorLine}>
+							<span className={styles.nickname}>{author.nickname}</span>{" "}
+							<time dateTime={star.createdAt} className={styles.date}>
+								{formatMonthDay(star.createdAt)}
+							</time>
+						</h3>
+						<p className={styles.viewCount}>
+							조회수: {viewCount.toLocaleString("ko-KR")}
+						</p>
+					</div>
+				</div>
 				<div className={styles.menuWrap}>
 					<button
 						ref={moreButton}

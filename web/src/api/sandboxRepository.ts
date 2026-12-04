@@ -108,12 +108,20 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 	let stars: Star[] = [];
 	let comments: StoredComment[] = [];
 	let reactions: StoredReaction[] = [];
+	const starViews = new Map<
+		string,
+		{
+			visits: Set<string>;
+			lastViewedBySession: Map<string, number>;
+		}
+	>();
 
-	function withCommentCount(star: Star) {
+	function toFeedItem(star: Star) {
 		return {
 			...star,
 			commentCount: comments.filter((comment) => comment.starId === star.id)
 				.length,
+			viewCount: starViews.get(star.id)?.visits.size ?? 0,
 		};
 	}
 
@@ -519,7 +527,7 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 				)
 				.sort((a, b) => (newer ? compare(a, b) : compare(b, a)))
 				.slice(0, STAR_FEED_PAGE_SIZE + 1);
-			const items = page.slice(0, STAR_FEED_PAGE_SIZE).map(withCommentCount);
+			const items = page.slice(0, STAR_FEED_PAGE_SIZE).map(toFeedItem);
 			return {
 				stars: newer ? items.reverse() : items,
 				hasMore: page.length > items.length,
@@ -528,7 +536,26 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 
 		async getStar(starId) {
 			const star = stars.find((item) => item.id === starId);
-			return star ? withCommentCount(star) : null;
+			return star ? toFeedItem(star) : null;
+		},
+
+		async recordStarView(starId, visitId, sessionId) {
+			findStar(starId);
+			let views = starViews.get(starId);
+			if (!views) {
+				views = { visits: new Set(), lastViewedBySession: new Map() };
+				starViews.set(starId, views);
+			}
+			const now = Date.now();
+			const lastView = views.lastViewedBySession.get(sessionId);
+			if (
+				!views.visits.has(visitId) &&
+				(lastView === undefined || now - lastView >= 5000)
+			) {
+				views.visits.add(visitId);
+				views.lastViewedBySession.set(sessionId, now);
+			}
+			return views.visits.size;
 		},
 
 		async createStar(body) {
@@ -553,6 +580,7 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			if (star.profileId !== me.id) throw new Error("내 별만 지울 수 있어요.");
 			// DB의 on delete cascade와 같게 댓글·반응도 함께 지운다.
 			stars = stars.filter((item) => item.id !== starId);
+			starViews.delete(starId);
 			comments = comments.filter((item) => item.starId !== starId);
 			reactions = reactions.filter((item) => item.starId !== starId);
 			notify();

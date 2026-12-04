@@ -52,11 +52,16 @@
 }
 
 .bylineText {
+	min-inline-size: 0;
+}
+
+.authorLine {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
 	gap: 0.125rem 0.5rem;
-	min-inline-size: 0;
+	margin: 0;
+	font: inherit;
 }
 
 .nickname {
@@ -68,6 +73,12 @@
 	font-weight: 400;
 	color: #5c5970;
 	white-space: nowrap;
+}
+
+.viewCount {
+	margin: 0.125rem 0 0;
+	color: #5c5970;
+	font-size: var(--text-small);
 }
 
 .body {

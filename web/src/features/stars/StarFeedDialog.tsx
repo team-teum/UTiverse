@@ -27,6 +27,7 @@ import { ReportDialog } from "./ReportDialog";
 import { StarCommentsDialog } from "./StarCommentsDialog";
 import styles from "./StarFeedDialog.module.css";
 import { StarFeedPost } from "./StarFeedPost";
+import { useStarFeedViews } from "./useStarFeedViews";
 
 interface StarFeedDialogProps {
 	profile: Profile;
@@ -234,6 +235,15 @@ export function StarFeedDialog({
 	}, [commentStarId, entry, feed]);
 
 	const commentStar = feed?.stars.find((star) => star.id === commentStarId);
+	const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
+	useStarFeedViews(
+		scrollRef,
+		entry.starId,
+		feed?.stars,
+		Boolean(commentStarId || reporting || deleting),
+		(starId, total) =>
+			setViewCounts((current) => ({ ...current, [starId]: total })),
+	);
 	// Forward can also reopen a thread after the old feed has already been rebuilt.
 	useEffect(() => {
 		if (feed && commentStarId && !commentStar && entry.starId !== commentStarId)
@@ -413,6 +423,7 @@ export function StarFeedDialog({
 								<StarFeedPost
 									key={star.id}
 									star={star}
+									viewCount={Math.max(star.viewCount, viewCounts[star.id] ?? 0)}
 									author={profile}
 									isEntry={star.id === entry.starId}
 									isMine={star.profileId === myProfileId}

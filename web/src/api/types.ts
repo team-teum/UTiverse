@@ -53,6 +53,7 @@ export type StarFeedDirection = "newer" | "older";
 export interface StarFeedItem extends Star {
 	/** Includes replies. */
 	commentCount: number;
+	viewCount: number;
 }
 
 export interface StarFeedPage {
@@ -170,6 +171,12 @@ export interface Repository {
 	): Promise<StarFeedPage>;
 	/** 없는 별은 null */
 	getStar(starId: string): Promise<StarFeedItem | null>;
+	/** Returns the total, including when a duplicate or rapid reopen is ignored. */
+	recordStarView(
+		starId: string,
+		visitId: string,
+		sessionId: string,
+	): Promise<number>;
 	/** 앞뒤 공백을 빼고 1~500자(코드 포인트)가 아니면 거절한다. */
 	createStar(body: string): Promise<Star>;
 	/** 없거나 내 별이 아니면 거절한다. 삭제하면 댓글과 반응도 함께 지운다. */

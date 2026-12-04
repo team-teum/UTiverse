@@ -31,7 +31,7 @@ import {
 
 const profileFields = "id,nickname,tagline,is_example,look";
 const starFields = "id,profile_id,body,created_at";
-const starFeedFields = `${starFields},comments(count)`;
+const starFeedFields = `${starFields},view_count,comments(count)`;
 const commentFields =
 	"id,star_id,parent_id,body,created_at,author:profiles!comments_profile_id_fkey(id,nickname)";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -40,7 +40,10 @@ type ProfileRow = Pick<
 	Tables<"profiles">,
 	"id" | "nickname" | "tagline" | "is_example"
 > & { look: Json };
-type StarRow = Tables<"stars">;
+type StarRow = Pick<
+	Tables<"stars">,
+	"id" | "profile_id" | "body" | "created_at"
+>;
 type CommentRow = Pick<
 	Tables<"comments">,
 	"id" | "star_id" | "parent_id" | "body" | "created_at"
@@ -85,9 +88,13 @@ function toStar(row: StarRow): Star {
 	};
 }
 function toStarFeedItem(
-	row: StarRow & { comments: { count: number }[] },
+	row: StarRow & { view_count: number; comments: { count: number }[] },
 ): StarFeedItem {
-	return { ...toStar(row), commentCount: row.comments[0]?.count ?? 0 };
+	return {
+		...toStar(row),
+		commentCount: row.comments[0]?.count ?? 0,
+		viewCount: row.view_count,
+	};
 }
 function toComment(row: CommentRow): Comment {
 	return {
@@ -350,6 +357,17 @@ export function createSupabaseRepository(): Repository {
 			};
 		},
 		getStar,
+		async recordStarView(starId, visitId, sessionId) {
+			const client = await getPreviewClient();
+			const { data, error } = await client.rpc("record_star_view", {
+				target_id: starId,
+				visit_id: visitId,
+				session_id: sessionId,
+			});
+			if (error || data === null)
+				throw new Error("조회수를 반영하지 못했어요.");
+			return data;
+		},
 		async updateMyProfile(patch, expectedId) {
 			const nickname = patch.nickname?.trim();
 			const tagline = patch.tagline?.trim();

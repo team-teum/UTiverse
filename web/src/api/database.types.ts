@@ -359,6 +359,7 @@ export type Database = {
 					created_at: string;
 					id: string;
 					profile_id: string;
+					view_count: number;
 				};
 				ComputedFields: never;
 				Insert: {
@@ -366,12 +367,14 @@ export type Database = {
 					created_at?: string;
 					id?: string;
 					profile_id: string;
+					view_count?: number;
 				};
 				Update: {
 					body?: string;
 					created_at?: string;
 					id?: string;
 					profile_id?: string;
+					view_count?: number;
 				};
 				Relationships: [
 					{
@@ -461,6 +464,10 @@ export type Database = {
 					nickname: string;
 					tagline: string;
 				}[];
+			};
+			record_star_view: {
+				Args: { session_id: string; target_id: string; visit_id: string };
+				Returns: number;
 			};
 			save_my_identity: {
 				Args: {
