@@ -39,6 +39,36 @@ describe("sandbox repository", () => {
 		await repo.deleteComment(reply.id);
 		assert.deepEqual((await repo.getGlobeSky()).linkedIds, []);
 	});
+	it("keeps empty profiles on the globe and previews their latest post once they write", async (t) => {
+		const repo = createSandboxRepository();
+		await repo.signUp({
+			email: "preview@example.com",
+			password: "pass123456",
+			nickname: "미리 보기",
+		});
+		const { id } = await repo.getMyProfile();
+		const globeProfile = async () =>
+			(await repo.getGlobeSky()).profiles.find((profile) => profile.id === id);
+		assert.equal((await globeProfile())?.latestStar, null);
+
+		t.mock.timers.enable({ apis: ["Date"] });
+		const first = await repo.createStar("첫 번째 별\n두 번째 줄");
+		assert.deepEqual((await globeProfile())?.latestStar, {
+			id: first.id,
+			preview: "첫 번째 별",
+		});
+		t.mock.timers.tick(1_000);
+		const second = await repo.createStar("더 최근에 쓴 별");
+		assert.deepEqual((await globeProfile())?.latestStar, {
+			id: second.id,
+			preview: "더 최근에 쓴 별",
+		});
+		await repo.deleteStar(second.id);
+		assert.equal((await globeProfile())?.latestStar?.id, first.id);
+		await repo.deleteStar(first.id);
+		assert.equal((await globeProfile())?.latestStar, null);
+	});
+
 	it("leaves the profile and subscriptions untouched when a patch is rejected", async (t) => {
 		const repo = createSandboxRepository();
 		const before = await repo.getMyProfile();

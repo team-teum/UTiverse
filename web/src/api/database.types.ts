@@ -43,6 +43,13 @@ export type Database = {
 						foreignKeyName: "comment_notifications_recipient_id_fkey";
 						columns: ["recipient_id"];
 						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "comment_notifications_recipient_id_fkey";
+						columns: ["recipient_id"];
+						isOneToOne: false;
 						referencedRelation: "profiles";
 						referencedColumns: ["id"];
 					},
@@ -86,8 +93,22 @@ export type Database = {
 						foreignKeyName: "comments_profile_id_fkey";
 						columns: ["profile_id"];
 						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "comments_profile_id_fkey";
+						columns: ["profile_id"];
+						isOneToOne: false;
 						referencedRelation: "profiles";
 						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "comments_star_id_fkey";
+						columns: ["star_id"];
+						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["star_id"];
 					},
 					{
 						foreignKeyName: "comments_star_id_fkey";
@@ -125,6 +146,13 @@ export type Database = {
 						columns: ["event_id"];
 						isOneToOne: false;
 						referencedRelation: "events";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "event_bookmarks_profile_id_fkey";
+						columns: ["profile_id"];
+						isOneToOne: false;
+						referencedRelation: "globe_profiles";
 						referencedColumns: ["id"];
 					},
 					{
@@ -232,8 +260,22 @@ export type Database = {
 						foreignKeyName: "reactions_profile_id_fkey";
 						columns: ["profile_id"];
 						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "reactions_profile_id_fkey";
+						columns: ["profile_id"];
+						isOneToOne: false;
 						referencedRelation: "profiles";
 						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "reactions_star_id_fkey";
+						columns: ["star_id"];
+						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["star_id"];
 					},
 					{
 						foreignKeyName: "reactions_star_id_fkey";
@@ -285,8 +327,22 @@ export type Database = {
 						foreignKeyName: "reports_reporter_id_fkey";
 						columns: ["reporter_id"];
 						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "reports_reporter_id_fkey";
+						columns: ["reporter_id"];
+						isOneToOne: false;
 						referencedRelation: "profiles";
 						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "reports_star_id_fkey";
+						columns: ["star_id"];
+						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["star_id"];
 					},
 					{
 						foreignKeyName: "reports_star_id_fkey";
@@ -322,6 +378,13 @@ export type Database = {
 						foreignKeyName: "stars_profile_id_fkey";
 						columns: ["profile_id"];
 						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "stars_profile_id_fkey";
+						columns: ["profile_id"];
+						isOneToOne: false;
 						referencedRelation: "profiles";
 						referencedColumns: ["id"];
 					},
@@ -329,7 +392,16 @@ export type Database = {
 			};
 		};
 		Views: {
-			[_ in never]: never;
+			globe_profiles: {
+				Row: {
+					id: string;
+					nickname: string;
+					star_id: string | null;
+					star_preview: string | null;
+				};
+				ComputedFields: never;
+				Relationships: [];
+			};
 		};
 		Functions: {
 			complete_my_tutorial: {

@@ -47,7 +47,7 @@ const DIRECTIONS = [
 	{ key: "ArrowRight", name: "오른쪽으로", yaw: -STEP, pitch: 0 },
 ];
 
-type VisitTrigger = { profileId: string } | "telescope";
+type VisitTrigger = { profileId: string; starId?: string } | "telescope";
 
 interface GlobeView {
 	rotation: Rotation;
@@ -94,6 +94,7 @@ export function UniverseGlobe({
 	linkedIds,
 	resumeView,
 	showRotationHint,
+	showPostPreviews,
 	autoRotate,
 	focusProfileId,
 	revealTrails,
@@ -101,6 +102,7 @@ export function UniverseGlobe({
 	entryKey: string;
 	resumeView: boolean;
 	showRotationHint: boolean;
+	showPostPreviews: boolean;
 	autoRotate: boolean;
 	/** 튜토리얼 v2가 가리키는 우주선. 뒤쪽에 있으면 한 번 앞으로 돌려 둔다 */
 	focusProfileId?: string;
@@ -231,11 +233,18 @@ export function UniverseGlobe({
 	}, [focusProfileId, profiles]);
 
 	useLayoutEffect(() => {
-		if (!origin?.trigger) return;
+		const trigger = origin?.trigger;
+		if (!trigger) return;
+		const preview =
+			trigger !== "telescope" && trigger.starId
+				? globeRef.current?.querySelector<HTMLAnchorElement>(
+						`[data-preview-id="${CSS.escape(trigger.starId)}"]:not([inert])`,
+					)
+				: null;
 		const target =
-			origin.trigger === "telescope"
+			trigger === "telescope"
 				? telescopeRef.current
-				: findStarLink(globeRef.current, origin.trigger.profileId);
+				: (preview ?? findStarLink(globeRef.current, trigger.profileId));
 		const control = target?.tabIndex === 0 ? target : handleRef.current;
 		control?.focus({ preventScroll: true });
 	}, [origin]);
@@ -249,6 +258,7 @@ export function UniverseGlobe({
 		event: MouseEvent<HTMLAnchorElement>,
 		profile: GlobeSky["profiles"][number],
 		front: boolean,
+		starId?: string,
 	) {
 		if (
 			!front ||
@@ -273,8 +283,8 @@ export function UniverseGlobe({
 		}
 
 		reframing.current?.cancel();
-		const trigger = { profileId: profile.id };
-		if (startVisitFlight(profile, event.currentTarget, trigger)) {
+		const trigger = { profileId: profile.id, starId };
+		if (!starId && startVisitFlight(profile, event.currentTarget, trigger)) {
 			event.preventDefault();
 		} else {
 			rememberView(viewerId, entryKey, { rotation, scale, trigger });
@@ -587,6 +597,9 @@ export function UniverseGlobe({
 								(self || visibleReveal.some(({ id }) => id === profile.id));
 							const front = point.depth <= 0;
 							const to = self ? "/me" : `/ship/${profile.id}`;
+							const latest = profile.latestStar;
+							// Depth is -1 at the center of the front hemisphere and 0 at its edge.
+							const previewOpacity = Math.min(1, (-0.25 - point.depth) / 0.35);
 							return (
 								<li
 									key={profile.id}
@@ -595,8 +608,9 @@ export function UniverseGlobe({
 									aria-hidden={!front}
 									style={
 										{
-											transform: `translate(-50%, -50%) translate(calc(${point.x * scale} * var(--dp)), calc(${point.y * scale} * var(--dp)))`,
-											zIndex: Math.round((1 - point.depth) * 100),
+											"--star-layer": Math.round((1 - point.depth) * 100),
+											"--star-x": `calc(${point.x * scale} * var(--dp))`,
+											"--star-y": `calc(${point.y * scale} * var(--dp))`,
 											"--star-scale": point.scale,
 											"--rear-depth": Math.max(0, point.depth),
 										} as CSSProperties
@@ -628,6 +642,34 @@ export function UniverseGlobe({
 											{self ? " · 나" : ""}
 										</span>
 									</Link>
+									{showPostPreviews &&
+										!flight &&
+										latest &&
+										previewOpacity > 0 && (
+											<Link
+												className={styles.preview}
+												data-preview-id={latest.id}
+												inert={!reducedMotion && previewOpacity < 0.8}
+												to={`${to}?star=${latest.id}`}
+												state={{ ...VISIT_STATE, sheet: true }}
+												style={
+													{
+														"--preview-opacity": previewOpacity,
+													} as CSSProperties
+												}
+												draggable={false}
+												onClick={(event) =>
+													handleVisitClick(event, profile, front, latest.id)
+												}
+											>
+												<span className="sr-only">
+													{profile.nickname}의 최근 별:{" "}
+												</span>
+												<span className={styles.previewText} dir="auto">
+													{latest.preview}
+												</span>
+											</Link>
+										)}
 								</li>
 							);
 						})}

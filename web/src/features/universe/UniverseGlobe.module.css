@@ -18,6 +18,7 @@
 }
 
 .stage {
+	container-type: inline-size;
 	position: relative;
 	grid-area: 1 / 1;
 	inline-size: 100%;
@@ -308,19 +309,27 @@
 }
 
 .star {
+	--star-hit-size: 56px;
 	position: absolute;
-	inset-inline-start: 50%;
-	inset-block-start: 50%;
-	inline-size: 56px;
-	block-size: 56px;
+	inset-inline-start: calc(50% - var(--star-hit-size) / 2);
+	inset-block-start: calc(50% - var(--star-hit-size) / 2);
+	inline-size: var(--star-hit-size);
+	block-size: var(--star-hit-size);
+}
+
+/* Move the two links independently so front star targets can sit above every bubble. */
+.link,
+.preview {
+	translate: var(--star-x) var(--star-y);
+	z-index: var(--star-layer);
 }
 
 .link {
 	position: relative;
 	display: grid;
 	place-items: center;
-	inline-size: 56px;
-	block-size: 56px;
+	inline-size: 100%;
+	block-size: 100%;
 	border-radius: 50%;
 	color: #fff;
 	text-decoration: none;
@@ -328,6 +337,7 @@
 }
 
 .front .link {
+	z-index: calc(200 + var(--star-layer));
 	pointer-events: auto;
 }
 
@@ -419,6 +429,77 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	transform: translateX(-50%);
+}
+
+.preview {
+	--preview-width: min(9rem, 40cqi);
+	/* Keep the bubble inside the stage, but keep the tail pointing at the star. */
+	--preview-shift: clamp(
+		calc(-50cqi + var(--preview-width) / 2 + 4px - var(--star-x)),
+		0px,
+		calc(50cqi - var(--preview-width) / 2 - 4px - var(--star-x))
+	);
+	position: absolute;
+	inset-block-end: calc(100% + 4px);
+	inset-inline-start: calc(50% + var(--preview-shift));
+	box-sizing: border-box;
+	inline-size: max-content;
+	min-inline-size: 24px;
+	min-block-size: 24px;
+	max-inline-size: var(--preview-width);
+	padding: 0.35rem 0.65rem;
+	border: 1px solid #e3d6ff;
+	border-radius: 1rem;
+	background: #f8f3ff;
+	color: #261c43;
+	box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+	font-size: 0.75rem;
+	line-height: 1.4;
+	text-decoration: none;
+	transform: translateX(-50%);
+	opacity: var(--preview-opacity);
+	pointer-events: auto;
+}
+
+.preview::after {
+	content: "";
+	position: absolute;
+	inset-block-start: calc(100% - 3px);
+	inset-inline-start: clamp(9px, calc(50% - var(--preview-shift)), 100% - 9px);
+	inline-size: 7px;
+	block-size: 7px;
+	border: solid #e3d6ff;
+	border-width: 0 1px 1px 0;
+	background: inherit;
+	transform: translateX(-50%) rotate(45deg);
+	pointer-events: none;
+}
+
+.previewText {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.preview:focus-visible {
+	opacity: 1;
+	outline-offset: 3px;
+}
+
+@media (hover: hover) {
+	.preview:hover {
+		opacity: 1;
+		text-decoration: underline;
+	}
+}
+
+:where(:global(html[data-reduce-motion])) .preview {
+	opacity: 1;
+}
+
+.dragging .preview {
+	cursor: grabbing;
 }
 
 /* 뒤쪽도 별 모양을 유지한다. 원근, 밝기와 색으로만 앞뒤를 구분한다. */
@@ -542,7 +623,6 @@
 	}
 
 	.stage {
-		container-type: inline-size;
 		max-inline-size: min(36rem, 77cqh);
 	}
 
@@ -646,7 +726,7 @@
 	position: absolute;
 	inset-block-start: 58%;
 	inset-inline-start: 50%;
-	z-index: 300;
+	z-index: 500;
 	inline-size: 0;
 	block-size: 0;
 	pointer-events: none;

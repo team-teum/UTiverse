@@ -18,7 +18,9 @@ export type ReactionType = (typeof REACTION_TYPES)[number];
 
 export interface GlobeSky {
 	/** Same ID-ordered roster for every viewer. */
-	profiles: Pick<Profile, "id" | "nickname">[];
+	profiles: (Pick<Profile, "id" | "nickname"> & {
+		latestStar: (Pick<Star, "id"> & { preview: string }) | null;
+	})[];
 	viewerId: string | null;
 	/** Other authors whose posts the viewer has commented on; empty for guests. */
 	linkedIds: string[];

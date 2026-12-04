@@ -457,8 +457,27 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 		},
 
 		async getGlobeSky() {
+			const latestByProfile = new Map<string, Star>();
+			for (const star of stars) {
+				const latest = latestByProfile.get(star.profileId);
+				if (
+					!latest ||
+					star.createdAt > latest.createdAt ||
+					(star.createdAt === latest.createdAt && star.id > latest.id)
+				)
+					latestByProfile.set(star.profileId, star);
+			}
 			const roster = [...profiles.values()]
-				.map(({ id, nickname }) => ({ id, nickname }))
+				.map(({ id, nickname }) => {
+					const latest = latestByProfile.get(id);
+					return {
+						id,
+						nickname,
+						latestStar: latest
+							? { id: latest.id, preview: latest.body.split("\n", 1)[0] }
+							: null,
+					};
+				})
 				.sort((a, b) => a.id.localeCompare(b.id));
 			if (!session) return { profiles: roster, viewerId: null, linkedIds: [] };
 			const owners = new Map(stars.map((star) => [star.id, star.profileId]));

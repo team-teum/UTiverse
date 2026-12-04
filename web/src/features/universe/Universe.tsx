@@ -99,6 +99,7 @@ export function Universe() {
 						{...sky}
 						resumeView={resumeView}
 						showRotationHint={!tour}
+						showPostPreviews={!tour?.visible}
 						autoRotate={!tour?.visible && !playing}
 						focusProfileId={focusProfileId}
 						revealTrails={playing}

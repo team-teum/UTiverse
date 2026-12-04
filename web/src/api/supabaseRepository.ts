@@ -18,6 +18,7 @@ import { createSupabasePreferences } from "./supabasePreferences";
 import {
 	type Comment,
 	type CommentNotification,
+	type GlobeSky,
 	type Profile,
 	REACTION_TYPES,
 	type ReactionSummary,
@@ -230,18 +231,27 @@ export function createSupabaseRepository(): Repository {
 	}
 	async function globeRoster() {
 		const client = await getPreviewClient();
-		const roster: Pick<Profile, "id" | "nickname">[] = [];
+		const roster: GlobeSky["profiles"] = [];
 		// Keyset pagination keeps the shared roster independent of the API row cap.
 		for (;;) {
 			const query = client
-				.from("profiles")
-				.select("id,nickname")
+				.from("globe_profiles")
+				.select("id,nickname,star_id,star_preview")
 				.order("id")
 				.limit(500);
 			const last = roster.at(-1);
 			const { data, error } = await (last ? query.gt("id", last.id) : query);
 			if (error) throw new Error("우주를 불러오지 못했어요.");
-			roster.push(...data);
+			for (const { id, nickname, star_id, star_preview } of data) {
+				roster.push({
+					id,
+					nickname,
+					latestStar:
+						star_id !== null && star_preview !== null
+							? { id: star_id, preview: star_preview }
+							: null,
+				});
+			}
 			if (data.length < 500) return roster;
 		}
 	}

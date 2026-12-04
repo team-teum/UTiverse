@@ -4,9 +4,9 @@ import type { GlobeSky } from "../../api/types.ts";
 import { queueNewTrail, takeNewTrails } from "./pendingTrails.ts";
 
 const profiles = [
-	{ id: "me", nickname: "나" },
-	{ id: "neighbor", nickname: "이웃" },
-	{ id: "other", nickname: "다른 별" },
+	{ id: "me", nickname: "나", latestStar: null },
+	{ id: "neighbor", nickname: "이웃", latestStar: null },
+	{ id: "other", nickname: "다른 별", latestStar: null },
 ];
 function sky(viewerId: string | null, linkedIds: string[] = []): GlobeSky {
 	return { viewerId, profiles, linkedIds };
