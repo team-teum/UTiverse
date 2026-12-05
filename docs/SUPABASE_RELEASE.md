@@ -13,7 +13,7 @@
 
 ## 2. GitHub 설정과 드라이런
 
-- [ ] Supabase Dashboard의 **Connect → Direct connection → URI**에서 운영 프로젝트의 URI를 복사한다. **Database Settings → SSL Configuration → Enforce SSL on incoming connections**를 켜서 DB가 암호화되지 않은 접속을 거부하게 한다. URI에는 DB 비밀번호(필요하면 URL 인코딩)만 채우고, 별도 `sslmode` 매개변수는 추가하지 않는다. GitHub 저장소 **Settings → Secrets and variables → Actions → Repository secrets**에 **`SUPABASE_DIRECT_DB_URL`**로 등록한다. 별도 GitHub 환경은 쓰지 않는다. Cloudflare 앱에는 DB 접속 정보를 전달하지 않는다.
+- [ ] Supabase Dashboard의 **Connect → Session pooler → URI**(포트 `5432`; Transaction pooler는 사용하지 않는다)에서 운영 프로젝트의 URI를 복사한다. **Database Settings → SSL Configuration → Enforce SSL on incoming connections**를 켜서 DB가 암호화되지 않은 접속을 거부하게 한다. URI에는 DB 비밀번호(필요하면 URL 인코딩)만 채우고, 별도 `sslmode` 매개변수는 추가하지 않는다. GitHub 저장소 **Settings → Secrets and variables → Actions → Repository secrets**에 **`SUPABASE_SESSION_DB_URL`**로 등록한다. 기존 `SUPABASE_DIRECT_DB_URL`은 삭제한다. 별도 GitHub 환경은 쓰지 않는다. Cloudflare 앱에는 DB 접속 정보를 전달하지 않는다.
 - [ ] 기존 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID`는 같은 저장소 Secrets에 그대로 둔다.
 - [ ] **Settings → Secrets and variables → Actions → Variables**에 공개 설정을 등록한다. 드라이런이 성공할 때까지 저장소 변수 `UTIVERSE_BACKEND`는 `sandbox`로 둔다.
 
@@ -23,7 +23,7 @@
   | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase **Publishable key** (`sb_publishable_…`) |
   | `VITE_SUPPORT_EMAIL` | 운영 문의·계정 삭제 요청을 받을 메일 주소 |
 
-- [ ] 워크플로가 `main`에 합쳐지면 **Actions → CI / Deploy → Run workflow → main**에서 실행한다. 수동 실행은 DB 계약 테스트와 마이그레이션 드라이런만 확인하며 DB를 바꾸거나 Worker를 배포하지 않는다. 마이그레이션 단계의 예상 대상과 파일 목록을 확인한다. 실패하면 로그 원인을 고치고 다시 수동 실행한다. CI에서도 IPv6 접속이 안 되면 웹 전환을 보류하고 세션 풀러로 바꿀지 결정한다. 다른 연결 방식으로 자동 전환하지 않는다.
+- [ ] 워크플로가 `main`에 합쳐지면 **Actions → CI / Deploy → Run workflow → main**에서 실행한다. 수동 실행은 DB 계약 테스트와 마이그레이션 드라이런만 확인하며 DB를 바꾸거나 Worker를 배포하지 않는다. 마이그레이션 단계의 예상 대상과 파일 목록을 확인한다. 실패하면 로그 원인을 고치고 다시 수동 실행한다. 직접 IPv6 연결이 CI에서 실패해 IPv4 세션 풀러만 사용한다. 다른 연결 방식으로 자동 전환하지 않는다.
 
 ## 3. 전환 및 확인
 

@@ -51,16 +51,16 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || vars.UTIVERSE_BACKEND == 'supabase'
         working-directory: .
         env:
-          SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
+          SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
         run: |
           node --input-type=module <<'JS'
           const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co$/.exec(process.env.VITE_SUPABASE_URL)?.[1];
-          const db = URL.parse(process.env.SUPABASE_DIRECT_DB_URL ?? '');
+          const db = URL.parse(process.env.SUPABASE_SESSION_DB_URL ?? '');
           if (!ref || !db || db.protocol !== 'postgresql:' ||
-              db.hostname !== `db.${ref}.supabase.co` || db.port !== '5432' ||
-              db.username !== 'postgres' || !db.password || db.pathname !== '/postgres') {
-            console.error('Set a direct database URI for the same project as VITE_SUPABASE_URL.');
+              !db.hostname.endsWith('.pooler.supabase.com') || db.port !== '5432' ||
+              db.username !== `postgres.${ref}` || !db.password || db.pathname !== '/postgres') {
+            console.error('Set SUPABASE_SESSION_DB_URL to the Session pooler URI for the same project as VITE_SUPABASE_URL.');
             process.exit(1);
           }
           JS
@@ -69,7 +69,7 @@ jobs:
           else
             mode=--yes
           fi
-          npx --yes supabase@3.5.0 db push --remote="$SUPABASE_DIRECT_DB_URL" --skip-vault "$mode"
+          npx --yes supabase@3.5.0 db push --remote="$SUPABASE_SESSION_DB_URL" --skip-vault "$mode"
       - name: Deploy to Cloudflare
         if: github.event_name == 'push'
         env:
