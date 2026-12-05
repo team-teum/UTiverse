@@ -115,6 +115,7 @@
 
 .day {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	align-content: start;
 	justify-items: start;
 	gap: 4px;
@@ -162,6 +163,30 @@
 	inline-size: 6px;
 	block-size: 6px;
 	border-radius: 50%;
+}
+
+.holidayChip,
+.holidayBanner {
+	border-radius: 4px;
+	background: #ffd84d;
+	color: #261b09;
+	font-weight: 700;
+}
+
+.holidayChip {
+	box-sizing: border-box;
+	max-inline-size: 100%;
+	padding-inline: 3px;
+	overflow: hidden;
+	font-size: var(--text-caption);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.holidayBanner {
+	margin: 0;
+	padding: 8px 12px;
+	overflow-wrap: anywhere;
 }
 
 .dayPanel {

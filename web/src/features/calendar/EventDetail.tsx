@@ -3,6 +3,7 @@ import { repo } from "../../api/repository";
 import { AssetImage } from "../../components/AssetImage";
 import ui from "../../components/Cosmic.module.css";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
+import calendarStyles from "./Calendar.module.css";
 import { formatDay } from "./calendarDates";
 import styles from "./EventDetail.module.css";
 import { EVENT_ICON, kindOf, tagTone } from "./eventLook";
@@ -35,6 +36,21 @@ export function EventDetail() {
 	}
 
 	const [y, m, d] = event.date.split("-").map(Number);
+
+	// Keep old direct links readable without giving holidays an event detail card.
+	if (kindOf(event) === "day") {
+		return (
+			<section className={ui.page}>
+				<Link to="/calendar" className={ui.pill}>
+					← 캘린더
+				</Link>
+				<p>
+					{y}년 {formatDay(event.date)}
+				</p>
+				<h1 className={calendarStyles.holidayBanner}>{event.title}</h1>
+			</section>
+		);
+	}
 
 	return (
 		<article

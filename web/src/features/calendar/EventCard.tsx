@@ -21,13 +21,11 @@ export function EventCard({
 		toggle,
 	} = useEventBookmark(event.id);
 
+	const kind = kindOf(event);
+
 	return (
 		<article className={ui.event} aria-labelledby={`event-${event.id}`}>
-			<AssetImage
-				assetKey={EVENT_ICON[kindOf(event)]}
-				alt=""
-				className={ui.eventIcon}
-			/>
+			<AssetImage assetKey={EVENT_ICON[kind]} alt="" className={ui.eventIcon} />
 			<div className={ui.eventBody}>
 				<h3 id={`event-${event.id}`} className={ui.eventTitle}>
 					{event.title}
@@ -64,9 +62,11 @@ export function EventCard({
 				)}
 				<div className={ui.eventFoot}>
 					<p className={ui.desc}>{event.description}</p>
-					<Link to={`/calendar/${event.id}`} className={ui.cta}>
-						더 알아보기 &gt;
-					</Link>
+					{kind !== "day" && (
+						<Link to={`/calendar/${event.id}`} className={ui.cta}>
+							더 알아보기 &gt;
+						</Link>
+					)}
 				</div>
 			</div>
 			<button

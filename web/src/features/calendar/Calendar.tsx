@@ -168,20 +168,43 @@ export function Calendar() {
 								{day}
 							</span>
 						))}
-						{monthCells(month).map((date, index) =>
-							date ? (
+						{monthCells(month).map((date, index) => {
+							if (!date) {
+								// biome-ignore lint/suspicious/noArrayIndexKey: 앞쪽 빈칸은 순서만 있고 바뀌지 않는다
+								return <span key={`empty-${index}`} className={styles.blank} />;
+							}
+							const items = byDate.get(date) ?? [];
+							const holidays = items.filter((event) => kindOf(event) === "day");
+							const gatherings = items.filter(
+								(event) => kindOf(event) !== "day",
+							);
+							const dayLabel = [
+								`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 ${weekdayOf(date)}요일`,
+								...holidays.map((holiday) => holiday.title),
+								...(gatherings.length ? [`행사 ${gatherings.length}개`] : []),
+							].join(", ");
+							return (
 								<button
 									key={date}
 									type="button"
 									className={styles.day}
 									aria-current={date === today ? "date" : undefined}
 									aria-pressed={focus === date}
-									aria-label={`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 ${weekdayOf(date)}요일${byDate.has(date) ? `, 행사 ${byDate.get(date)?.length}개` : ""}`}
+									aria-label={dayLabel}
 									onClick={() => pick(date)}
 								>
 									<span className={styles.num}>{Number(date.slice(8))}</span>
+									{holidays.map((holiday) => (
+										<span
+											key={holiday.id}
+											className={styles.holidayChip}
+											aria-hidden="true"
+										>
+											{holiday.title}
+										</span>
+									))}
 									<span className={styles.dots} aria-hidden="true">
-										{(byDate.get(date) ?? []).slice(0, 3).map((event) => (
+										{gatherings.slice(0, 3).map((event) => (
 											<span
 												key={event.id}
 												style={{ background: EVENT_DOT[kindOf(event)] }}
@@ -189,11 +212,8 @@ export function Calendar() {
 										))}
 									</span>
 								</button>
-							) : (
-								// biome-ignore lint/suspicious/noArrayIndexKey: 앞쪽 빈칸은 순서만 있고 바뀌지 않는다
-								<span key={`empty-${index}`} className={styles.blank} />
-							),
-						)}
+							);
+						})}
 					</div>
 				</div>
 			</div>
@@ -212,10 +232,10 @@ export function Calendar() {
 								<span className={ui.accent}>{weekdayOf(focus)}요일</span>
 							</>
 						) : (
-							`${formatMonth(month)} 행사`
+							`${formatMonth(month)} 일정`
 						)}
 					</h2>
-					<span className={ui.pill}>✦ 총 {dayEvents.length}개의 행사</span>
+					<span className={ui.pill}>✦ 총 {dayEvents.length}개의 일정</span>
 				</div>
 				{error ? (
 					<p className={ui.empty} role="alert">
@@ -231,13 +251,17 @@ export function Calendar() {
 							? focus
 								? "이날은 행사가 없어요."
 								: "이달은 행사가 없어요."
-							: "이날은 행사가 없어요. 점이 찍힌 날을 눌러 보세요."}
+							: "이날은 일정이 없어요. 표시가 있는 날을 눌러 보세요."}
 					</p>
 				) : (
 					<ul className={styles.events}>
 						{dayEvents.map((event) => (
 							<li key={event.id}>
-								<EventCard event={event} />
+								{kindOf(event) === "day" ? (
+									<p className={styles.holidayBanner}>{event.title}</p>
+								) : (
+									<EventCard event={event} />
+								)}
 							</li>
 						))}
 					</ul>

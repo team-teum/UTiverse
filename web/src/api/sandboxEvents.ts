@@ -1,7 +1,7 @@
 import type { CommunityEvent } from "./types";
 
 // 캘린더 행사 (샌드박스). 실제 DB 모드에서는 운영자가 events 테이블에 넣는다(prd.md 기능 H).
-// isExample: false 는 공개 기사·공지로 날짜를 확인한 행사(2026-11-19 확인).
+// isExample: false 는 실제 기념일 또는 공개 기사·공지로 날짜를 확인한 행사.
 // isExample: true 는 일정이 확인되지 않아 테스트용으로 만든 행사. 화면에 '예시' 배지가 붙는다.
 // 팀이 커뮤니T와 실제 일정을 확인하면 여기를 고친다.
 
@@ -112,14 +112,151 @@ export const sandboxEvents: CommunityEvent[] = [
 		isExample: true,
 	},
 	{
+		id: "byun-heesoo-remembrance-2027",
+		title: "변희수 하사를 기억하는 날",
+		date: "2027-02-27",
+		place: "대한민국",
+		host: "국내 기념일",
+		description: "트랜스젠더 군인 변희수 하사의 삶과 용기를 기억해요.",
+		tags: ["기념일"],
+		link: {
+			label: "변희수 하사 추모 기록 (군인권센터)",
+			url: "https://mhrk.org/press/?bmode=view&idx=169136508",
+		},
+		isExample: false,
+	},
+	{
 		id: "tdov-2027",
-		title: "국제 트랜스젠더 가시성의 날 (TDoV)",
+		title: "국제 트랜스젠더 가시화의 날 (TDoV)",
 		date: "2027-03-31",
 		place: "세계 곳곳",
 		host: "국제 기념일",
 		description:
 			"트랜스젠더가 지금 여기 함께 살아가고 있다는 것을 드러내고 축하하는 날이에요.",
 		tags: ["기념일"],
+		link: {
+			label: "무지개행동의 가시화 공동행동",
+			url: "https://rainbowaction.kr/acts/?bmode=view&idx=169853744",
+		},
+		isExample: false,
+	},
+	{
+		id: "lesbian-visibility-2027",
+		title: "레즈비언 가시화의 날",
+		date: "2027-04-26",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"레즈비언의 다양한 삶과 이야기를 함께 나누고 축하하는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "행성인의 기념 성명",
+			url: "https://lgbtpride.or.kr/xe/anoucement/1936783",
+		},
+		isExample: false,
+	},
+	{
+		id: "yookwoodang-remembrance-2027",
+		title: "육우당을 기억하는 날",
+		date: "2027-04-26",
+		place: "대한민국",
+		host: "국내 기념일",
+		description: "청소년 성소수자 인권활동가이자 시를 쓴 육우당을 기억해요.",
+		tags: ["기념일"],
+		link: {
+			label: "육우당 추모 기록 (행성인)",
+			url: "https://www.lgbtpride.or.kr/xe/notice/62131",
+		},
+		isExample: false,
+	},
+	{
+		id: "idahobit-2027",
+		title: "국제 성소수자 혐오 반대의 날 (IDAHOBIT)",
+		date: "2027-05-17",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"성적 지향, 성별 정체성, 성별 표현, 성 특성을 이유로 한 차별에 함께 맞서는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "국내 공동행동 소식 (무지개행동)",
+			url: "https://rainbowaction.kr/news/?bmode=view&idx=169853389",
+		},
+		isExample: false,
+	},
+	{
+		id: "nonbinary-day-2027",
+		title: "국제 논바이너리의 날",
+		date: "2027-07-14",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"여성과 남성이라는 두 범주만으로 자신을 설명하지 않는 논바이너리의 다양한 삶을 기리는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "제주퀴어프라이드의 기념 논평",
+			url: "https://www.jejuqueerpride.org/?bmode=view&idx=166790131&t=board",
+		},
+		isExample: false,
+	},
+	{
+		id: "bi-visibility-2027",
+		title: "바이섹슈얼 가시화의 날",
+		date: "2027-09-23",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"양성애자의 다양한 삶을 축하하고, 양성애에 대한 편견을 돌아보는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "띵동의 가시화 캠페인",
+			url: "https://ddingdong.kr/notice/?bmode=view&idx=156487002",
+		},
+		isExample: false,
+	},
+	{
+		id: "intersex-awareness-2027",
+		title: "인터섹스 가시화의 날",
+		date: "2027-10-26",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"다양한 성 특성을 지닌 인터섹스의 삶을 알아가고, 자기 몸에 대해 스스로 결정할 권리를 함께 이야기하는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "무지개행동의 기념 메시지",
+			url: "https://rainbowaction.kr/statements/?bmode=view&idx=169856247",
+		},
+		isExample: false,
+	},
+	{
+		id: "tdor-2027",
+		title: "트랜스젠더 추모의 날 (TDoR)",
+		date: "2027-11-20",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"혐오와 폭력으로 세상을 떠난 트랜스젠더를 기억하고, 누구나 안전하게 살아갈 수 있기를 함께 바라는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "국내 추모 활동 (무지개행동)",
+			url: "https://rainbowaction.kr/acts/?bmode=view&idx=174940813",
+		},
+		isExample: false,
+	},
+	{
+		id: "world-aids-day-2027",
+		title: "세계 에이즈의 날",
+		date: "2027-12-01",
+		place: "세계 곳곳",
+		host: "국제 기념일",
+		description:
+			"HIV와 함께 살아가는 사람들과 연대하고, 에이즈로 세상을 떠난 분들을 기억하며 낙인과 차별에 맞서는 날이에요.",
+		tags: ["기념일"],
+		link: {
+			label: "행성인의 HIV 인권 성명",
+			url: "https://lgbtpride.or.kr/xe/anoucement/1937097",
+		},
 		isExample: false,
 	},
 ];
