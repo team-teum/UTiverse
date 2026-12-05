@@ -66,6 +66,7 @@ export type Database = {
 				Row: {
 					body: string;
 					created_at: string;
+					edited_at: string | null;
 					id: string;
 					parent_id: string | null;
 					profile_id: string;
@@ -75,6 +76,7 @@ export type Database = {
 				Insert: {
 					body: string;
 					created_at?: string;
+					edited_at?: string | null;
 					id?: string;
 					parent_id?: string | null;
 					profile_id: string;
@@ -83,6 +85,7 @@ export type Database = {
 				Update: {
 					body?: string;
 					created_at?: string;
+					edited_at?: string | null;
 					id?: string;
 					parent_id?: string | null;
 					profile_id?: string;
@@ -292,6 +295,7 @@ export type Database = {
 					created_at: string;
 					id: string;
 					reason: string;
+					reported_body: string | null;
 					reporter_id: string;
 					star_id: string | null;
 					status: string;
@@ -302,6 +306,7 @@ export type Database = {
 					created_at?: string;
 					id?: string;
 					reason: string;
+					reported_body?: string | null;
 					reporter_id: string;
 					star_id?: string | null;
 					status?: string;
@@ -311,6 +316,7 @@ export type Database = {
 					created_at?: string;
 					id?: string;
 					reason?: string;
+					reported_body?: string | null;
 					reporter_id?: string;
 					star_id?: string | null;
 					status?: string;
@@ -357,6 +363,7 @@ export type Database = {
 				Row: {
 					body: string;
 					created_at: string;
+					edited_at: string | null;
 					id: string;
 					profile_id: string;
 					view_count: number;
@@ -365,6 +372,7 @@ export type Database = {
 				Insert: {
 					body: string;
 					created_at?: string;
+					edited_at?: string | null;
 					id?: string;
 					profile_id: string;
 					view_count?: number;
@@ -372,6 +380,7 @@ export type Database = {
 				Update: {
 					body?: string;
 					created_at?: string;
+					edited_at?: string | null;
 					id?: string;
 					profile_id?: string;
 					view_count?: number;
@@ -523,6 +532,20 @@ export type Database = {
 			toggle_own_reaction: {
 				Args: { reaction_kind: string; target_id: string };
 				Returns: undefined;
+			};
+			update_own_comment: {
+				Args: { new_body: string; target_id: string };
+				Returns: {
+					body: string;
+					edited_at: string;
+				}[];
+			};
+			update_own_star: {
+				Args: { new_body: string; target_id: string };
+				Returns: {
+					body: string;
+					edited_at: string;
+				}[];
 			};
 		};
 		Enums: {

@@ -392,5 +392,28 @@ describe("sandbox repository", () => {
 				error instanceof ModerationError && error.outcome === "pending",
 		);
 		assert.deepEqual(await repo.listStars(me.id), before);
+
+		const star = await repo.createStar("원래 글");
+		const comment = await repo.createComment(star.id, "원래 댓글");
+		const reply = await repo.createComment(star.id, "답글", comment.id);
+		await assert.rejects(
+			repo.updateStar(star.id, "#거절테스트"),
+			ModerationError,
+		);
+		await assert.rejects(
+			repo.updateComment(comment.id, "#확인테스트"),
+			ModerationError,
+		);
+		assert.equal((await repo.getStar(star.id))?.body, star.body);
+		assert.deepEqual(await repo.listComments(star.id), [comment, reply]);
+		const edit = await repo.updateStar(star.id, " 고친 글 ");
+		assert.ok(edit.editedAt);
+		assert.equal((await repo.getStar(star.id))?.body, "고친 글");
+		assert.equal((await repo.getStar(star.id))?.createdAt, star.createdAt);
+		const commentEdit = await repo.updateComment(comment.id, "고친 댓글");
+		assert.deepEqual(await repo.listComments(star.id), [
+			{ ...comment, ...commentEdit },
+			reply,
+		]);
 	});
 });

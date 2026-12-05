@@ -40,7 +40,8 @@
 	font-size: var(--text-caption);
 }
 
-.meta time {
+.meta time,
+.edited {
 	color: #5c5970;
 }
 
@@ -80,6 +81,8 @@
 
 .formRow {
 	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
 	align-items: center;
 	justify-content: space-between;
 }

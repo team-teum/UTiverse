@@ -11,7 +11,13 @@ import { preferredScrollBehavior } from "../../lib/motion";
 import { countChars, lengthError } from "../../lib/postText";
 import { AuthDialog } from "../auth/AuthDialog";
 import { queueNewTrail } from "../universe/pendingTrails";
+import { CommentEditor } from "./CommentEditor";
 import styles from "./CommentSection.module.css";
+
+interface CommentSubmission {
+	body: string;
+	parentId: string | null;
+}
 
 interface CommentSectionProps {
 	starId: string;
@@ -24,6 +30,7 @@ interface CommentSectionProps {
 	myProfileId: string;
 	draft: string;
 	onDraftChange: (draft: string) => void;
+	onEditDirtyChange: (dirty: boolean) => void;
 	/** 남의 댓글 신고 */
 	onReport?: (commentId: string) => void;
 }
@@ -41,6 +48,7 @@ export function CommentSection({
 	myProfileId,
 	draft,
 	onDraftChange,
+	onEditDirtyChange,
 	onReport,
 }: CommentSectionProps) {
 	const headingId = useId();
@@ -56,6 +64,10 @@ export function CommentSection({
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState<Comment | null>(null);
+	const [editing, setEditing] = useState<{
+		id: string;
+		trigger: HTMLButtonElement;
+	} | null>(null);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [replyTo, setReplyTo] = useState<Comment | null>(null);
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
@@ -63,7 +75,9 @@ export function CommentSection({
 	const { data: session } = useRepositoryData("session", () =>
 		repo.getSession(),
 	);
-	const [needAuth, setNeedAuth] = useState(false);
+	const [authIntent, setAuthIntent] = useState<{
+		submission: CommentSubmission | null;
+	} | null>(null);
 	const hasComments = Boolean(comments?.length);
 
 	useEffect(() => {
@@ -78,6 +92,7 @@ export function CommentSection({
 
 	const byParent = commentsByParent(comments ?? []);
 	const length = countChars(draft);
+	const signInOnly = session === null && length === 0;
 
 	function validate() {
 		const message = lengthError(draft, COMMENT_MAX_CHARS);
@@ -89,17 +104,21 @@ export function CommentSection({
 	async function handleSubmit(event: FormEvent) {
 		event.preventDefault();
 		if (submitting) return;
-		if (!validate()) {
+		if (!signInOnly && !validate()) {
 			inputRef.current?.focus();
 			return;
 		}
+		const submission = signInOnly
+			? null
+			: { body: draft.trim(), parentId: replyTo?.id ?? null };
 		setSubmitting(true);
+		setSubmitError(null);
 		try {
 			if (!(await repo.getSession())) {
-				setNeedAuth(true);
+				setAuthIntent({ submission });
 				return;
 			}
-			await submitNow();
+			if (submission) await submitNow(submission);
 		} catch {
 			setSubmitError("로그인 상태를 확인하지 못했어요. 다시 시도해 주세요.");
 		} finally {
@@ -107,7 +126,7 @@ export function CommentSection({
 		}
 	}
 
-	async function submitNow() {
+	async function submitNow({ body, parentId }: CommentSubmission) {
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
@@ -116,11 +135,7 @@ export function CommentSection({
 				ownerId === myProfileId
 					? null
 					: await repo.getGlobeLinks().catch(() => null);
-			const comment = await repo.createComment(
-				starId,
-				draft,
-				replyTo?.id ?? null,
-			);
+			const comment = await repo.createComment(starId, body, parentId);
 			queueNewTrail(before, comment.author.id, ownerId);
 			onCommentCreated(comment.id);
 			onDraftChange("");
@@ -149,6 +164,7 @@ export function CommentSection({
 	function renderThread(comment: Comment, depth: number) {
 		const replies = byParent.get(comment.id) ?? [];
 		const mine = comment.author.id === myProfileId;
+		const isEditing = editing?.id === comment.id;
 		return (
 			<li
 				key={comment.id}
@@ -167,6 +183,7 @@ export function CommentSection({
 					<time dateTime={comment.createdAt}>
 						{formatRelative(comment.createdAt)}
 					</time>
+					{comment.editedAt && <span className={styles.edited}>수정됨</span>}
 					<span className={styles.actions}>
 						<button
 							type="button"
@@ -179,13 +196,33 @@ export function CommentSection({
 							답글
 						</button>
 						{mine ? (
-							<button
-								type="button"
-								className={styles.delete}
-								onClick={() => setDeleting(comment)}
-							>
-								삭제
-							</button>
+							<>
+								{session && (
+									<button
+										type="button"
+										className={styles.replyButton}
+										aria-disabled={Boolean(editing)}
+										onClick={(event) => {
+											if (!editing)
+												setEditing({
+													id: comment.id,
+													trigger: event.currentTarget,
+												});
+										}}
+									>
+										수정
+									</button>
+								)}
+								{!isEditing && (
+									<button
+										type="button"
+										className={styles.delete}
+										onClick={() => setDeleting(comment)}
+									>
+										삭제
+									</button>
+								)}
+							</>
 						) : (
 							onReport && (
 								<button
@@ -200,7 +237,19 @@ export function CommentSection({
 						)}
 					</span>
 				</p>
-				<p className={styles.body}>{comment.body}</p>
+				{isEditing ? (
+					<CommentEditor
+						comment={comment}
+						onDirtyChange={onEditDirtyChange}
+						onClose={() => {
+							onEditDirtyChange(false);
+							editing.trigger.focus({ preventScroll: true });
+							setEditing(null);
+						}}
+					/>
+				) : (
+					<p className={styles.body}>{comment.body}</p>
+				)}
 				{replies.length > 0 && (
 					<ul className={styles.replies}>
 						{replies.map((reply) => renderThread(reply, depth + 1))}
@@ -265,6 +314,7 @@ export function CommentSection({
 					required
 					className={styles.input}
 					value={draft}
+					readOnly={submitting}
 					onChange={(event) => {
 						const value = event.target.value;
 						onDraftChange(value);
@@ -277,7 +327,6 @@ export function CommentSection({
 					onBlur={() => {
 						if (draft !== "") validate();
 					}}
-					placeholder={replyTo ? "답글 달기" : "댓글 달기"}
 					aria-label={
 						replyTo ? `${replyTo.author.nickname}님에게 답글 달기` : "댓글 달기"
 					}
@@ -293,7 +342,13 @@ export function CommentSection({
 						{length}/{COMMENT_MAX_CHARS}
 					</span>
 					<button type="submit" className="button-plain" disabled={submitting}>
-						{submitting ? "등록 중…" : session ? "등록" : "가입하고 등록"}
+						{submitting
+							? "잠시만요…"
+							: session
+								? "등록"
+								: signInOnly
+									? "가입·로그인"
+									: "가입하고 등록"}
 					</button>
 				</div>
 				{session === null && (
@@ -312,14 +367,18 @@ export function CommentSection({
 					</p>
 				)}
 			</form>
-			{needAuth && (
+			{authIntent && (
 				<AuthDialog
-					intro="댓글을 남기려면 회원가입이 필요해요. 쓰던 댓글은 그대로 남아 있어요."
+					intro={
+						authIntent.submission
+							? "가입하거나 로그인하면 쓰던 댓글이 등록돼요."
+							: "댓글을 남기려면 가입하거나 로그인해 주세요."
+					}
 					onDone={() => {
-						setNeedAuth(false);
-						void submitNow();
+						setAuthIntent(null);
+						if (authIntent.submission) void submitNow(authIntent.submission);
 					}}
-					onSkip={() => setNeedAuth(false)}
+					onSkip={() => setAuthIntent(null)}
 				/>
 			)}
 

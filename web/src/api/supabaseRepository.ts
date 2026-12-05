@@ -31,10 +31,10 @@ import {
 } from "./types";
 
 const profileFields = "id,nickname,tagline,is_example,look";
-const starFields = "id,profile_id,body,created_at";
+const starFields = "id,profile_id,body,created_at,edited_at";
 const starFeedFields = `${starFields},view_count,comments(count)`;
 const commentFields =
-	"id,star_id,parent_id,body,created_at,author:profiles!comments_profile_id_fkey(id,nickname)";
+	"id,star_id,parent_id,body,created_at,edited_at,author:profiles!comments_profile_id_fkey(id,nickname)";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const READ_PAGE_SIZE = 500;
 
@@ -69,11 +69,11 @@ type ProfileRow = Pick<
 > & { look: Json };
 type StarRow = Pick<
 	Tables<"stars">,
-	"id" | "profile_id" | "body" | "created_at"
+	"id" | "profile_id" | "body" | "created_at" | "edited_at"
 >;
 type CommentRow = Pick<
 	Tables<"comments">,
-	"id" | "star_id" | "parent_id" | "body" | "created_at"
+	"id" | "star_id" | "parent_id" | "body" | "created_at" | "edited_at"
 > & { author: Comment["author"] };
 
 // Profile rows are public, so only renderer-supported values enter the renderer.
@@ -112,6 +112,7 @@ function toStar(row: StarRow): Star {
 		profileId: row.profile_id,
 		body: row.body,
 		createdAt: row.created_at,
+		editedAt: row.edited_at,
 	};
 }
 function toStarFeedItem(
@@ -130,6 +131,7 @@ function toComment(row: CommentRow): Comment {
 		parentId: row.parent_id,
 		body: row.body,
 		createdAt: row.created_at,
+		editedAt: row.edited_at,
 		author: row.author,
 	};
 }
@@ -488,6 +490,18 @@ export function createSupabaseRepository(): Repository {
 			notify();
 			return toStar(data);
 		},
+		async updateStar(id, body) {
+			const client = await getPreviewClient();
+			const { data, error } = await client
+				.rpc("update_own_star", {
+					target_id: id,
+					new_body: body.trim(),
+				})
+				.single();
+			if (error) throw new Error("별을 수정하지 못했어요.");
+			notify();
+			return { body: data.body, editedAt: data.edited_at };
+		},
 		async deleteStar(id) {
 			const client = await getPreviewClient();
 			const { data, error } = await client
@@ -517,6 +531,18 @@ export function createSupabaseRepository(): Repository {
 			if (error) throw new Error("댓글을 저장하지 못했어요.");
 			notify();
 			return toComment(data);
+		},
+		async updateComment(id, body) {
+			const client = await getPreviewClient();
+			const { data, error } = await client
+				.rpc("update_own_comment", {
+					target_id: id,
+					new_body: body.trim(),
+				})
+				.single();
+			if (error) throw new Error("댓글을 수정하지 못했어요.");
+			notify();
+			return { body: data.body, editedAt: data.edited_at };
 		},
 		async deleteComment(id) {
 			const client = await getPreviewClient();

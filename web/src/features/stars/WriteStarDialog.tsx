@@ -1,7 +1,7 @@
 import { type FormEvent, useId, useRef, useState } from "react";
 import { ModerationError } from "../../api/moderation";
 import { repo } from "../../api/repository";
-import { STAR_MAX_CHARS, type Star } from "../../api/types";
+import { type BodyEdit, STAR_MAX_CHARS, type Star } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FigmaCloseIcon } from "../../components/icons";
 import { ModalDialog } from "../../components/ModalDialog";
@@ -10,35 +10,34 @@ import { useDiscardGuard } from "../../hooks/useDiscardGuard";
 import { countChars, lengthError } from "../../lib/postText";
 import styles from "./WriteStarDialog.module.css";
 
-interface WriteStarDialogProps {
-	showAudienceCue: boolean;
-	onClose: () => void;
-	onCreated: (star: Star) => void;
-}
+type WriteStarDialogProps = { onClose: () => void } & (
+	| { showAudienceCue: boolean; onCreated: (star: Star) => void }
+	| { star: Pick<Star, "id" | "body">; onSaved: (edit: BodyEdit) => void }
+);
 
-/** S12 별 만들기. 오늘의 주제 추천 카드는 이번 MVP에서 뺀다(prd.md 7장). */
-export function WriteStarDialog({
-	showAudienceCue,
-	onClose,
-	onCreated,
-}: WriteStarDialogProps) {
+export function WriteStarDialog(props: WriteStarDialogProps) {
+	const { onClose } = props;
+	const original = "star" in props ? props.star.body : "";
+	const editing = "star" in props;
+	const showAudienceCue = "showAudienceCue" in props && props.showAudienceCue;
 	const titleId = useId();
 	const counterId = useId();
 	const validationId = useId();
 	const audienceId = useId();
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const [validationError, setValidationError] = useState<string | null>(null);
-	const [body, setBody] = useState("");
+	const [body, setBody] = useState(original);
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [confirmClose, setConfirmClose] = useState(false);
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
 
 	const length = countChars(body);
-	const dirty = body.trim().length > 0;
+	const dirty = body.trim() !== original;
 	const { blocker } = useDiscardGuard(dirty);
 
 	function requestClose() {
+		if (submitting) return;
 		if (dirty) setConfirmClose(true);
 		else onClose();
 	}
@@ -52,7 +51,7 @@ export function WriteStarDialog({
 
 	async function handleSubmit(event: FormEvent) {
 		event.preventDefault();
-		if (submitting) return;
+		if (submitting || (editing && !dirty)) return;
 		if (!validate()) {
 			inputRef.current?.focus();
 			return;
@@ -60,13 +59,20 @@ export function WriteStarDialog({
 		setSubmitting(true);
 		setError(null);
 		try {
-			const star = await repo.createStar(body);
-			onCreated(star);
+			if ("star" in props)
+				props.onSaved(await repo.updateStar(props.star.id, body));
+			else props.onCreated(await repo.createStar(body));
 		} catch (cause) {
-			if (cause instanceof ModerationError) setModeration(cause);
+			if (
+				cause instanceof ModerationError &&
+				(!editing || cause.outcome === "rejected")
+			)
+				setModeration(cause);
 			else
 				setError(
-					"별을 저장하지 못했어요. 쓴 글은 그대로 있으니 다시 시도해 주세요.",
+					editing
+						? "별을 수정하지 못했어요. 쓴 글은 그대로 있으니 다시 시도해 주세요."
+						: "별을 저장하지 못했어요. 쓴 글은 그대로 있으니 다시 시도해 주세요.",
 				);
 			setSubmitting(false);
 		}
@@ -87,12 +93,13 @@ export function WriteStarDialog({
 				>
 					<header className={styles.header}>
 						<h2 id={titleId} className="dialog-title">
-							별 만들기
+							{editing ? "별 수정하기" : "별 만들기"}
 						</h2>
 						<button
 							type="button"
 							className={`icon-button ${styles.close}`}
 							aria-label="닫기"
+							disabled={submitting}
 							onClick={requestClose}
 						>
 							<FigmaCloseIcon />
@@ -104,6 +111,7 @@ export function WriteStarDialog({
 						required
 						className={styles.input}
 						value={body}
+						readOnly={submitting}
 						onChange={(event) => {
 							const value = event.target.value;
 							setBody(value);
@@ -148,9 +156,15 @@ export function WriteStarDialog({
 					<button
 						type="submit"
 						className={`button-plain ${styles.submit}`}
-						disabled={submitting}
+						disabled={submitting || (editing && !dirty)}
 					>
-						{submitting ? "등록하는 중…" : "등록하기"}
+						{editing
+							? submitting
+								? "저장하는 중…"
+								: "저장하기"
+							: submitting
+								? "등록하는 중…"
+								: "등록하기"}
 					</button>
 				</form>
 			</ModalDialog>
@@ -175,7 +189,11 @@ export function WriteStarDialog({
 			)}
 			{confirmClose && (
 				<ConfirmDialog
-					message="작성 중인 글이 사라져요"
+					message={
+						editing
+							? "저장하지 않은 수정 내용이 사라져요"
+							: "작성 중인 글이 사라져요"
+					}
 					cancelLabel="계속 쓰기"
 					confirmLabel="닫기"
 					onCancel={() => setConfirmClose(false)}
@@ -184,7 +202,11 @@ export function WriteStarDialog({
 			)}
 			{blocker.state === "blocked" && (
 				<ConfirmDialog
-					message="작성 중인 글이 사라져요"
+					message={
+						editing
+							? "저장하지 않은 수정 내용이 사라져요"
+							: "작성 중인 글이 사라져요"
+					}
 					cancelLabel="계속 쓰기"
 					confirmLabel="나가기"
 					onCancel={() => blocker.reset()}

@@ -46,7 +46,11 @@ export interface Star {
 	profileId: string;
 	body: string;
 	createdAt: string;
+	editedAt: string | null;
 }
+
+/** The fields affected by a body edit; all other content metadata is unchanged. */
+export type BodyEdit = Pick<Star, "body" | "editedAt">;
 
 /** Feed pages exclude the cursor, and are always returned newest-first. */
 export const STAR_FEED_PAGE_SIZE = 8;
@@ -72,6 +76,7 @@ export interface Comment {
 	author: Pick<Profile, "id" | "nickname">;
 	body: string;
 	createdAt: string;
+	editedAt: string | null;
 }
 
 export interface CommentNotification {
@@ -183,6 +188,7 @@ export interface Repository {
 	): Promise<number>;
 	/** 앞뒤 공백을 빼고 1~500자(코드 포인트)가 아니면 거절한다. */
 	createStar(body: string): Promise<Star>;
+	updateStar(starId: string, body: string): Promise<BodyEdit>;
 	/** 없거나 내 별이 아니면 거절한다. 삭제하면 댓글과 반응도 함께 지운다. */
 	deleteStar(starId: string): Promise<void>;
 	/** 시간순 */
@@ -193,6 +199,7 @@ export interface Repository {
 		body: string,
 		parentId?: string | null,
 	): Promise<Comment>;
+	updateComment(commentId: string, body: string): Promise<BodyEdit>;
 	/** 현재 별자리 장에 있는 글들의 댓글·대댓글만, 오래된 순 */
 	listConstellationComments(starIds: readonly string[]): Promise<Comment[]>;
 	/** 없는 댓글은 무시하고, 남의 댓글 삭제는 거절한다. 답글은 지운 댓글의 부모 또는 별에 붙인다. */

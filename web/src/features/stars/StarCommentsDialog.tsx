@@ -30,7 +30,8 @@ export function StarCommentsDialog({
 }: StarCommentsDialogProps) {
 	const titleId = useId();
 	const [draft, setDraft] = useState("");
-	const { blocker } = useDiscardGuard(draft.trim().length > 0);
+	const [editDirty, setEditDirty] = useState(false);
+	const { blocker } = useDiscardGuard(draft.trim().length > 0 || editDirty);
 
 	return (
 		<>
@@ -56,6 +57,7 @@ export function StarCommentsDialog({
 						myProfileId={myProfileId}
 						draft={draft}
 						onDraftChange={setDraft}
+						onEditDirtyChange={setEditDirty}
 						onCommentCreated={onCommentCreated}
 						onCommentDeleted={onCommentDeleted}
 						onReport={onReport}
@@ -64,7 +66,11 @@ export function StarCommentsDialog({
 			</ModalDialog>
 			{blocker.state === "blocked" && (
 				<ConfirmDialog
-					message="작성 중인 댓글이 사라져요"
+					message={
+						editDirty
+							? "저장하지 않은 수정 내용이 사라져요"
+							: "작성 중인 댓글이 사라져요"
+					}
 					cancelLabel="계속 쓰기"
 					confirmLabel="나가기"
 					onCancel={() => blocker.reset()}

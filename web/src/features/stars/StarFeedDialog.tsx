@@ -8,6 +8,7 @@ import {
 } from "react";
 import { accountPreviewEnabled, repo } from "../../api/repository";
 import type {
+	BodyEdit,
 	Profile,
 	ReportTarget,
 	Star,
@@ -28,6 +29,7 @@ import { StarCommentsDialog } from "./StarCommentsDialog";
 import styles from "./StarFeedDialog.module.css";
 import { StarFeedPost } from "./StarFeedPost";
 import { useStarFeedViews } from "./useStarFeedViews";
+import { WriteStarDialog } from "./WriteStarDialog";
 
 interface StarFeedDialogProps {
 	profile: Profile;
@@ -137,6 +139,7 @@ export function StarFeedDialog({
 	const authorize = useParticipation();
 	const { message: reported, show: setReported } = useParticipationFeedback();
 	const [reporting, setReporting] = useState<ReportTarget | null>(null);
+	const [editing, setEditing] = useState<Star | null>(null);
 	const [deleting, setDeleting] = useState<Star | null>(null);
 	const [deleteError, setDeleteError] = useState(false);
 	// Rebuilt history entries start at the thread's post, not the original star.
@@ -243,7 +246,7 @@ export function StarFeedDialog({
 		visitId,
 		entry.starId,
 		feed?.stars,
-		Boolean(commentStarId || reporting || deleting),
+		Boolean(commentStarId || reporting || deleting || editing),
 		(starId, total) =>
 			setViewCounts((current) => ({ ...current, [starId]: total })),
 	);
@@ -339,6 +342,19 @@ export function StarFeedDialog({
 		);
 	}
 
+	function applyEdit(starId: string, edit: BodyEdit) {
+		setFeed(
+			(current) =>
+				current && {
+					...current,
+					stars: current.stars.map((star) =>
+						star.id === starId ? { ...star, ...edit } : star,
+					),
+				},
+		);
+		setEditing(null);
+	}
+
 	async function deleteStar() {
 		const target = deleting;
 		if (!target) return;
@@ -431,6 +447,7 @@ export function StarFeedDialog({
 									isEntry={star.id === entry.starId}
 									isMine={star.profileId === myProfileId}
 									onComments={() => onOpenComments(star.id)}
+									onEdit={() => setEditing(star)}
 									onAction={() =>
 										star.profileId === myProfileId
 											? setDeleting(star)
@@ -464,6 +481,13 @@ export function StarFeedDialog({
 					}}
 					onCommentDeleted={() => updateCommentCount(commentStar.id, -1)}
 					onReport={(id) => setReporting({ kind: "comment", id })}
+				/>
+			)}
+			{editing && (
+				<WriteStarDialog
+					star={editing}
+					onClose={() => setEditing(null)}
+					onSaved={(edit) => applyEdit(editing.id, edit)}
 				/>
 			)}
 			{reporting && (

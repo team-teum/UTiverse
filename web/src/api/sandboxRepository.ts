@@ -34,6 +34,19 @@ interface StoredComment {
 	profileId: string;
 	body: string;
 	createdAt: string;
+	editedAt: string | null;
+}
+
+function validateBody(body: string, target: "star" | "comment") {
+	const max = target === "star" ? STAR_MAX_CHARS : COMMENT_MAX_CHARS;
+	if (!isValidLength(body, max)) {
+		throw new Error(
+			`${target === "star" ? "별" : "댓글"}은 1~${max}자로 써 주세요.`,
+		);
+	}
+	const blocked = sandboxModeration(body);
+	if (blocked) throw blocked;
+	return body.trim();
 }
 
 interface StoredReaction {
@@ -179,6 +192,7 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 					profileId,
 					body: exampleStar.body,
 					createdAt: daysAgo(exampleStar.daysAgo, starIndex),
+					editedAt: null,
 				};
 				stars.push(star);
 				// 글쓴이가 남긴 댓글은 바로 앞 다른 사람 댓글에 다는 답글(대댓글)로 본다.
@@ -193,6 +207,7 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 						profileId: authorId,
 						body: comment.body,
 						createdAt: daysAgo(comment.daysAgo, commentIndex),
+						editedAt: null,
 					});
 					if (authorId !== profileId) lastOther = id;
 				});
@@ -240,6 +255,7 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			},
 			body: comment.body,
 			createdAt: comment.createdAt,
+			editedAt: comment.editedAt,
 		};
 	}
 
@@ -561,20 +577,29 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 		},
 
 		async createStar(body) {
-			if (!isValidLength(body, STAR_MAX_CHARS)) {
-				throw new Error(`별은 1~${STAR_MAX_CHARS}자로 써 주세요.`);
-			}
-			const blocked = sandboxModeration(body);
-			if (blocked) throw blocked;
 			const star: Star = {
+				body: validateBody(body, "star"),
 				id: newId(),
 				profileId: me.id,
-				body: body.trim(),
 				createdAt: new Date().toISOString(),
+				editedAt: null,
 			};
 			stars = [...stars, star];
 			notify();
 			return { ...star };
+		},
+
+		async updateStar(starId, body) {
+			const star = findStar(starId);
+			if (!session || star.profileId !== me.id)
+				throw new Error("내 별만 수정할 수 있어요.");
+			const text = validateBody(body, "star");
+			if (text !== star.body) {
+				star.body = text;
+				star.editedAt = new Date().toISOString();
+				notify();
+			}
+			return { body: star.body, editedAt: star.editedAt };
 		},
 
 		async deleteStar(starId) {
@@ -607,29 +632,31 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			) {
 				throw new Error("답글을 달 댓글이 없어요.");
 			}
-			if (!isValidLength(body, COMMENT_MAX_CHARS)) {
-				throw new Error(`댓글은 1~${COMMENT_MAX_CHARS}자로 써 주세요.`);
-			}
-			const blocked = sandboxModeration(body);
-			if (blocked) throw blocked;
 			const stored: StoredComment = {
+				body: validateBody(body, "comment"),
 				id: newId(),
 				starId,
 				parentId,
 				profileId: me.id,
-				body: body.trim(),
 				createdAt: new Date().toISOString(),
+				editedAt: null,
 			};
 			comments = [...comments, stored];
 			notify();
-			return {
-				id: stored.id,
-				starId,
-				parentId,
-				author: { id: me.id, nickname: me.nickname },
-				body: stored.body,
-				createdAt: stored.createdAt,
-			};
+			return toComment(stored);
+		},
+
+		async updateComment(commentId, body) {
+			const comment = comments.find((item) => item.id === commentId);
+			if (!session || comment?.profileId !== me.id)
+				throw new Error("내 댓글만 수정할 수 있어요.");
+			const text = validateBody(body, "comment");
+			if (text !== comment.body) {
+				comment.body = text;
+				comment.editedAt = new Date().toISOString();
+				notify();
+			}
+			return { body: comment.body, editedAt: comment.editedAt };
 		},
 
 		async deleteComment(commentId) {

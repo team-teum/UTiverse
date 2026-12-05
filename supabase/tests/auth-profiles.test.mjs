@@ -461,6 +461,115 @@ test("guest views deduplicate retries, protect the counter, and keep totals afte
 	assert.equal(await view(randomUUID(), sessionId), 2);
 });
 
+test("body edits are author-only and preserve relationships and private report evidence", async (t) => {
+	const owner = await signUp("별 작성자");
+	const neighbor = await signUp("댓글 작성자");
+	const ownerToken = owner.session.access_token;
+	const neighborToken = neighbor.session.access_token;
+	t.after(() =>
+		localOperator(
+			`delete from auth.users where id in ('${owner.session.user.id}', '${neighbor.session.user.id}')`,
+		),
+	);
+	const [star] = await expectStatus(201, "/rest/v1/stars", {
+		method: "POST",
+		body: { profile_id: owner.profileId, body: "신고할 별" },
+		token: ownerToken,
+	});
+	const [comment] = await expectStatus(201, "/rest/v1/comments", {
+		method: "POST",
+		body: {
+			profile_id: neighbor.profileId,
+			star_id: star.id,
+			body: "신고할 댓글",
+		},
+		token: neighborToken,
+	});
+	const [reply] = await expectStatus(201, "/rest/v1/comments", {
+		method: "POST",
+		body: {
+			profile_id: owner.profileId,
+			star_id: star.id,
+			parent_id: comment.id,
+			body: "남길 답글",
+		},
+		token: ownerToken,
+	});
+	const report = (targetStar, targetComment, token) =>
+		expectStatus(204, "/rest/v1/rpc/submit_report", {
+			method: "POST",
+			body: {
+				target_star: targetStar,
+				target_comment: targetComment,
+				report_reason: "기타",
+			},
+			token,
+		});
+	await report(star.id, null, neighborToken);
+	await report(null, comment.id, ownerToken);
+	const notificationPath = `/rest/v1/comment_notifications?star_id=eq.${star.id}&select=comment_id,created_at`;
+	const notifications = await expectStatus(200, notificationPath, {
+		token: ownerToken,
+	});
+	assert.equal(notifications.length, 1);
+
+	for (const [kind, item, author, stranger, limit] of [
+		["star", star, ownerToken, neighborToken, 500],
+		["comment", comment, neighborToken, ownerToken, 200],
+	]) {
+		const rpc = `/rest/v1/rpc/update_own_${kind}`;
+		const edit = (newBody, token) => ({
+			method: "POST",
+			body: { target_id: item.id, new_body: newBody },
+			token,
+		});
+		const path = `/rest/v1/${kind}s?id=eq.${item.id}`;
+		for (const token of [undefined, stranger])
+			await expectPermissionDenied(rpc, edit("다른 사람이 수정", token));
+		await expectPermissionDenied(path, {
+			method: "PATCH",
+			body: { body: "직접 수정" },
+			token: author,
+		});
+		await expectStatus(400, rpc, edit(" \n ", author));
+		await expectStatus(400, rpc, edit("별".repeat(limit + 1), author));
+		assert.deepEqual(await expectStatus(200, path), [item]);
+		const [editResult] = await expectStatus(
+			200,
+			rpc,
+			edit("  바뀐 본문  ", author),
+		);
+		assert.equal(editResult.body, "바뀐 본문");
+		assert.ok(Number.isFinite(Date.parse(editResult.edited_at)));
+		assert.deepEqual(await expectStatus(200, path), [
+			{ ...item, ...editResult },
+		]);
+		assert.deepEqual(await expectStatus(200, rpc, edit("바뀐 본문", author)), [
+			editResult,
+		]);
+	}
+	assert.deepEqual(
+		await expectStatus(200, `/rest/v1/comments?id=eq.${reply.id}`),
+		[reply],
+	);
+	assert.deepEqual(
+		await expectStatus(200, notificationPath, { token: ownerToken }),
+		notifications,
+	);
+	await report(star.id, null, neighborToken);
+	await expectPermissionDenied("/rest/v1/reports?select=reported_body", {
+		token: neighborToken,
+	});
+	assert.deepEqual(
+		JSON.parse(
+			localOperator(
+				`select jsonb_agg(reported_body order by reported_body) from public.reports where star_id = '${star.id}' or comment_id = '${comment.id}'`,
+			),
+		),
+		["신고할 댓글", "신고할 별"],
+	);
+});
+
 test("identity selection saves every option and still honors visibility and validation", async (t) => {
 	const owner = await signUp("정체성 선택 검사");
 	const token = owner.session.access_token;
@@ -781,6 +890,14 @@ test("remaining features persist privately and local operators can review, suspe
 	await expectPermissionDenied(
 		rpc("delete_own_comment"),
 		post({ target_id: comment.id }, ta),
+	);
+	await expectPermissionDenied(
+		rpc("update_own_star"),
+		post({ target_id: starA.id, new_body: "차단" }, ta),
+	);
+	await expectPermissionDenied(
+		rpc("update_own_comment"),
+		post({ target_id: comment.id, new_body: "차단" }, ta),
 	);
 	await expectPermissionDenied(
 		rpc("toggle_own_reaction"),

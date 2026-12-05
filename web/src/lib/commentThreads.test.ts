@@ -11,6 +11,7 @@ function comment(id: string, parentId: string | null): Comment {
 		author: { id: "author", nickname: "별" },
 		body: id,
 		createdAt: "2026-11-20",
+		editedAt: null,
 	};
 }
 

@@ -13,6 +13,7 @@ interface StarFeedPostProps {
 	isEntry: boolean;
 	isMine: boolean;
 	onComments: () => void;
+	onEdit: () => void;
 	onAction: () => void;
 }
 
@@ -23,11 +24,18 @@ export function StarFeedPost({
 	isEntry,
 	isMine,
 	onComments,
+	onEdit,
 	onAction,
 }: StarFeedPostProps) {
 	const titleId = useId();
 	const moreButton = useRef<HTMLButtonElement>(null);
 	const [showAction, setShowAction] = useState(false);
+
+	function choose(action: () => void) {
+		moreButton.current?.focus({ preventScroll: true });
+		setShowAction(false);
+		action();
+	}
 
 	return (
 		<article
@@ -50,6 +58,7 @@ export function StarFeedPost({
 							<time dateTime={star.createdAt} className={styles.date}>
 								{formatMonthDay(star.createdAt)}
 							</time>
+							{star.editedAt && <span className={styles.date}>수정됨</span>}
 						</h3>
 						<p className={styles.viewCount}>
 							조회수: {viewCount.toLocaleString("ko-KR")}
@@ -68,17 +77,24 @@ export function StarFeedPost({
 						<MoreIcon />
 					</button>
 					{showAction && (
-						<button
-							type="button"
-							className={styles.menuItem}
-							onClick={() => {
-								moreButton.current?.focus({ preventScroll: true });
-								setShowAction(false);
-								onAction();
-							}}
-						>
-							{isMine ? "삭제하기" : "신고하기"}
-						</button>
+						<div className={styles.postActions}>
+							{isMine && (
+								<button
+									type="button"
+									className={styles.menuItem}
+									onClick={() => choose(onEdit)}
+								>
+									수정하기
+								</button>
+							)}
+							<button
+								type="button"
+								className={`${styles.menuItem} ${styles.menuDanger}`}
+								onClick={() => choose(onAction)}
+							>
+								{isMine ? "삭제하기" : "신고하기"}
+							</button>
+						</div>
 					)}
 				</div>
 			</header>
