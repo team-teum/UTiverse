@@ -23,11 +23,24 @@
 	}
 }
 
-.monthRow {
+.monthRow,
+.monthNavigation {
 	display: flex;
 	gap: 8px;
 	align-items: center;
+}
+
+.monthRow {
+	flex-wrap: wrap;
 	margin-block-end: 12px;
+}
+
+.monthNavigation {
+	min-inline-size: 0;
+}
+
+.monthNavigation > button {
+	flex: none;
 }
 
 .month {
@@ -35,7 +48,7 @@
 	font-size: var(--text-subheading);
 	font-weight: 700;
 	color: #fff;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 .today {
@@ -150,8 +163,18 @@
 	box-shadow: 0 0 14px rgb(180 140 255 / 50%);
 }
 
-.day[aria-pressed="true"] .num {
+.day[aria-pressed="true"]:not([aria-current="date"]) .num {
 	color: #d9c2ff;
+}
+
+/* Show keyboard focus separately from the solid selection outline. */
+.day[aria-pressed="true"]:focus-visible::after {
+	position: absolute;
+	inset: 3px;
+	border: 2px dashed CanvasText;
+	border-radius: 3px;
+	pointer-events: none;
+	content: "";
 }
 
 .dots {

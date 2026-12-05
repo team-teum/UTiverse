@@ -100,29 +100,31 @@ export function Calendar() {
 
 			<div className={ui.panel}>
 				<div className={styles.monthRow}>
-					<button
-						type="button"
-						className={ui.square}
-						aria-label="이전 달"
-						onClick={() => go(-1)}
-					>
-						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="m15 5-7 7 7 7" />
-						</svg>
-					</button>
-					<h2 className={styles.month} aria-live="polite">
-						{formatMonth(month)}
-					</h2>
-					<button
-						type="button"
-						className={ui.square}
-						aria-label="다음 달"
-						onClick={() => go(1)}
-					>
-						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="m9 5 7 7-7 7" />
-						</svg>
-					</button>
+					<div className={styles.monthNavigation}>
+						<button
+							type="button"
+							className={ui.square}
+							aria-label="이전 달"
+							onClick={() => go(-1)}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="m15 5-7 7 7 7" />
+							</svg>
+						</button>
+						<h2 className={styles.month} aria-live="polite">
+							{formatMonth(month)}
+						</h2>
+						<button
+							type="button"
+							className={ui.square}
+							aria-label="다음 달"
+							onClick={() => go(1)}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="m9 5 7 7-7 7" />
+							</svg>
+						</button>
+					</div>
 					<button
 						type="button"
 						className={`${ui.pill} ${styles.today}`}
