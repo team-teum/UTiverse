@@ -1,15 +1,19 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
 	const env = loadEnv(mode, process.cwd(), [
 		"UTIVERSE_",
 		"VITE_SUPABASE_",
 		"VITE_SUPPORT_EMAIL",
 	]);
-	const backend = env.UTIVERSE_BACKEND || "sandbox";
-	if (!["sandbox", "supabase"].includes(backend))
-		throw new Error("Unknown UTIVERSE_BACKEND");
+	const backend =
+		mode === "sandbox" ? "sandbox" : env.UTIVERSE_BACKEND || "sandbox";
+	const backends =
+		command === "serve"
+			? ["sandbox", "local-supabase", "supabase"]
+			: ["sandbox", "supabase"];
+	if (!backends.includes(backend)) throw new Error("Unknown UTIVERSE_BACKEND");
 	if (backend === "supabase") {
 		if (
 			!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(
@@ -33,6 +37,7 @@ export default defineConfig(({ mode }) => {
 	return {
 		plugins: [react()],
 		define: {
+			"import.meta.env.USES_SUPABASE": JSON.stringify(backend !== "sandbox"),
 			"import.meta.env.HOSTED_SUPABASE": JSON.stringify(backend === "supabase"),
 		},
 	};

@@ -8,11 +8,11 @@ import {
 } from "../pixel/look";
 import type { Json, Tables } from "./database.types";
 import {
-	getPreviewClient,
-	signInPreview,
-	signOutPreview,
-	signUpPreview,
-	watchPreviewUser,
+	getSupabaseClient,
+	signIn,
+	signOut,
+	signUp,
+	watchSupabaseUser,
 } from "./supabaseClient";
 import { createSupabasePreferences } from "./supabasePreferences";
 import {
@@ -151,7 +151,7 @@ export function createSupabaseRepository(): Repository {
 			}
 		}
 	};
-	watchPreviewUser((id) => {
+	watchSupabaseUser((id) => {
 		if (id === previous) return;
 		swipePending = true;
 		previous = id;
@@ -160,14 +160,14 @@ export function createSupabaseRepository(): Repository {
 	}, notify);
 
 	async function getSession() {
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client.auth.getSession();
 		if (error) throw new Error("로그인 상태를 확인하지 못했어요.");
 		return data.session ? { email: data.session.user.email ?? "" } : null;
 	}
 	async function myId() {
 		if (!(await getSession())) return null;
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client.rpc("my_profile_id");
 		if (error || typeof data !== "string")
 			throw new Error("내 프로필을 불러오지 못했어요.");
@@ -181,7 +181,7 @@ export function createSupabaseRepository(): Repository {
 	async function getPublicIdentities(profileIds: string[]) {
 		const found = new Map<string, Identity>();
 		if (profileIds.length === 0) return found;
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client.rpc("public_identities", {
 			profile_ids: profileIds,
 		});
@@ -193,7 +193,7 @@ export function createSupabaseRepository(): Repository {
 		return found;
 	}
 	async function getOwnIdentity(): Promise<Identity | null> {
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client.rpc("my_identity");
 		if (error) throw new Error("내 정체성 정보를 불러오지 못했어요.");
 		const row = data[0];
@@ -219,7 +219,7 @@ export function createSupabaseRepository(): Repository {
 	}
 	async function saveIdentity(identity: Identity) {
 		const clean = cleanIdentity(identity);
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { error } = await client.rpc("save_my_identity", {
 			identity_ids: clean.ids,
 			identity_other: clean.other,
@@ -230,7 +230,7 @@ export function createSupabaseRepository(): Repository {
 	}
 	async function readProfile(id: string) {
 		if (!uuid.test(id)) return null;
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client
 			.from("profiles")
 			.select(profileFields)
@@ -254,7 +254,7 @@ export function createSupabaseRepository(): Repository {
 		values: { nickname?: string; tagline?: string; look?: Look },
 		identity: Identity | null,
 	) {
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client
 			.from("profiles")
 			.update({ ...values, look: values.look && { ...values.look } })
@@ -268,13 +268,13 @@ export function createSupabaseRepository(): Repository {
 	async function getGlobeLinks(): Promise<GlobeLinks> {
 		const viewerId = await myId();
 		if (!viewerId) return { viewerId, linkedIds: [] };
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client.rpc("my_globe_links");
 		if (error) throw new Error("별빛 자취를 불러오지 못했어요.");
 		return { viewerId, linkedIds: data ?? [] };
 	}
 	async function globeRoster() {
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const roster: GlobeSky["profiles"] = [];
 		// Keyset pagination keeps the shared roster independent of the API row cap.
 		for (;;) {
@@ -299,17 +299,9 @@ export function createSupabaseRepository(): Repository {
 			if (data.length < 500) return roster;
 		}
 	}
-	async function listOtherProfiles() {
-		const id = await myId();
-		const client = await getPreviewClient();
-		const query = client.from("profiles").select(profileFields).order("id");
-		const { data, error } = await (id ? query.neq("id", id) : query);
-		if (error) throw new Error("우주선을 불러오지 못했어요.");
-		return withIdentities(data.map(toProfile));
-	}
 	async function listStars(profileId: string) {
 		if (!uuid.test(profileId)) return [];
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const rows = await readChronologicalRows((after) => {
 			const query = client
 				.from("stars")
@@ -324,7 +316,7 @@ export function createSupabaseRepository(): Repository {
 	}
 	async function listCommentsForStars(starIds: readonly string[]) {
 		if (starIds.length === 0 || starIds.some((id) => !uuid.test(id))) return [];
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const rows = await readChronologicalRows((after) => {
 			const query = client
 				.from("comments")
@@ -339,7 +331,7 @@ export function createSupabaseRepository(): Repository {
 	}
 	async function getStar(id: string) {
 		if (!uuid.test(id)) return null;
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { data, error } = await client
 			.from("stars")
 			.select(starFeedFields)
@@ -353,7 +345,7 @@ export function createSupabaseRepository(): Repository {
 		getSession,
 		async signUp({ identity, ...credentials }) {
 			const clean = identity ? cleanIdentity(identity) : null;
-			await signUpPreview(credentials);
+			await signUp(credentials);
 			if (!clean?.ids.length) return "signed-in";
 			try {
 				await saveIdentity(clean);
@@ -371,11 +363,32 @@ export function createSupabaseRepository(): Repository {
 			notify();
 			return { ...me, identity: saved };
 		},
-		signIn: signInPreview,
-		signOut: signOutPreview,
+		signIn: signIn,
+		signOut: signOut,
 		getMyProfile,
 		getProfile,
-		listOtherProfiles,
+		async countExampleProfiles() {
+			const client = await getSupabaseClient();
+			const { count, error } = await client
+				.from("profiles")
+				.select("id", { count: "exact", head: true })
+				.eq("is_example", true);
+			if (error || count === null)
+				throw new Error("예시 이웃 수를 불러오지 못했어요.");
+			return count;
+		},
+		async listNearbyPreviewProfiles() {
+			const id = await myId();
+			const client = await getSupabaseClient();
+			const query = client
+				.from("profiles")
+				.select(profileFields)
+				.order("id")
+				.limit(5);
+			const { data, error } = await (id ? query.neq("id", id) : query);
+			if (error) throw new Error("우주선을 불러오지 못했어요.");
+			return data.map(toProfile);
+		},
 		getGlobeLinks,
 		async getGlobeSky() {
 			const [profiles, links] = await Promise.all([
@@ -388,7 +401,7 @@ export function createSupabaseRepository(): Repository {
 		async listStarFeedPage(profileId, cursor, direction) {
 			if (!uuid.test(profileId) || !uuid.test(cursor.id))
 				return { stars: [], hasMore: false };
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const newer = direction === "newer";
 			const op = newer ? "gt" : "lt";
 			const { data, error } = await client
@@ -408,7 +421,7 @@ export function createSupabaseRepository(): Repository {
 		},
 		getStar,
 		async recordStarView(starId, visitId, sessionId) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("record_star_view", {
 				target_id: starId,
 				visit_id: visitId,
@@ -450,7 +463,7 @@ export function createSupabaseRepository(): Repository {
 		},
 		async exploreSimilar() {
 			if (!(await getSession())) return [];
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("similar_profiles");
 			if (error) throw new Error("닮은 별을 불러오지 못했어요.");
 			const result: SimilarShip[] = [];
@@ -467,7 +480,7 @@ export function createSupabaseRepository(): Repository {
 			return result;
 		},
 		async exploreRandom(count) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("random_cards", {
 				card_count: count,
 			});
@@ -480,7 +493,7 @@ export function createSupabaseRepository(): Repository {
 		getPublicIdentities,
 		async createStar(body) {
 			const id = await requireId();
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("stars")
 				.insert({ profile_id: id, body: body.trim() })
@@ -491,7 +504,7 @@ export function createSupabaseRepository(): Repository {
 			return toStar(data);
 		},
 		async updateStar(id, body) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.rpc("update_own_star", {
 					target_id: id,
@@ -503,7 +516,7 @@ export function createSupabaseRepository(): Repository {
 			return { body: data.body, editedAt: data.edited_at };
 		},
 		async deleteStar(id) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("stars")
 				.delete()
@@ -517,7 +530,7 @@ export function createSupabaseRepository(): Repository {
 		listConstellationComments: listCommentsForStars,
 		async createComment(starId, body, parentId = null) {
 			const id = await requireId();
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("comments")
 				.insert({
@@ -533,7 +546,7 @@ export function createSupabaseRepository(): Repository {
 			return toComment(data);
 		},
 		async updateComment(id, body) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.rpc("update_own_comment", {
 					target_id: id,
@@ -545,7 +558,7 @@ export function createSupabaseRepository(): Repository {
 			return { body: data.body, editedAt: data.edited_at };
 		},
 		async deleteComment(id) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { error } = await client.rpc("delete_own_comment", {
 				target_id: id,
 			});
@@ -554,7 +567,7 @@ export function createSupabaseRepository(): Repository {
 		},
 		async listCommentNotifications() {
 			if (!(await getSession())) return [];
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("comment_notifications")
 				.select("comment_id,star_id,star_owner_id,kind,created_at,is_read")
@@ -577,7 +590,7 @@ export function createSupabaseRepository(): Repository {
 		},
 		async markCommentNotificationsRead(commentIds) {
 			if (!commentIds.length) return;
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { error } = await client
 				.from("comment_notifications")
 				.update({ is_read: true })
@@ -586,7 +599,7 @@ export function createSupabaseRepository(): Repository {
 			notify();
 		},
 		async getReactions(id) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("star_reaction_summary", {
 				target_id: id,
 			});
@@ -603,7 +616,7 @@ export function createSupabaseRepository(): Repository {
 			return result;
 		},
 		async toggleReaction(id, type) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { error } = await client.rpc("toggle_own_reaction", {
 				target_id: id,
 				reaction_kind: type,
@@ -622,7 +635,7 @@ export function createSupabaseRepository(): Repository {
 		},
 		async exploreNearby() {
 			if (!(await getSession())) return [];
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("nearby_profiles");
 			if (error?.message === "NEARBY_RATE_LIMIT")
 				throw new Error("잠시 뒤에 주변 별을 다시 찾아 주세요.");

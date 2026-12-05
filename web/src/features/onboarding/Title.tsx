@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { accountPreviewEnabled, repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import glass from "./OnboardingGlass.module.css";
 import styles from "./Title.module.css";
@@ -10,11 +10,10 @@ import { TitleScene } from "./TitleScene";
 export function Title() {
 	const navigate = useNavigate();
 	const [error, setError] = useState(false);
-	const { data: neighbors } = useRepositoryData("profiles:others", () =>
-		repo.listOtherProfiles(),
+	const { data: exampleCount = 0 } = useRepositoryData(
+		"profiles:example-count",
+		() => repo.countExampleProfiles(),
 	);
-	const exampleCount =
-		neighbors?.filter((profile) => profile.isExample).length ?? 0;
 
 	async function start() {
 		setError(false);
@@ -50,7 +49,7 @@ export function Title() {
 				<p>
 					{import.meta.env.HOSTED_SUPABASE
 						? "가입하지 않아도 이웃의 별을 읽을 수 있어요. 글과 댓글은 모두에게 보여요."
-						: accountPreviewEnabled
+						: usesSupabase
 							? "로컬 서버에 글과 댓글이 저장돼요. 테스트 내용만 남겨 주세요."
 							: "글과 댓글은 나만 볼 수 있고, 새로고침하면 사라져요."}
 				</p>

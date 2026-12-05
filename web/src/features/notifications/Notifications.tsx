@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { accountPreviewEnabled, repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import ui from "../../components/Cosmic.module.css";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { formatStarDate } from "../../lib/dateFormat";
@@ -12,7 +12,7 @@ export function Notifications() {
 	const { data, error } = useRepositoryData(
 		"comment-notifications",
 		async () => {
-			if (!accountPreviewEnabled) return { items: [], profile: null };
+			if (!usesSupabase) return { items: [], profile: null };
 			const profile = await repo.getMyProfile();
 			return {
 				profile,
@@ -45,7 +45,7 @@ export function Notifications() {
 				<p className={ui.subtitle}>새 댓글과 답글을 모아 봐요</p>
 			</header>
 			<div className={ui.panel}>
-				{!accountPreviewEnabled ? (
+				{!usesSupabase ? (
 					<p className={ui.empty}>
 						테스트 모드에서는 다른 사람의 알림을 받을 수 없어요.
 					</p>

@@ -17,7 +17,7 @@ describe("sandbox repository", () => {
 		const ownStar = await repo.createStar("내 별");
 		await repo.createComment(ownStar.id, "내 글에 댓글");
 		assert.deepEqual((await repo.getGlobeLinks()).linkedIds, []);
-		const [neighbor] = await repo.listOtherProfiles();
+		const [neighbor] = await repo.listNearbyPreviewProfiles();
 		const [star] = await repo.listStars(neighbor.id);
 		const first = await repo.createComment(star.id, "반가워요");
 		assert.deepEqual(await repo.getGlobeLinks(), {
@@ -79,7 +79,7 @@ describe("sandbox repository", () => {
 	it("counts guest reads once per feed visit and allows later revisits", async (t) => {
 		t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
 		const repo = createSandboxRepository();
-		const [author] = await repo.listOtherProfiles();
+		const [author] = await repo.listNearbyPreviewProfiles();
 		const [first, second] = await repo.listStars(author.id);
 		assert.equal((await repo.getStar(first.id))?.viewCount, 0);
 		assert.equal(await repo.recordStarView(first.id, "visit-1", "tab-1"), 1);
@@ -317,11 +317,14 @@ describe("sandbox repository", () => {
 
 	it("shows other people's identity only when they chose to show it", async () => {
 		const repo = createSandboxRepository();
-		const others = await repo.listOtherProfiles();
-		for (const profile of others) {
-			if (profile.identity) assert.equal(profile.identity.visible, true);
-		}
-		assert.ok(others.some((profile) => profile.identity?.ids.length));
+		const { profiles } = await repo.getGlobeSky();
+		const me = await repo.getMyProfile();
+		const identities = await repo.getPublicIdentities(
+			profiles.filter(({ id }) => id !== me.id).map(({ id }) => id),
+		);
+		assert.ok(identities.size > 0);
+		for (const identity of identities.values())
+			assert.equal(identity.visible, true);
 	});
 
 	it("keeps identities out of cached draws and reads current public choices separately", async () => {

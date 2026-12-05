@@ -28,12 +28,10 @@ const origin = hosted
 	: "http://127.0.0.1:54321";
 let pendingClient: Promise<SupabaseClient<Database>> | undefined;
 
-export function getPreviewClient() {
-	const key = hosted
-		? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-		: import.meta.env.VITE_SUPABASE_LOCAL_PUBLISHABLE_KEY;
+export function getSupabaseClient() {
+	const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 	if (!key?.startsWith("sb_publishable_")) {
-		throw new Error("로컬 Supabase 공개 키와 설정을 확인해 주세요.");
+		throw new Error("Supabase 공개 키와 설정을 확인해 주세요.");
 	}
 	pendingClient ??= import("@supabase/supabase-js").then(({ createClient }) =>
 		createClient<Database>(origin, key, {
@@ -50,12 +48,12 @@ export function getPreviewClient() {
 
 type Credentials = { email: string; password: string };
 
-export async function signUpPreview({
+export async function signUp({
 	email,
 	password,
 	nickname,
 }: Credentials & { nickname: string }) {
-	const client = await getPreviewClient();
+	const client = await getSupabaseClient();
 	const { data, error } = await client.auth.signUp({
 		email: email.trim(),
 		password,
@@ -66,8 +64,8 @@ export async function signUpPreview({
 	if (!data.session) throw new Error("이메일 확인을 마친 뒤 로그인해 주세요.");
 }
 
-export async function signInPreview({ email, password }: Credentials) {
-	const client = await getPreviewClient();
+export async function signIn({ email, password }: Credentials) {
+	const client = await getSupabaseClient();
 	const { error } = await client.auth.signInWithPassword({
 		email: email.trim(),
 		password,
@@ -80,20 +78,20 @@ export async function signInPreview({ email, password }: Credentials) {
 		throw new Error("로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 }
 
-export async function signOutPreview() {
-	const client = await getPreviewClient();
+export async function signOut() {
+	const client = await getSupabaseClient();
 	const { error } = await client.auth.signOut({ scope: "local" });
 	if (error) throw new Error("로그아웃하지 못했어요. 다시 시도해 주세요.");
 }
 
-export function watchPreviewUser(
+export function watchSupabaseUser(
 	onUser: (userId: string | null) => void,
 	onError: () => void,
 ) {
 	// The app owns one client and observer for the lifetime of the page.
 	void (async () => {
 		try {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			// Do not call the SDK from its synchronous auth event callback.
 			client.auth.onAuthStateChange((_event, session) => {
 				onUser(session?.user.id ?? null);

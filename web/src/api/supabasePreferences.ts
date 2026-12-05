@@ -1,5 +1,5 @@
 import type { Tables } from "./database.types";
-import { type Database, getPreviewClient } from "./supabaseClient";
+import { type Database, getSupabaseClient } from "./supabaseClient";
 import type { CommunityEvent, Repository, Session } from "./types";
 
 const guestProgress = "utiverse-local-guest-tutorial";
@@ -59,7 +59,7 @@ export function createSupabasePreferences({
 	) {
 		if (!(await getSession()))
 			throw new Error("로그인한 뒤 다시 시도해 주세요.");
-		const client = await getPreviewClient();
+		const client = await getSupabaseClient();
 		const { error } = await client.rpc(functionName, args);
 		if (error?.message === "ACCOUNT_SUSPENDED")
 			throw new Error("이 계정은 지금 변경할 수 없어요.");
@@ -78,7 +78,7 @@ export function createSupabasePreferences({
 					return guestDone;
 				}
 			}
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("my_tutorial_done");
 			if (error) throw new Error("튜토리얼 기록을 불러오지 못했어요.");
 			return data === true;
@@ -101,7 +101,7 @@ export function createSupabasePreferences({
 		},
 		async getMyLocation() {
 			if (!(await getSession())) return null;
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client.rpc("my_location").maybeSingle();
 			if (error) throw new Error("위치를 불러오지 못했어요.");
 			return data;
@@ -125,7 +125,7 @@ export function createSupabasePreferences({
 			const start = `${month}-01`;
 			const next = new Date(`${start}T00:00:00Z`);
 			next.setUTCMonth(next.getUTCMonth() + 1);
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("events")
 				.select(eventFields)
@@ -137,7 +137,7 @@ export function createSupabasePreferences({
 			return data.map(toEvent);
 		},
 		async getEvent(id) {
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("events")
 				.select(eventFields)
@@ -148,7 +148,7 @@ export function createSupabasePreferences({
 		},
 		async listBookmarkedEvents() {
 			if (!(await getSession())) return [];
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("event_bookmarks")
 				.select(`event:events(${eventFields})`);
@@ -161,7 +161,7 @@ export function createSupabasePreferences({
 		},
 		async isBookmarked(id) {
 			if (!(await getSession())) return false;
-			const client = await getPreviewClient();
+			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("event_bookmarks")
 				.select("event_id")

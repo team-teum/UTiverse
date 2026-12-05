@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { accountPreviewEnabled, repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import { AssetImage } from "../../components/AssetImage";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import cosmic from "../../components/Cosmic.module.css";
@@ -36,11 +36,11 @@ export function Settings() {
 		null,
 	);
 
-	if (!accountPreviewEnabled && !profile)
+	if (!usesSupabase && !profile)
 		return <p className={styles.state}>불러오는 중…</p>;
 	const signedIn = Boolean(session);
 	const checkingAccount =
-		accountPreviewEnabled && session === undefined && !sessionError;
+		usesSupabase && session === undefined && !sessionError;
 
 	async function signOut() {
 		setSigningOut(true);
@@ -187,7 +187,7 @@ export function Settings() {
 						? "계정을 확인하는 중…"
 						: signedIn
 							? "로그인됨 (이메일은 다른 사람에게 보이지 않아요)"
-							: accountPreviewEnabled
+							: usesSupabase
 								? "비로그인으로 둘러보는 중"
 								: "테스트 프로필로 둘러보는 중"}
 				</p>
@@ -227,7 +227,7 @@ export function Settings() {
 				<p className={styles.note}>
 					{import.meta.env.HOSTED_SUPABASE
 						? "변경 내용은 계정에 저장돼요."
-						: accountPreviewEnabled
+						: usesSupabase
 							? "로컬 테스트예요. 변경 내용은 이 기기의 테스트 서버에 저장돼요."
 							: "테스트 모드예요. 작성한 내용과 설정은 이 화면에서만 보이고, 새로고침하면 사라져요."}
 				</p>
@@ -247,7 +247,7 @@ export function Settings() {
 				<ConfirmDialog
 					message="내 위치를 지울까요?"
 					detail={
-						accountPreviewEnabled
+						usesSupabase
 							? "서버에서 내 위치를 지워요. 원하면 언제든 다시 등록할 수 있어요."
 							: "주변 별 찾기가 다시 위치 없음 상태가 돼요."
 					}

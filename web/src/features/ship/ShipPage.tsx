@@ -13,7 +13,7 @@ import {
 const SWIPE = 45;
 
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { accountPreviewEnabled, repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import type { Profile, Star } from "../../api/types";
 import { IdentityPills } from "../../components/IdentityTags";
 import { Toast } from "../../components/Toast";
@@ -537,7 +537,7 @@ export function ShipPage({
 
 			{writing && (
 				<WriteStarDialog
-					showAudienceCue={accountPreviewEnabled && !stars?.length}
+					showAudienceCue={usesSupabase && !stars?.length}
 					onClose={() => setWriting(false)}
 					onCreated={handleCreated}
 				/>

@@ -3,8 +3,20 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 
-// Intentionally no configurable remote URL. This test creates throwaway users.
-const port = Number(process.env.SUPABASE_LOCAL_PORT ?? 54321);
+// API calls and operator SQL must target the same disposable Docker stack.
+const projectId = process.env.SUPABASE_LOCAL_PROJECT_ID ?? "utiverse-auth-dev";
+const port = Number(
+	execFileSync(
+		"docker",
+		[
+			"inspect",
+			"--format",
+			'{{(index (index .NetworkSettings.Ports "8000/tcp") 0).HostPort}}',
+			`supabase_kong_${projectId}`,
+		],
+		{ encoding: "utf8" },
+	).trim(),
+);
 assert.ok(Number.isInteger(port) && port > 0 && port <= 65535);
 const url = `http://127.0.0.1:${port}`;
 const key = process.env.SUPABASE_LOCAL_PUBLISHABLE_KEY;
@@ -386,9 +398,7 @@ function localOperator(sql) {
 		"docker",
 		[
 			"exec",
-			process.env.UTIVERSE_RELEASE_CHECK === "1"
-				? "supabase_db_utiverse-release-check"
-				: "supabase_db_utiverse-auth-dev",
+			`supabase_db_${projectId}`,
 			"psql",
 			"-U",
 			"postgres",

@@ -330,8 +330,12 @@ function NearbyExplore({
 		return out;
 	}, [ships]);
 
-	const { data: others } = useRepositoryData("profiles:others", () =>
-		repo.listOtherProfiles(),
+	const { data: others } = useRepositoryData(
+		`profiles:nearby-preview:${location === null}`,
+		() =>
+			location === null
+				? repo.listNearbyPreviewProfiles()
+				: Promise.resolve([]),
 	);
 	const previewShips = useMemo(() => {
 		if (!others) return [];
@@ -344,9 +348,7 @@ function NearbyExplore({
 		];
 		const out: Array<NearbyShip & { angle: number }> = [];
 		for (const tier of TIER_ORDER) {
-			const inTier = others
-				.slice(0, tiers.length)
-				.filter((_, i) => tiers[i] === tier);
+			const inTier = others.filter((_, i) => tiers[i] === tier);
 			const angles = randomAngles(inTier.length);
 			inTier.forEach((profile, i) => {
 				out.push({ profile, tier, angle: angles[i] });

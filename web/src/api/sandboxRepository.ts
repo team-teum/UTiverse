@@ -520,10 +520,16 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 			return { profiles: roster, ...(await getGlobeLinks()) };
 		},
 
-		async listOtherProfiles() {
+		async countExampleProfiles() {
+			return [...profiles.values()].filter((profile) => profile.isExample)
+				.length;
+		},
+		async listNearbyPreviewProfiles() {
 			return [...profiles.values()]
 				.filter((profile) => profile.id !== me.id)
-				.map(publicProfile);
+				.sort((a, b) => a.id.localeCompare(b.id))
+				.slice(0, 5)
+				.map((profile) => copyProfile({ ...profile, identity: null }));
 		},
 
 		async listStars(profileId) {

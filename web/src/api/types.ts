@@ -168,7 +168,8 @@ export interface Repository {
 	/** 없는 프로필은 null */
 	getProfile(profileId: string): Promise<Profile | null>;
 	/** 나를 뺀 우주선 목록. 우주의 점 하나가 프로필 하나에 대응한다. */
-	listOtherProfiles(): Promise<Profile[]>;
+	countExampleProfiles(): Promise<number>;
+	listNearbyPreviewProfiles(): Promise<Profile[]>;
 	getGlobeSky(): Promise<GlobeSky>;
 	getGlobeLinks(): Promise<GlobeLinks>;
 	/** 오래된 순 */

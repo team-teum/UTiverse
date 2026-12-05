@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { accountPreviewEnabled, repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import type {
 	BodyEdit,
 	Profile,
@@ -510,7 +510,7 @@ export function StarFeedDialog({
 							setReporting(null);
 							await repo.report(reporting, reason);
 							setReported(
-								accountPreviewEnabled
+								usesSupabase
 									? "신고를 접수했어요."
 									: "신고가 접수됐어요. (테스트 모드라 실제로 전달되지는 않아요)",
 								scope,

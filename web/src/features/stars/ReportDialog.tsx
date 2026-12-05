@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { accountPreviewEnabled } from "../../api/repository";
+import { usesSupabase } from "../../api/repository";
 import { REPORT_REASONS, type ReportReason } from "../../api/types";
 import { ModalDialog } from "../../components/ModalDialog";
 import styles from "./ReportDialog.module.css";
@@ -35,7 +35,7 @@ export function ReportDialog({ what, onCancel, onSubmit }: ReportDialogProps) {
 				))}
 			</fieldset>
 			<p className={styles.note}>
-				{accountPreviewEnabled
+				{usesSupabase
 					? "신고 내용은 운영자가 확인해요."
 					: "테스트 모드라 실제로 전달되지는 않아요."}
 			</p>

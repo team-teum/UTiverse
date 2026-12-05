@@ -8,7 +8,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { useLocation } from "react-router-dom";
-import { accountPreviewEnabled, repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import { AuthDialog } from "./AuthDialog";
 
 const Feedback = createContext<{
@@ -54,7 +54,7 @@ export function ParticipationGate({ children }: { children: ReactNode }) {
 		};
 	}, [key]);
 	async function authorize() {
-		if (!accountPreviewEnabled) return true;
+		if (!usesSupabase) return true;
 		const session = await repo.getSession();
 		if (!active.current || entry.current !== key || waiting.current)
 			return false;

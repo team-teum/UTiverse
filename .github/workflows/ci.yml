@@ -3,6 +3,7 @@ name: CI / Deploy
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,13 +14,16 @@ concurrency:
 
 jobs:
   database-check:
-    if: vars.UTIVERSE_BACKEND == 'supabase'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.UTIVERSE_BACKEND == 'supabase')
     uses: ./.github/workflows/supabase.yml
   check-and-deploy:
     needs: database-check
-    if: ${{ !cancelled() && (needs.database-check.result == 'success' || (vars.UTIVERSE_BACKEND != 'supabase' && needs.database-check.result == 'skipped')) }}
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.database-check.result == 'success' ||
+      (github.event_name == 'push' && vars.UTIVERSE_BACKEND != 'supabase' && needs.database-check.result == 'skipped'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -33,12 +37,42 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - name: Deploy to Cloudflare
+      - name: Build web app
+        if: github.event_name == 'push'
         env:
           VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
           UTIVERSE_BACKEND: ${{ vars.UTIVERSE_BACKEND }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          : "${UTIVERSE_BACKEND:?Set the UTIVERSE_BACKEND repository variable to sandbox or supabase.}"
+          npm run build
+      - name: Migrate Supabase (dry run on manual dispatch)
+        if: github.event_name == 'workflow_dispatch' || vars.UTIVERSE_BACKEND == 'supabase'
+        working-directory: .
+        env:
+          SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co$/.exec(process.env.VITE_SUPABASE_URL)?.[1];
+          const db = URL.parse(process.env.SUPABASE_DIRECT_DB_URL ?? '');
+          if (!ref || !db || db.protocol !== 'postgresql:' ||
+              db.hostname !== `db.${ref}.supabase.co` || db.port !== '5432' ||
+              db.username !== 'postgres' || !db.password || db.pathname !== '/postgres') {
+            console.error('Set a direct database URI for the same project as VITE_SUPABASE_URL.');
+            process.exit(1);
+          }
+          JS
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            mode=--dry-run
+          else
+            mode=--yes
+          fi
+          npx --yes supabase@3.5.0 db push --remote="$SUPABASE_DIRECT_DB_URL" --skip-vault "$mode"
+      - name: Deploy to Cloudflare
+        if: github.event_name == 'push'
+        env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npm run deploy
+        run: npm exec -- wrangler deploy

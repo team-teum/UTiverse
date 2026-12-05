@@ -1,5 +1,7 @@
 # Supabase 공개 전환 체크리스트
 
+배포 워크플로와 비밀 관리는 [운영·인수인계 원칙](./OPERATIONS.md)을 따른다. 현재 Cloudflare는 초기 운영자 계정에 있다. 이 전환에서 계정을 옮기거나 새 배포 토큰을 만들지는 않는다.
+
 **DB 먼저, 웹 나중.** `PROJECT_REF`는 Supabase 프로젝트 ID, `APP_URL`은 공개 앱 HTTPS 주소다. Dashboard 링크는 로그인 후 운영 프로젝트를 선택해 연다. 댓글·답글 알림은 앱의 알림함에서만 제공한다.
 
 ## 1. Supabase Dashboard 설정
@@ -9,30 +11,24 @@
 - [ ] **Authentication → Sign In / Providers**([Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers))에서 **Allow new users to sign up**은 DB 준비까지 끄고, **Allow anonymous sign-ins**와 **Confirm email**은 끈다. **Save changes**를 누른다. 같은 페이지에서 **Email**을 열어 제공자를 켜고 최소 비밀번호 길이를 `8` 이상으로 설정한 뒤 저장한다. 이 앱은 이메일 확인 없이 바로 로그인하며 이메일 주소를 검증된 신원으로 사용하지 않는다.
 - [ ] **Authentication → URL Configuration**([URL Configuration](https://supabase.com/dashboard/project/_/auth/url-configuration))에서 **Site URL**에 `APP_URL`을 넣고 저장한다. **Redirect URLs**에 불필요한 localhost 주소나 와일드카드가 남아 있으면 제거한다.
 
-## 2. 마이그레이션과 첫 로그인 준비
+## 2. GitHub 설정과 드라이런
 
-- [ ] 저장소 루트에서 CLI로 로그인한 뒤, Dashboard의 **Project ID**를 넣어 `--dry-run`을 먼저 실행한다. 예상한 마이그레이션과 프로젝트가 맞을 때만 두 번째 `db push`를 실행한다. 로컬 시드나 리허설 데이터를 옮기지 않는다(`--include-seed` 사용 금지).
-
-  ```bash
-  PROJECT_REF='<Project ID>'
-  npx --yes supabase@3.5.0 login
-  npx --yes supabase@3.5.0 db push --remote="$PROJECT_REF" --dry-run --skip-vault
-  npx --yes supabase@3.5.0 db push --remote="$PROJECT_REF" --skip-vault
-  ```
-
-- [ ] Supabase Dashboard의 [**Security Advisor**](https://supabase.com/dashboard/project/_/advisors/security)에서 새 오류가 없는지 확인한다. 마이그레이션이나 권한 검사에 실패하면 웹은 샌드박스로 둔다.
-- [ ] **Authentication → Users**([Users](https://supabase.com/dashboard/project/_/auth/users))에서 `test@example.com`을 검색한다. 없다면 **Add user → Create new user**에서 해당 이메일과 별도 비밀번호를 입력하고 **Auto confirm user?**를 켠 뒤 **Create user**를 누른다. 이미 있으면 기존 계정의 비밀번호나 권한을 덮어쓰지 않는다. 이어서 **Authentication → Sign In / Providers → Allow new users to sign up**을 켜고 **Save changes**를 누른다.
-
-## 3. GitHub에서 웹 전환 및 확인
-
-- [ ] GitHub 저장소의 **Settings → Secrets and variables → Actions → Variables → New repository variable**에서 아래 네 값을 설정한다. 이미 배포된 웹은 바뀌지 않는다. 다음 `main` push의 **CI / Deploy**가 로컬 DB 계약 테스트와 웹 검사·테스트를 통과하면 Cloudflare에 배포한다.
+- [ ] Supabase Dashboard의 **Connect → Direct connection → URI**에서 운영 프로젝트의 URI를 복사한다. **Database Settings → SSL Configuration → Enforce SSL on incoming connections**를 켜서 DB가 암호화되지 않은 접속을 거부하게 한다. URI에는 DB 비밀번호(필요하면 URL 인코딩)만 채우고, 별도 `sslmode` 매개변수는 추가하지 않는다. GitHub 저장소 **Settings → Secrets and variables → Actions → Repository secrets**에 **`SUPABASE_DIRECT_DB_URL`**로 등록한다. 별도 GitHub 환경은 쓰지 않는다. Cloudflare 앱에는 DB 접속 정보를 전달하지 않는다.
+- [ ] 기존 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID`는 같은 저장소 Secrets에 그대로 둔다.
+- [ ] **Settings → Secrets and variables → Actions → Variables**에 공개 설정을 등록한다. 드라이런이 성공할 때까지 저장소 변수 `UTIVERSE_BACKEND`는 `sandbox`로 둔다.
 
   | Name | Value |
   | --- | --- |
   | `VITE_SUPABASE_URL` | Supabase **Project URL** |
   | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase **Publishable key** (`sb_publishable_…`) |
   | `VITE_SUPPORT_EMAIL` | 운영 문의·계정 삭제 요청을 받을 메일 주소 |
-  | `UTIVERSE_BACKEND` | `supabase` |
+
+- [ ] 워크플로가 `main`에 합쳐지면 **Actions → CI / Deploy → Run workflow → main**에서 실행한다. 수동 실행은 DB 계약 테스트와 마이그레이션 드라이런만 확인하며 DB를 바꾸거나 Worker를 배포하지 않는다. 마이그레이션 단계의 예상 대상과 파일 목록을 확인한다. 실패하면 로그 원인을 고치고 다시 수동 실행한다. CI에서도 IPv6 접속이 안 되면 웹 전환을 보류하고 세션 풀러로 바꿀지 결정한다. 다른 연결 방식으로 자동 전환하지 않는다.
+
+## 3. 전환 및 확인
+
+- [ ] 드라이런을 확인한 뒤 저장소 변수 `UTIVERSE_BACKEND`를 `supabase`로 바꾼다. 변수 변경만으로는 배포되지 않는다. 다음 `main` push에서 CI가 테스트·웹 빌드 → 호스팅 DB 마이그레이션 → Cloudflare 배포 순으로 실행된다. DB 단계가 실패하면 Worker는 배포하지 않는다. 로컬 시드와 리허설 데이터는 가져오지 않는다. 처음 전환하면 계정·글·예시 이웃 없이 시작하며, 캘린더에는 마이그레이션으로 등록된 기념일만 있다. 공개 예시 콘텐츠를 추가하려면 팀 승인 후 별도로 반영한다.
+- [ ] Supabase Dashboard의 [**Security Advisor**](https://supabase.com/dashboard/project/_/advisors/security)에서 새 오류가 없는지 확인한다. 가입 테스트를 시작할 때 **Authentication → Sign In / Providers → Allow new users to sign up**을 켠다.
 
 - [ ] 공개 주소에서 비로그인으로 우주 홈과 공개 글을 연다. 일반 창과 시크릿 창에서 서로 다른 테스트 계정으로 가입·로그인한다. A가 별을 만들고 B가 댓글을 남긴 뒤, A의 **메뉴 → 알림**에서 해당 댓글을 열고, B의 알림함에는 A가 받은 알림이 나타나지 않는지 확인한다. 새로고침 후 글이 남고 로그아웃 후 내 계정 화면이 닫히는지 확인한다.
 

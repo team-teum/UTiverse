@@ -2,11 +2,16 @@
 
 ## 개발 시작
 
+Docker를 켜고 저장소 루트에서 시작합니다.
+
 ```bash
+npx --yes supabase@3.5.0 start
 cd web
 npm ci
 npm run dev
 ```
+
+Docker 없이 실행하려면 `web/`에서 `npm run dev:sandbox`를 사용합니다. 로컬 DB를 초기화하려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요. 로컬 테스트 데이터가 지워집니다.
 
 ## 명령어
 
@@ -14,8 +19,8 @@ npm run dev
 
 | 명령 | 동작 |
 |---|---|
-| `npm run dev` | 샌드박스 개발 서버 |
-| `npm run dev:supabase` | 로컬 Supabase를 쓰는 개발 서버 |
+| `npm run dev` | 로컬 Supabase 개발 서버 |
+| `npm run dev:sandbox` | 저장되지 않는 샌드박스 개발 서버 |
 | `npm run format` | 코드 포맷팅 |
 | `npm run check` | 린팅 + 포맷팅 + 타입 검사 |
 | `npm test` | Node.js 내장 러너로 단위 테스트 |
@@ -44,17 +49,8 @@ biome.json         린팅·포맷팅 설정
 .github/workflows/ci.yml  main push 코드 검사·배포
 ```
 
-## Supabase 공개 전환
+## 관련 문서
 
-기본 빌드는 샌드박스입니다. 호스팅 설정, 마이그레이션 순서, 데모 계정, 확인·롤백 절차는 [운영 전환 체크리스트](./docs/SUPABASE_RELEASE.md)를 따릅니다.
-
-## 로컬 Supabase 테스트
-
-Docker가 실행 중일 때 저장소 루트에서 실행합니다. 
-
-```bash
-npx --yes supabase@3.5.0 start \
-  -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit
-cd web
-npm run dev:supabase
-```
+- [운영·인수인계](./docs/OPERATIONS.md)
+- [Supabase 전환 체크리스트](./docs/SUPABASE_RELEASE.md)
+- [Supabase 계약 테스트](./.github/workflows/supabase.yml)
