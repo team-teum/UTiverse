@@ -1,13 +1,26 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { repo, usesSupabase } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import glass from "./OnboardingGlass.module.css";
 import styles from "./Title.module.css";
 import { TitleScene } from "./TitleScene";
 
-/** S01 타이틀 (Figma 「Tap to Start」 39:5801). 처음이면 튜토리얼, 본 적 있으면 우주로 간다. */
 export function Title() {
+	return usesSupabase ? <SupabaseEntry /> : <Welcome />;
+}
+
+function SupabaseEntry() {
+	const { data: session, loading } = useRepositoryData("session", () =>
+		repo.getSession(),
+	);
+	if (session) return <Navigate to="/universe" replace />;
+	if (loading) return <p role="status">로그인 상태를 확인하고 있어요.</p>;
+	return <Welcome />;
+}
+
+/** 비로그인 시작 화면: 튜토리얼을 본 적 있으면 우주로 간다. */
+function Welcome() {
 	const navigate = useNavigate();
 	const [error, setError] = useState(false);
 	const { data: exampleCount = 0 } = useRepositoryData(
