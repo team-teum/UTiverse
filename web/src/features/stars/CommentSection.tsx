@@ -68,6 +68,7 @@ export function CommentSection({
 		id: string;
 		trigger: HTMLButtonElement;
 	} | null>(null);
+	const [editSaved, setEditSaved] = useState(false);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [replyTo, setReplyTo] = useState<Comment | null>(null);
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
@@ -203,11 +204,12 @@ export function CommentSection({
 										className={styles.replyButton}
 										aria-disabled={Boolean(editing)}
 										onClick={(event) => {
-											if (!editing)
-												setEditing({
-													id: comment.id,
-													trigger: event.currentTarget,
-												});
+											if (editing) return;
+											setEditSaved(false);
+											setEditing({
+												id: comment.id,
+												trigger: event.currentTarget,
+											});
 										}}
 									>
 										수정
@@ -241,6 +243,7 @@ export function CommentSection({
 					<CommentEditor
 						comment={comment}
 						onDirtyChange={onEditDirtyChange}
+						onSaved={() => setEditSaved(true)}
 						onClose={() => {
 							onEditDirtyChange(false);
 							editing.trigger.focus({ preventScroll: true });
@@ -268,6 +271,9 @@ export function CommentSection({
 			<h3 id={headingId} className={styles.heading}>
 				댓글 {comments ? comments.length : ""}
 			</h3>
+			<p className="sr-only" role="status">
+				{editSaved ? "댓글을 수정했어요." : ""}
+			</p>
 
 			{!comments && !error && <p className={styles.muted}>불러오는 중…</p>}
 			{error !== undefined && (
@@ -311,7 +317,7 @@ export function CommentSection({
 				<textarea
 					ref={inputRef}
 					name="body"
-					required
+					required={session !== null}
 					className={styles.input}
 					value={draft}
 					readOnly={submitting}
@@ -319,13 +325,16 @@ export function CommentSection({
 						const value = event.target.value;
 						onDraftChange(value);
 						setSubmitError(null);
-						if (!lengthError(value, COMMENT_MAX_CHARS)) {
+						if (
+							(session === null && !value.trim()) ||
+							!lengthError(value, COMMENT_MAX_CHARS)
+						) {
 							setValidationError(null);
 							event.target.setCustomValidity("");
 						}
 					}}
 					onBlur={() => {
-						if (draft !== "") validate();
+						if (draft !== "" && !signInOnly) validate();
 					}}
 					aria-label={
 						replyTo ? `${replyTo.author.nickname}님에게 답글 달기` : "댓글 달기"
@@ -341,7 +350,11 @@ export function CommentSection({
 					>
 						{length}/{COMMENT_MAX_CHARS}
 					</span>
-					<button type="submit" className="button-plain" disabled={submitting}>
+					<button
+						type="submit"
+						className="button-plain"
+						aria-disabled={submitting}
+					>
 						{submitting
 							? "잠시만요…"
 							: session

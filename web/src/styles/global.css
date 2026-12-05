@@ -165,7 +165,8 @@ html {
 	cursor: pointer;
 }
 
-.button-plain:disabled {
+.button-plain:disabled,
+.button-plain[aria-disabled="true"] {
 	opacity: 0.5;
 	box-shadow: none;
 	cursor: not-allowed;

@@ -140,6 +140,7 @@ export function StarFeedDialog({
 	const { message: reported, show: setReported } = useParticipationFeedback();
 	const [reporting, setReporting] = useState<ReportTarget | null>(null);
 	const [editing, setEditing] = useState<Star | null>(null);
+	const [editSaved, setEditSaved] = useState(false);
 	const [deleting, setDeleting] = useState<Star | null>(null);
 	const [deleteError, setDeleteError] = useState(false);
 	// Rebuilt history entries start at the thread's post, not the original star.
@@ -353,6 +354,7 @@ export function StarFeedDialog({
 				},
 		);
 		setEditing(null);
+		setEditSaved(true);
 	}
 
 	async function deleteStar() {
@@ -395,6 +397,9 @@ export function StarFeedDialog({
 						<FigmaCloseIcon />
 					</button>
 				</header>
+				<p className="sr-only" role="status">
+					{editSaved ? "별을 수정했어요." : ""}
+				</p>
 				{deleteError && (
 					<p className={styles.notice} role="alert">
 						별을 지우지 못했어요. 다시 시도해 주세요.
@@ -447,7 +452,10 @@ export function StarFeedDialog({
 									isEntry={star.id === entry.starId}
 									isMine={star.profileId === myProfileId}
 									onComments={() => onOpenComments(star.id)}
-									onEdit={() => setEditing(star)}
+									onEdit={() => {
+										setEditSaved(false);
+										setEditing(star);
+									}}
 									onAction={() =>
 										star.profileId === myProfileId
 											? setDeleting(star)

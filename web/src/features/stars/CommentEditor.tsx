@@ -15,10 +15,12 @@ import styles from "./CommentSection.module.css";
 export function CommentEditor({
 	comment,
 	onDirtyChange,
+	onSaved,
 	onClose,
 }: {
 	comment: Pick<Comment, "id" | "body">;
 	onDirtyChange: (dirty: boolean) => void;
+	onSaved: () => void;
 	onClose: () => void;
 }) {
 	const [original] = useState(comment.body);
@@ -48,6 +50,7 @@ export function CommentEditor({
 		try {
 			await repo.updateComment(comment.id, body);
 			onClose();
+			onSaved();
 		} catch (error) {
 			if (error instanceof ModerationError && error.outcome === "rejected")
 				setModeration(error);
