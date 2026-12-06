@@ -8,6 +8,11 @@
 	justify-self: start;
 }
 
+.linkedDetail :is(.back, .actions button) {
+	min-block-size: 44px;
+	min-inline-size: 44px;
+}
+
 .cover {
 	position: relative;
 	display: grid;

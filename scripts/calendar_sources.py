@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Fetch and parse the fixed official announcement listings."""
+
+from html.parser import HTMLParser
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.robotparser import RobotFileParser
+from xml.etree import ElementTree
+
+USER_AGENT = "UTiverseCalendarPilot/0.1"
+MAX_RESPONSE = 2 * 1024 * 1024
+SOURCES = {
+    "한국레즈비언상담소": "https://lsangdam.org/notice/feed/",
+    "친구사이": "https://chingusai.net/xe/subscription",
+    "제주퀴어프라이드": "https://www.jejuqueerpride.org/",
+}
+
+
+class NoRedirect(HTTPRedirectHandler):
+    # A source move needs operator review rather than automatically expanding the crawl.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def fetch(url):
+    request = Request(url, headers={"User-Agent": USER_AGENT})
+    with build_opener(NoRedirect()).open(request, timeout=10) as response:
+        body = response.read(MAX_RESPONSE + 1)
+        if len(body) > MAX_RESPONSE:
+            raise ValueError("응답 크기 제한을 넘었어요.")
+        return body.decode(response.headers.get_content_charset() or "utf-8-sig")
+
+
+def read_robots(url):
+    robots = RobotFileParser()
+    try:
+        rules = fetch(urljoin(url, "/robots.txt"))
+    except HTTPError as error:
+        if error.code in (404, 410):
+            return None
+        raise
+    robots.parse(rules.splitlines())
+    return robots
+
+
+class ListingLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.href = None
+        self.parts = []
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.href = dict(attrs).get("href")
+            self.parts = []
+
+    def handle_data(self, data):
+        if self.href is not None:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.href is not None:
+            self.links.append((self.href, " ".join(self.parts)))
+            self.href = None
+
+
+def announcements(listing, body):
+    source = urlsplit(listing)
+    if source.path == "/notice/feed/":
+        rss = ElementTree.fromstring(body)
+        entries = [(item.findtext("link"), item.findtext("title")) for item in rss.findall("./channel/item")]
+    else:
+        parser = ListingLinks()
+        parser.feed(body)
+        parser.close()
+        entries = parser.links
+
+    posts = {}
+    for link, title in entries:
+        if not link or not title:
+            continue
+        title = " ".join("".join(c for c in title if c.isprintable() or c.isspace()).split())
+        if not title or title.casefold() in {"read more", "더 보기", "더보기"}:
+            continue
+        try:
+            post = urlsplit(urljoin(listing, link))
+        except ValueError:
+            continue
+        if (post.scheme, post.netloc) != (source.scheme, source.netloc):
+            continue
+        if source.path == "/xe/subscription":
+            path = post.path.rstrip("/")
+            prefix, _, post_id = path.rpartition("/")
+            if prefix != source.path or not (post_id.isascii() and post_id.isdecimal()):
+                continue
+            canonical = post._replace(path=path, query="", fragment="").geturl()
+        elif source.path == "/":
+            query = parse_qs(post.query)
+            ids = query.get("idx", [])
+            if post.path != "/" or query.get("bmode") != ["view"] or len(ids) != 1:
+                continue
+            if not (ids[0].isascii() and ids[0].isdecimal()):
+                continue
+            canonical = post._replace(query=f"bmode=view&idx={ids[0]}", fragment="").geturl()
+        else:
+            if post.path in ("/", source.path):
+                continue
+            canonical = post._replace(query="", fragment="").geturl()
+        posts.setdefault(canonical, title)
+    if not posts:
+        raise ValueError("공지 링크를 찾지 못했어요. 원본이나 페이지 형식이 바뀌었는지 확인하세요.")
+    return posts

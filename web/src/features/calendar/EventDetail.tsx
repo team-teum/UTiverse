@@ -6,6 +6,7 @@ import { useRepositoryData } from "../../hooks/useRepositoryData";
 import calendarStyles from "./Calendar.module.css";
 import { formatDay } from "./calendarDates";
 import styles from "./EventDetail.module.css";
+import { EventSourceLinks } from "./EventSourceLinks";
 import { EVENT_ICON, kindOf, tagTone } from "./eventLook";
 import { useEventBookmark } from "./useEventBookmark";
 
@@ -36,6 +37,7 @@ export function EventDetail() {
 	}
 
 	const [y, m, d] = event.date.split("-").map(Number);
+	const announcement = event.link;
 
 	// Keep old direct links readable without giving holidays an event detail card.
 	if (kindOf(event) === "day") {
@@ -54,7 +56,7 @@ export function EventDetail() {
 
 	return (
 		<article
-			className={`${ui.page} ${styles.detail}`}
+			className={`${ui.page} ${styles.detail}${announcement?.organizerUrl ? ` ${styles.linkedDetail}` : ""}`}
 			aria-labelledby="event-title"
 		>
 			<AssetImage
@@ -82,28 +84,46 @@ export function EventDetail() {
 				{event.title}
 				{event.isExample && <span className={ui.badge}>예시</span>}
 			</h1>
-			<p className={ui.tags}>
-				{event.tags.map((tag, i) => (
-					<span key={tag} className={`${ui.tag} ${ui[tagTone(i)]}`}>
-						{tag}
-					</span>
-				))}
-			</p>
+			{announcement?.organizerUrl ? (
+				<div className={`${ui.panel} ${styles.facts}`}>
+					<p>
+						<time dateTime={event.date}>
+							{y}년 {formatDay(event.date)}
+						</time>
+					</p>
+					<EventSourceLinks
+						host={event.host}
+						organizerUrl={announcement.organizerUrl}
+						announcementUrl={announcement.url}
+						title={event.title}
+					/>
+				</div>
+			) : (
+				<>
+					<p className={ui.tags}>
+						{event.tags.map((tag, i) => (
+							<span key={tag} className={`${ui.tag} ${ui[tagTone(i)]}`}>
+								{tag}
+							</span>
+						))}
+					</p>
 
-			<div className={`${ui.panel} ${styles.facts}`}>
-				<p>
-					<span className={styles.label}>언제</span>
-					{y}년 {formatDay(event.date)} · {event.time ?? "종일"}
-				</p>
-				<p>
-					<span className={styles.label}>어디서</span>
-					{event.place}
-				</p>
-				<p>
-					<span className={styles.label}>여는 곳</span>
-					{event.host}
-				</p>
-			</div>
+					<div className={`${ui.panel} ${styles.facts}`}>
+						<p>
+							<span className={styles.label}>언제</span>
+							{y}년 {formatDay(event.date)} · {event.time ?? "종일"}
+						</p>
+						<p>
+							<span className={styles.label}>어디서</span>
+							{event.place}
+						</p>
+						<p>
+							<span className={styles.label}>여는 곳</span>
+							{event.host}
+						</p>
+					</div>
+				</>
+			)}
 
 			<div className={styles.actions}>
 				<button
@@ -127,7 +147,7 @@ export function EventDetail() {
 						{bookmarkError}
 					</p>
 				)}
-				{event.link && (
+				{event.link && !announcement?.organizerUrl && (
 					<a
 						className={ui.pill}
 						href={event.link.url}
@@ -139,21 +159,23 @@ export function EventDetail() {
 				)}
 			</div>
 
-			<section
-				className={`${ui.panel} ${styles.about}`}
-				aria-labelledby="about-heading"
-			>
-				<h2 id="about-heading" className={ui.panelTitle}>
-					행사 소개
-				</h2>
-				<p>{event.description}</p>
-				{event.isExample && (
-					<p className={styles.example}>
-						실제 일정이 확인되지 않은 예시예요. 참여 전에 주최 측 공지를 꼭
-						확인해 주세요.
-					</p>
-				)}
-			</section>
+			{!announcement?.organizerUrl && (
+				<section
+					className={`${ui.panel} ${styles.about}`}
+					aria-labelledby="about-heading"
+				>
+					<h2 id="about-heading" className={ui.panelTitle}>
+						행사 소개
+					</h2>
+					<p>{event.description}</p>
+					{event.isExample && (
+						<p className={styles.example}>
+							실제 일정이 확인되지 않은 예시예요. 참여 전에 주최 측 공지를 꼭
+							확인해 주세요.
+						</p>
+					)}
+				</section>
+			)}
 		</article>
 	);
 }

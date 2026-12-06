@@ -7,6 +7,36 @@ import type { CommunityEvent } from "./types";
 
 export const sandboxEvents: CommunityEvent[] = [
 	{
+		id: "chingusai-677012",
+		title: "2026 친구사이 굿바이 송년회",
+		date: "2026-12-12",
+		place: "",
+		host: "친구사이",
+		description: "",
+		tags: [],
+		link: {
+			label: "행사 공지 보기",
+			url: "https://chingusai.net/xe/subscription/677012",
+			organizerUrl: "https://chingusai.net/xe/",
+		},
+		isExample: false,
+	},
+	{
+		id: "chingusai-676954",
+		title: "[RUN/OUT] 정치인을 이해하기",
+		date: "2026-12-15",
+		place: "",
+		host: "친구사이",
+		description: "",
+		tags: [],
+		link: {
+			label: "행사 공지 보기",
+			url: "https://chingusai.net/xe/subscription/676954",
+			organizerUrl: "https://chingusai.net/xe/",
+		},
+		isExample: false,
+	},
+	{
 		id: "eddie-alice-release",
 		title: "다큐 「에디 앨리스: 테이크」 극장 개봉",
 		date: "2026-10-28",

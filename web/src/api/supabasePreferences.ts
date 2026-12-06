@@ -7,6 +7,18 @@ const eventFields =
 	"id,title,date,end_date,time,place,host,description,tags,link,is_example";
 type EventRow = Tables<"events">;
 
+function httpsUrl(value: unknown) {
+	if (typeof value !== "string") return undefined;
+	try {
+		const url = new URL(value);
+		return url.protocol === "https:" && !url.username && !url.password
+			? url.href
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function toEvent({
 	end_date,
 	time,
@@ -14,17 +26,17 @@ function toEvent({
 	is_example,
 	...event
 }: EventRow): CommunityEvent {
+	const source =
+		link && typeof link === "object" && !Array.isArray(link) ? link : null;
+	const url = httpsUrl(source?.url);
+	const organizerUrl = httpsUrl(source?.organizerUrl);
 	return {
 		...event,
 		endDate: end_date ?? undefined,
 		time: time ?? undefined,
 		link:
-			link &&
-			typeof link === "object" &&
-			!Array.isArray(link) &&
-			typeof link.label === "string" &&
-			typeof link.url === "string"
-				? { label: link.label, url: link.url }
+			url && typeof source?.label === "string"
+				? { label: source.label, url, organizerUrl }
 				: undefined,
 		isExample: is_example,
 	};

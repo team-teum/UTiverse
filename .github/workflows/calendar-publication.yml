@@ -1,0 +1,67 @@
+name: Calendar publication
+
+on:
+  schedule:
+    # 08:00 KST (23:00 UTC the previous day).
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calendar-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.UTIVERSE_BACKEND == 'supabase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Sync public events and confirmed cancellations
+        env:
+          SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          PGSSLMODE: require
+          PGCONNECT_TIMEOUT: '10'
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from urllib.parse import urlsplit
+
+          ref = re.fullmatch(r"https://([a-z0-9]+)\.supabase\.co", os.getenv("VITE_SUPABASE_URL", ""))
+          try:
+              db = urlsplit(os.getenv("SUPABASE_SESSION_DB_URL", ""))
+              valid = (ref and db.scheme == "postgresql" and db.hostname and
+                       db.hostname.endswith(".pooler.supabase.com") and db.port == 5432 and
+                       db.username == f"postgres.{ref[1]}" and db.password and db.path == "/postgres")
+          except ValueError:
+              valid = False
+          if not valid:
+              raise SystemExit("SUPABASE_SESSION_DB_URL must be the Session pooler URI for VITE_SUPABASE_URL.")
+          PY
+          umask 077
+          batch="$RUNNER_TEMP/calendar-publication.sql"
+          tracked="$RUNNER_TEMP/calendar-tracked.csv"
+          trap 'rm -f "$batch" "$tracked"' EXIT
+          command -v psql >/dev/null || { echo 'Postgres client unavailable on runner.' >&2; exit 1; }
+          db() { psql -XqAt --set=ON_ERROR_STOP=1 --dbname="$SUPABASE_SESSION_DB_URL" "$@"; }
+          if ! db -c "copy (select host, link ->> 'url' from public.events
+            where id ~ '^calendar-feed-[0-9a-f]{64}$' and date >= (now() at time zone 'Asia/Seoul')::date
+            order by date, id) to stdout with (format csv)" > "$tracked" 2>/dev/null; then
+            echo 'Could not read upcoming calendar events. Check the DB connection.' >&2
+            exit 1
+          fi
+          env -u SUPABASE_SESSION_DB_URL python3 -B scripts/publish_calendar_events.py "$batch" --tracked "$tracked"
+          if [[ ! -f "$batch" ]]; then exit 0; fi
+          if ! count=$(db < "$batch" 2>/dev/null); then
+            echo 'Could not sync events. Check the DB connection and inspect errors privately.' >&2
+            exit 1
+          fi
+          [[ "$count" =~ ^[0-9]+$ ]] || exit 1
+          echo "Calendar events added, updated, or removed: $count"
