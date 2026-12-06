@@ -8,6 +8,13 @@
 	padding-block: calc(30 * var(--dp)) calc(4 * var(--dp));
 }
 
+@container app-frame (width >= 64rem) {
+	.root {
+		/* Fit the complete drawing, including the pencil and paging controls, in its column. */
+		--dp: min(100cqi / 402, 100cqh / 465, 1.65px);
+	}
+}
+
 .row {
 	position: relative;
 	inline-size: 100%;

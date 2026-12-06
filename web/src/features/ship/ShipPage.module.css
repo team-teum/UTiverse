@@ -293,9 +293,9 @@
 
 @container app-frame (width >= 64rem) {
 	.screen {
-		max-inline-size: 72rem;
+		max-inline-size: 86rem;
 		margin-inline: auto;
-		padding: 2rem clamp(2.5rem, 5cqi, 5rem) 4rem;
+		padding: 2rem clamp(2.5rem, 4cqi, 4rem) 4rem;
 	}
 
 	.pager {
@@ -311,7 +311,7 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-content: start;
 		align-items: center;
-		gap: 2rem clamp(2rem, 5cqi, 5rem);
+		gap: 2rem clamp(2rem, 4cqi, 4rem);
 		transform: none;
 		transition: none;
 		will-change: auto;
@@ -339,6 +339,7 @@
 	}
 
 	.sky {
+		container-type: inline-size;
 		border-radius: 1rem;
 		background: radial-gradient(
 			ellipse,
@@ -348,11 +349,17 @@
 	}
 
 	.screen .stack .ship {
+		--dp: clamp(1.15px, calc((100cqh - 14rem) / 284), 1.8px);
 		margin-block: 0;
 	}
 
+	.shipPreview {
+		inline-size: auto;
+	}
+
+	/* Size the preview in the grid so its hit area and the controls don't overlap. */
 	.ship .shipButton {
-		transform-origin: center;
+		transform: none;
 	}
 
 	.mobileHint,
@@ -377,18 +384,14 @@
 		font-size: var(--text-small);
 	}
 
-	.pager:not([data-customizing]) .hintSlot {
-		/* The scaled ship extends below its grid row. */
-		margin-block-start: 1rem;
-	}
-
 	.pager[data-customizing] .stack {
 		grid-template-columns: minmax(0, 1fr) minmax(24rem, 1.2fr);
 		align-items: start;
 		row-gap: 1rem;
 	}
 
-	.pager[data-customizing] .ship {
+	.pager[data-customizing] .stack .ship {
+		--dp: clamp(1.15px, calc((100cqh - 14rem) / 284), 1.45px);
 		grid-row: 2 / span 2;
 		align-self: center;
 	}

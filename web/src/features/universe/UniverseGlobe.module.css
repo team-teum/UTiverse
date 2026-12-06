@@ -603,7 +603,7 @@
 		grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
 		align-items: center;
 		gap: clamp(2rem, 4cqi, 4.5rem);
-		max-inline-size: 72rem;
+		max-inline-size: 84rem;
 		margin-inline: auto;
 	}
 
@@ -621,7 +621,7 @@
 	}
 
 	.stage {
-		max-inline-size: min(36rem, 77cqh);
+		max-inline-size: min(44rem, 85cqh);
 	}
 
 	.recenter {
