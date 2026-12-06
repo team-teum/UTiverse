@@ -133,45 +133,10 @@
 	inline-size: calc(46 * var(--dp));
 	block-size: calc(90 * var(--dp));
 	filter: drop-shadow(0 0 8px rgb(190 154 250 / 45%));
-	animation: boing 2.6s ease-in-out infinite;
-	animation-delay: var(--bob-delay, 0s);
-}
-
-:where(:global(html[data-reduce-motion])) {
-	.cardShip {
-		animation: none;
-	}
 }
 
 .card:active .cardShip {
 	transform: scale(0.94);
-	animation-play-state: paused;
-}
-
-/* 띠용띠용: 살짝 튀어 올랐다가 출렁이며 제자리로 */
-@keyframes boing {
-	0%,
-	100% {
-		translate: 0 0;
-	}
-	12% {
-		translate: 0 calc(-7 * var(--dp));
-	}
-	24% {
-		translate: 0 calc(3 * var(--dp));
-	}
-	36% {
-		translate: 0 calc(-4 * var(--dp));
-	}
-	48% {
-		translate: 0 calc(1.5 * var(--dp));
-	}
-	60% {
-		translate: 0 calc(-1.5 * var(--dp));
-	}
-	72% {
-		translate: 0 0;
-	}
 }
 
 .cardName {

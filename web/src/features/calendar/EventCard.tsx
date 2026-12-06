@@ -28,22 +28,39 @@ export function EventCard({
 		<article className={ui.event} aria-labelledby={`event-${event.id}`}>
 			<AssetImage assetKey={EVENT_ICON[kind]} alt="" className={ui.eventIcon} />
 			<div className={ui.eventBody}>
-				<h3 id={`event-${event.id}`} className={ui.eventTitle}>
-					{event.title}
-					{event.isExample && <span className={ui.badge}>예시</span>}
-				</h3>
+				<div className={ui.eventHeading}>
+					<div>
+						<h3 id={`event-${event.id}`} className={ui.eventTitle}>
+							{event.title}
+							{event.isExample && <span className={ui.badge}>예시</span>}
+						</h3>
+						{announcement?.organizerUrl && (
+							<p className={ui.eventDate}>
+								<time dateTime={event.date}>{formatDay(event.date)}</time>
+							</p>
+						)}
+					</div>
+					<button
+						type="button"
+						className={ui.ribbon}
+						aria-pressed={saved ?? false}
+						aria-label={`책갈피: ${event.title}`}
+						aria-disabled={busy || undefined}
+						disabled={saved === undefined}
+						onClick={toggle}
+					>
+						<svg viewBox="0 0 35 52" aria-hidden="true">
+							<path d="M0 0h35v52L17.5 38.8 0 52z" />
+						</svg>
+					</button>
+				</div>
 				{announcement?.organizerUrl ? (
-					<>
-						<p className={ui.meta}>
-							<time dateTime={event.date}>{formatDay(event.date)}</time>
-						</p>
-						<EventSourceLinks
-							host={event.host}
-							organizerUrl={announcement.organizerUrl}
-							announcementUrl={announcement.url}
-							title={event.title}
-						/>
-					</>
+					<EventSourceLinks
+						host={event.host}
+						organizerUrl={announcement.organizerUrl}
+						announcementUrl={announcement.url}
+						title={event.title}
+					/>
 				) : (
 					<>
 						<p className={ui.desc}>{event.description}</p>
@@ -76,27 +93,12 @@ export function EventCard({
 					</p>
 				)}
 				{kind !== "day" && !announcement?.organizerUrl && (
-					<Link
-						to={`/calendar/${event.id}`}
-						className={`${ui.cta} ${ui.eventLink}`}
-					>
+					<Link to={`/calendar/${event.id}`} className={ui.eventLink}>
 						더 알아보기 <span aria-hidden="true">&gt;</span>
 						<span className="sr-only">: {event.title}</span>
 					</Link>
 				)}
 			</div>
-			<button
-				type="button"
-				className={ui.ribbon}
-				aria-pressed={saved ?? false}
-				aria-label={saved ? "북마크 해제" : "북마크"}
-				disabled={busy || saved === undefined}
-				onClick={toggle}
-			>
-				<svg viewBox="0 0 35 52" aria-hidden="true">
-					<path d="M0 0h35v52L17.5 38.8 0 52z" />
-				</svg>
-			</button>
 		</article>
 	);
 }

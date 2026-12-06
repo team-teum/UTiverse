@@ -29,7 +29,7 @@ export function Bookmarks() {
 				</h1>
 				<p className={ui.subtitle}>가 보고 싶은 행사를 모아 둬요</p>
 			</header>
-			<div className={`${ui.panel} ${styles.dayPanel}`}>
+			<div className={styles.dayPanel}>
 				{error ? (
 					<p className={ui.empty} role="alert">
 						책갈피를 불러오지 못했어요.
@@ -50,7 +50,8 @@ export function Bookmarks() {
 						</Link>
 					</>
 				) : (
-					<ul className={styles.events}>
+					// biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics with list-style: none.
+					<ul className={styles.events} role="list">
 						{events.map((event) => (
 							<li key={event.id}>
 								<EventCard event={event} showDate />

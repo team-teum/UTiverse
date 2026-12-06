@@ -222,7 +222,7 @@ export function Calendar() {
 
 			<section
 				ref={listRef}
-				className={`${ui.panel} ${styles.dayPanel}`}
+				className={styles.dayPanel}
 				data-tour="calendar-day"
 				aria-labelledby="day-heading"
 			>
@@ -237,7 +237,9 @@ export function Calendar() {
 							`${formatMonth(month)} 일정`
 						)}
 					</h2>
-					<span className={ui.pill}>✦ 총 {dayEvents.length}개의 일정</span>
+					{!error && dayEvents.length > 0 && (
+						<p className={styles.eventCount}>일정 {dayEvents.length}개</p>
+					)}
 				</div>
 				{error ? (
 					<p className={ui.empty} role="alert">
@@ -256,7 +258,8 @@ export function Calendar() {
 							: "이날은 일정이 없어요. 표시가 있는 날을 눌러 보세요."}
 					</p>
 				) : (
-					<ul className={styles.events}>
+					// biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics with list-style: none.
+					<ul className={styles.events} role="list">
 						{dayEvents.map((event) => (
 							<li key={event.id}>
 								{kindOf(event) === "day" ? (

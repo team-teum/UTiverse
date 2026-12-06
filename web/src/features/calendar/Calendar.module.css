@@ -214,7 +214,10 @@
 
 .dayPanel {
 	display: grid;
-	gap: 12px;
+	gap: 1rem;
+	padding: 1rem;
+	border-radius: 12px;
+	background: var(--color-panel);
 	scroll-margin-block-start: 8px;
 }
 
@@ -224,6 +227,12 @@
 	gap: 8px;
 	align-items: center;
 	justify-content: space-between;
+}
+
+.eventCount {
+	margin: 0;
+	color: var(--color-lavender-light);
+	font-size: var(--text-small);
 }
 
 .sourceLinks {
@@ -262,11 +271,19 @@
 }
 
 .events {
-	display: grid;
-	gap: 10px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+.events > li {
+	padding-block: 0.875rem;
+	border-block-start: 1px solid
+		color-mix(in srgb, var(--color-stroke) 60%, var(--color-panel));
+}
+
+.events > li:last-child {
+	padding-block-end: 0;
 }
 
 .tools {
@@ -277,8 +294,8 @@
 }
 
 @container app-frame (width >= 64rem) {
-	.bookmarks .events {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		align-items: start;
+	.bookmarks .dayPanel {
+		box-sizing: border-box;
+		inline-size: min(100%, 44rem);
 	}
 }
