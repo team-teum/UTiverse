@@ -176,20 +176,16 @@ export function createSupabasePreferences({
 				{ target_id: id },
 				"책갈피를 바꾸지 못했어요.",
 			),
-		report: (target, reason) =>
+		report: (target, { reason, details }) =>
 			write(
 				"submit_report",
-				target.kind === "star"
-					? {
-							target_star: target.id,
-							target_comment: null,
-							report_reason: reason,
-						}
-					: {
-							target_star: null,
-							target_comment: target.id,
-							report_reason: reason,
-						},
+				{
+					...(target.kind === "star"
+						? { target_star: target.id, target_comment: null }
+						: { target_star: null, target_comment: target.id }),
+					report_reason: reason,
+					...(details === null ? {} : { report_details: details }),
+				},
 				"신고하지 못했어요. 다시 시도해 주세요.",
 			),
 	};

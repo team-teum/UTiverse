@@ -846,17 +846,45 @@ test("remaining features persist privately and local operators can review, suspe
 	const report = {
 		target_star: starB.id,
 		target_comment: null,
-		report_reason: "스팸",
+		report_reason: "성적 괴롭힘·그루밍",
+		report_details: "  신고 맥락을 적었어요. \n",
 	};
 	await expectPermissionDenied(rpc("submit_report"), post(report));
+	await expectStatus(
+		400,
+		rpc("submit_report"),
+		post({ ...report, report_reason: "등록되지 않은 사유" }, ta),
+	);
+	await expectStatus(
+		400,
+		rpc("submit_report"),
+		post({ ...report, report_details: "글".repeat(501) }, ta),
+	);
 	await expectStatus(204, rpc("submit_report"), post(report, ta));
-	await expectStatus(204, rpc("submit_report"), post(report, ta));
+	await expectStatus(
+		204,
+		rpc("submit_report"),
+		post({ ...report, report_details: "두 번째 신고" }, ta),
+	);
 	const reportPath = "/rest/v1/reports?select=id,status,reason";
 	const reports = await expectStatus(200, reportPath, { token: ta });
 	assert.equal(reports.length, 1);
-	const [{ id: reportId }] = reports;
+	const [{ id: reportId, reason }] = reports;
 	assert.match(reportId, /^[a-f0-9-]{36}$/);
+	assert.equal(reason, report.report_reason);
 	assert.deepEqual(await expectStatus(200, reportPath, { token: tb }), []);
+	for (const token of [ta, tb]) {
+		await expectPermissionDenied(
+			`/rest/v1/reports?id=eq.${reportId}&select=details`,
+			{ token },
+		);
+	}
+	assert.equal(
+		localOperator(
+			`select details from public.reports where id = '${reportId}'`,
+		),
+		"신고 맥락을 적었어요.",
+	);
 	await expectPermissionDenied(
 		`/rest/v1/reports?id=eq.${reportId}&select=id,status`,
 		{ method: "PATCH", body: { status: "resolved" }, token: ta },

@@ -293,6 +293,7 @@ export type Database = {
 				Row: {
 					comment_id: string | null;
 					created_at: string;
+					details: string | null;
 					id: string;
 					reason: string;
 					reported_body: string | null;
@@ -304,6 +305,7 @@ export type Database = {
 				Insert: {
 					comment_id?: string | null;
 					created_at?: string;
+					details?: string | null;
 					id?: string;
 					reason: string;
 					reported_body?: string | null;
@@ -314,6 +316,7 @@ export type Database = {
 				Update: {
 					comment_id?: string | null;
 					created_at?: string;
+					details?: string | null;
 					id?: string;
 					reason?: string;
 					reported_body?: string | null;
@@ -522,6 +525,7 @@ export type Database = {
 			};
 			submit_report: {
 				Args: {
+					report_details?: string;
 					report_reason: string;
 					target_comment: string;
 					target_star: string;

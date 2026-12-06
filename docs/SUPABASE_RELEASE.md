@@ -28,6 +28,7 @@
 ## 3. 전환 및 확인
 
 - [ ] 드라이런을 확인한 뒤 저장소 변수 `UTIVERSE_BACKEND`를 `supabase`로 바꾼다. 변수 변경만으로는 배포되지 않는다. 다음 `main` push에서 CI가 테스트·웹 빌드 → 호스팅 DB 마이그레이션 → Cloudflare 배포 순으로 실행된다. DB 단계가 실패하면 Worker는 배포하지 않는다. 로컬 시드와 리허설 데이터는 가져오지 않는다. 처음 전환하면 계정·글·예시 이웃 없이 시작하며, 캘린더에는 마이그레이션으로 등록된 기념일만 있다. 공개 예시 콘텐츠를 추가하려면 팀 승인 후 별도로 반영한다.
+- [ ] 운영자는 Supabase Dashboard의 `public.reports`에서 신고 사유(`reason`), 선택 메모(`details`), 신고 당시 본문(`reported_body`)을 확인한다. 상세 메모와 본문은 앱에 공개하지 않는다. 앱의 「성적 괴롭힘·착취」는 기존 DB 사유 `성적 괴롭힘·그루밍`으로, 「아웃팅·개인정보 노출」은 `개인정보 노출`로 저장한다. [신고 검토 원칙](./OPERATIONS.md#신고-검토)을 따른다.
 - [ ] Supabase Dashboard의 [**Security Advisor**](https://supabase.com/dashboard/project/_/advisors/security)에서 새 오류가 없는지 확인한다. 가입 테스트를 시작할 때 **Authentication → Sign In / Providers → Allow new users to sign up**을 켠다.
 
 - [ ] 공개 주소에서 비로그인으로 우주 홈과 공개 글을 연다. 일반 창과 시크릿 창에서 서로 다른 테스트 계정으로 가입·로그인한다. A가 별을 만들고 B가 댓글을 남긴 뒤, A의 **메뉴 → 알림**에서 해당 댓글을 열고, B의 알림함에는 A가 받은 알림이 나타나지 않는지 확인한다. 새로고침 후 글이 남고 로그아웃 후 내 계정 화면이 닫히는지 확인한다.

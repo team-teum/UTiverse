@@ -1,3 +1,36 @@
+.form,
+.details,
+.details label {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.form {
+	min-inline-size: 0;
+	gap: 0.75rem;
+}
+
+.details label {
+	font-size: var(--text-small);
+}
+
+.details textarea {
+	box-sizing: border-box;
+	inline-size: 100%;
+	padding: 0.5rem;
+	border: 1px solid #777;
+	border-radius: 0.5rem;
+	font: inherit;
+	font-size: var(--text-body);
+	resize: vertical;
+}
+
+.error {
+	margin: 0;
+	color: #9f1239;
+	font-size: var(--text-small);
+}
+
 .reasons {
 	display: grid;
 	gap: 0.25rem;
@@ -28,6 +61,7 @@
 
 .actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.5rem;
 	justify-content: flex-end;
 }

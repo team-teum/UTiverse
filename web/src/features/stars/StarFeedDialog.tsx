@@ -502,27 +502,25 @@ export function StarFeedDialog({
 				<ReportDialog
 					what={reporting.kind === "comment" ? "댓글" : "별"}
 					onCancel={() => setReporting(null)}
-					onSubmit={async (reason) => {
-						let scope = repo.readScope?.() ?? 0;
+					onSubmit={async (input) => {
+						const beforeSignIn = repo.readScope?.() ?? 0;
+						if (!(await authorize())) return;
+						const scope = repo.readScope?.() ?? 0;
 						try {
-							if (!(await authorize())) return;
-							scope = repo.readScope?.() ?? 0;
-							setReporting(null);
-							await repo.report(reporting, reason);
-							setReported(
-								usesSupabase
-									? "신고를 접수했어요."
-									: "신고가 접수됐어요. (테스트 모드라 실제로 전달되지는 않아요)",
-								scope,
-							);
-						} catch (cause) {
-							setReported(
-								cause instanceof Error
-									? cause.message
-									: "신고하지 못했어요. 다시 시도해 주세요.",
-								scope,
-							);
+							await repo.report(reporting, input);
+						} catch (error) {
+							if (beforeSignIn === scope) throw error;
+							// Signing in can remount the feed, so the old dialog cannot show the error.
+							setReported("신고하지 못했어요. 다시 시도해 주세요.", scope);
+							return;
 						}
+						setReporting(null);
+						setReported(
+							usesSupabase
+								? "신고를 접수했어요."
+								: "신고가 접수됐어요. (테스트 모드라 실제로 전달되지는 않아요)",
+							scope,
+						);
 					}}
 				/>
 			)}

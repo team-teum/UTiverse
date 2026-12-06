@@ -260,12 +260,13 @@ describe("sandbox repository", () => {
 		const starTarget = { kind: "star", id: star.id } as const;
 		const commentTarget = { kind: "comment", id: comment.id } as const;
 
-		await repo.report(starTarget, "스팸");
-		await repo.report(commentTarget, "스팸");
+		const report = { reason: "스팸", details: null } as const;
+		await repo.report(starTarget, report);
+		await repo.report(commentTarget, report);
 		await repo.deleteComment(comment.id);
-		await assert.rejects(repo.report(commentTarget, "스팸"), Error);
+		await assert.rejects(repo.report(commentTarget, report), Error);
 		await repo.deleteStar(star.id);
-		await assert.rejects(repo.report(starTarget, "스팸"), Error);
+		await assert.rejects(repo.report(starTarget, report), Error);
 	});
 
 	it("bookmarks only existing events and can remove them again", async () => {

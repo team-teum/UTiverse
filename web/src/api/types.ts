@@ -126,11 +126,17 @@ export interface ExploreCard {
 
 export const REPORT_REASONS = [
 	"괴롭힘·혐오",
+	"성적 괴롭힘·그루밍",
 	"개인정보 노출",
+	"위협·폭력 조장",
 	"스팸",
 	"기타",
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
+export interface ReportInput {
+	reason: ReportReason;
+	details: string | null;
+}
 export type ReportTarget =
 	| { kind: "star"; id: string }
 	| { kind: "comment"; id: string };
@@ -250,7 +256,7 @@ export interface Repository {
 	/** 위치를 공개한 우주선의 거리 단계만. 내 위치가 없으면 빈 배열 */
 	exploreNearby(): Promise<NearbyShip[]>;
 	/** 샌드박스는 실제로 접수하지 않는다 */
-	report(target: ReportTarget, reason: ReportReason): Promise<void>;
+	report(target: ReportTarget, input: ReportInput): Promise<void>;
 	/** 해당 월(YYYY-MM)의 행사, 날짜순 */
 	listEvents(month: string): Promise<CommunityEvent[]>;
 	getEvent(eventId: string): Promise<CommunityEvent | null>;
