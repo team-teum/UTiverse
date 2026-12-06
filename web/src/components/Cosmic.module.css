@@ -220,9 +220,14 @@
 	min-inline-size: 0;
 }
 
+.eventTitle,
+.desc {
+	/* Keep text clear of the bookmark’s hit area. */
+	padding-inline-end: 38px;
+}
+
 .eventTitle {
 	margin: 0;
-	padding-inline-end: 34px;
 	font-size: var(--text-body);
 	font-weight: 700;
 	line-height: 1.3;
@@ -262,6 +267,12 @@
 	gap: 4px;
 }
 
+.eventHost {
+	margin: 0;
+	color: var(--color-lavender);
+	font-size: var(--text-caption);
+}
+
 .desc {
 	display: -webkit-box;
 	margin: 0;
@@ -274,12 +285,9 @@
 	line-height: 1.55;
 }
 
-.eventFoot {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 8px;
-	align-items: center;
-	justify-content: space-between;
+.eventLink {
+	justify-self: end;
+	min-block-size: 44px;
 }
 
 /* 책갈피 리본 (Figma 책갈피 108:1062) */

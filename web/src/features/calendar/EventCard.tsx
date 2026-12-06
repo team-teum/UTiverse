@@ -3,10 +3,9 @@ import type { CommunityEvent } from "../../api/types";
 import { AssetImage } from "../../components/AssetImage";
 import ui from "../../components/Cosmic.module.css";
 import { formatDay } from "./calendarDates";
-import { EVENT_ICON, kindOf, tagTone } from "./eventLook";
+import { EVENT_ICON, kindOf } from "./eventLook";
 import { useEventBookmark } from "./useEventBookmark";
 
-/** 행사 카드 (Figma 캘린더 오른쪽 카드): 아이콘 · 제목 · 시간 · 장소 · 태그 · 설명 · 책갈피 · 더 알아보기 */
 export function EventCard({
 	event,
 	showDate = false,
@@ -31,6 +30,7 @@ export function EventCard({
 					{event.title}
 					{event.isExample && <span className={ui.badge}>예시</span>}
 				</h3>
+				<p className={ui.desc}>{event.description}</p>
 				<p className={ui.meta}>
 					<span>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -48,26 +48,24 @@ export function EventCard({
 						{event.place}
 					</span>
 				</p>
-				<p className={ui.tags}>
-					{event.tags.map((tag, i) => (
-						<span key={tag} className={`${ui.tag} ${ui[tagTone(i)]}`}>
-							{tag}
-						</span>
-					))}
+				<p className={ui.eventHost}>
+					<span className="sr-only">주최: </span>
+					{event.host}
 				</p>
 				{bookmarkError && (
 					<p className={ui.empty} role="alert">
 						{bookmarkError}
 					</p>
 				)}
-				<div className={ui.eventFoot}>
-					<p className={ui.desc}>{event.description}</p>
-					{kind !== "day" && (
-						<Link to={`/calendar/${event.id}`} className={ui.cta}>
-							더 알아보기 &gt;
-						</Link>
-					)}
-				</div>
+				{kind !== "day" && (
+					<Link
+						to={`/calendar/${event.id}`}
+						className={`${ui.cta} ${ui.eventLink}`}
+					>
+						더 알아보기 <span aria-hidden="true">&gt;</span>
+						<span className="sr-only">: {event.title}</span>
+					</Link>
+				)}
 			</div>
 			<button
 				type="button"
