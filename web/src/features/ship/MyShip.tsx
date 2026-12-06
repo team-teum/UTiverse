@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { repo } from "../../api/repository";
 import type { Profile } from "../../api/types";
 import { AssetImage } from "../../components/AssetImage";
+import ui from "../../components/Cosmic.module.css";
 import { ModalDialog } from "../../components/ModalDialog";
 import { Toast } from "../../components/Toast";
 import { useDiscardGuard } from "../../hooks/useDiscardGuard";
@@ -160,6 +161,11 @@ function OwnedShip({ me }: { me: Profile }) {
 			<ShipPage
 				profile={preview}
 				myProfileId={me.id}
+				profileAction={
+					<Link className={`${ui.pill} ${styles.friends}`} to="/me/friends">
+						친구
+					</Link>
+				}
 				startAtCustomize={startAtCustomize}
 				onProgress={(p) => {
 					if (p > 0.2) setHint(false);

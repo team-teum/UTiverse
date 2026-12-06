@@ -14,25 +14,18 @@ function sky(viewerId: string | null, linkedIds: string[] = []): GlobeSky {
 
 describe("new trail reveals", () => {
 	it("reveals a new connection once, only on its owner's globe", () => {
-		const before = { viewerId: "me", linkedIds: [] };
-		queueNewTrail(before, "me", "neighbor");
-		queueNewTrail(before, "me", "neighbor");
+		queueNewTrail("me", "neighbor");
+		queueNewTrail("me", "neighbor");
 		assert.deepEqual(takeNewTrails(sky("other", ["neighbor"])), []);
 		assert.deepEqual(takeNewTrails(sky(null)), []);
 		assert.deepEqual(takeNewTrails(sky("me", ["neighbor"])), [profiles[1]]);
 		assert.deepEqual(takeNewTrails(sky("me", ["neighbor"])), []);
 	});
 
-	it("does not repeat existing trails or announce removed, self, or unconfirmed links", () => {
-		queueNewTrail(sky("me", ["neighbor"]), "me", "neighbor");
-		queueNewTrail(sky("me"), "me", "other");
-		queueNewTrail(sky("me"), "me", "me");
-		queueNewTrail(sky("other"), "me", "unknown");
-		queueNewTrail(null, "me", "unknown");
-		assert.deepEqual(
-			takeNewTrails(sky("me", ["me", "neighbor", "unknown"])),
-			[],
-		);
+	it("does not announce removed friendships or friends absent from the globe roster", () => {
+		queueNewTrail("me", "other");
+		queueNewTrail("me", "unknown");
+		assert.deepEqual(takeNewTrails(sky("me", ["unknown"])), []);
 		assert.deepEqual(takeNewTrails(sky("me", ["other"])), []);
 	});
 });

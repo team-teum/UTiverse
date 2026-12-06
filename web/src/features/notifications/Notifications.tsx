@@ -20,6 +20,15 @@ export function Notifications() {
 			};
 		},
 	);
+	const { data: invitations, error: invitationsError } = useRepositoryData(
+		`friend-notifications:${data?.profile?.id ?? ""}`,
+		async () => {
+			if (!data?.profile) return [];
+			return (await repo.listFriendships()).filter(
+				(entry) => entry.state === "incoming",
+			);
+		},
+	);
 	const unread = data?.items.filter((item) => !item.isRead) ?? [];
 
 	async function markRead() {
@@ -42,8 +51,22 @@ export function Notifications() {
 				<h1 className={ui.title} id="notifications-heading">
 					알림
 				</h1>
-				<p className={ui.subtitle}>새 댓글과 답글을 모아 봐요</p>
+				<p className={ui.subtitle}>친구 신청과 새 댓글·답글을 모아 봐요</p>
 			</header>
+			{!!invitationsError && (
+				<p className={ui.empty} role="alert">
+					친구 신청을 불러오지 못했어요.
+				</p>
+			)}
+			{data?.profile && invitations && invitations.length > 0 && (
+				<div className={ui.panel}>
+					<Link className={styles.item} to="/me/friends">
+						<span className={styles.itemTitle}>
+							받은 친구 신청 {invitations.length}건
+						</span>
+					</Link>
+				</div>
+			)}
 			<div className={ui.panel}>
 				{!usesSupabase ? (
 					<p className={ui.empty}>
@@ -62,7 +85,7 @@ export function Notifications() {
 						<Link to="/settings">로그인</Link>하면 알림을 볼 수 있어요.
 					</p>
 				) : data.items.length === 0 ? (
-					<p className={ui.empty}>아직 받은 알림이 없어요.</p>
+					<p className={ui.empty}>아직 댓글·답글 알림이 없어요.</p>
 				) : (
 					<>
 						<div className={styles.actions}>

@@ -82,6 +82,12 @@
 	color: var(--color-lavender-light);
 }
 
+.profileNote {
+	margin: 0.375rem 0 0;
+	color: var(--color-lavender-light);
+	font-size: var(--text-caption);
+}
+
 .sky {
 	min-block-size: calc(220 * var(--dp));
 }
@@ -315,6 +321,23 @@
 		grid-column: 1 / -1;
 	}
 
+	.pager .profile:has(.profileAction) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+		align-items: center;
+		column-gap: 0.875rem;
+	}
+
+	.pager .profile > :is(.nickname, .identity, .tagline) {
+		grid-column: 2;
+	}
+
+	.pager .profileAction {
+		grid-column: 3;
+		grid-row: 1;
+		justify-self: start;
+	}
+
 	.sky {
 		border-radius: 1rem;
 		background: radial-gradient(
@@ -347,11 +370,16 @@
 		justify-self: center;
 		inline-size: auto;
 		min-block-size: 2.75rem;
-		padding-inline: 1.25rem;
+		padding-inline: 0.875rem;
 		border: 1px solid var(--color-stroke);
 		border-radius: 999px;
 		background: var(--color-panel);
 		font-size: var(--text-small);
+	}
+
+	.pager:not([data-customizing]) .hintSlot {
+		/* The scaled ship extends below its grid row. */
+		margin-block-start: 1rem;
 	}
 
 	.pager[data-customizing] .stack {

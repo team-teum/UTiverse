@@ -5,9 +5,11 @@ import {
 	useNavigationType,
 	useParams,
 } from "react-router-dom";
-import { repo } from "../../api/repository";
+import { repo, usesSupabase } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
+import { FriendRequest } from "../friends/Friends";
 import { ShipPage } from "./ShipPage";
+import styles from "./ShipPage.module.css";
 
 /** S09 남의 우주선 (/ship/:profileId) */
 export function OtherShip() {
@@ -44,6 +46,21 @@ export function OtherShip() {
 			key={profile.id}
 			profile={profile}
 			myProfileId={me?.id ?? ""}
+			profileAction={
+				usesSupabase && me && me.id !== profile.id ? (
+					profile.isExample ? (
+						<p className={styles.profileNote}>
+							예시 우주선에는 친구 신청을 보낼 수 없어요.
+						</p>
+					) : (
+						<FriendRequest
+							key={me.id}
+							viewerId={me.id}
+							profileId={profile.id}
+						/>
+					)
+				) : undefined
+			}
 			fromUniverse={fromUniverse}
 			fromExplore={arrival?.fromExplore === true}
 			onBack={() => {

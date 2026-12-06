@@ -197,7 +197,7 @@ test("local email Auth persists profiles and enforces profile grants and ownersh
 	);
 });
 
-test("globe links are outgoing, deduplicated and caller-only", async () => {
+test("friendships are private and only accepted requests connect both skies", async () => {
 	const a = await signUp("별 A"),
 		b = await signUp("별 B"),
 		c = await signUp("별 C");
@@ -224,32 +224,51 @@ test("globe links are outgoing, deduplicated and caller-only", async () => {
 				post(user, { profile_id: user.profileId, star_id, body: "댓글" }),
 			)
 		)[0].id;
-	const sa = await star(a),
-		sb = await star(b);
+	const changePath = "/rest/v1/rpc/change_friendship";
+	const rowsPath = "/rest/v1/friendships";
+	const listPath = "/rest/v1/rpc/my_friendships";
+	const change = (user, other, action, status = 204) =>
+		expectStatus(status, changePath, post(user, { other_id: other.profileId, action }));
+	const list = (user) => expectStatus(200, listPath, post(user, {}));
 	await expectPermissionDenied(path, { method: "POST", body: {} });
-	await comment(a, sa);
+	await expectPermissionDenied(changePath, { method: "POST", body: { other_id: b.profileId, action: "request" } });
+	await expectPermissionDenied(rowsPath);
+	await expectPermissionDenied(rowsPath, post(a, { requester_id: a.profileId, recipient_id: b.profileId }));
+	await change(a, a, "request", 400);
+	await comment(a, await star(b));
 	assert.deepEqual(await links(a), []);
-	const first = await comment(a, sb);
-	assert.deepEqual(await links(a), [b.profileId]);
+
+	await change(a, b, "request");
+	await expectPermissionDenied(`${rowsPath}?requester_id=eq.${a.profileId}`, {
+		method: "PATCH",
+		token: a.session.access_token,
+		body: { accepted_at: new Date().toISOString() },
+	});
+	await change(b, a, "request"); // A crossed request does not accept.
+	assert.deepEqual(await list(a), [{ profile_id: b.profileId, nickname: "별 B", state: "outgoing" }]);
+	assert.deepEqual(await list(b), [{ profile_id: a.profileId, nickname: "별 A", state: "incoming" }]);
+	assert.deepEqual(await list(c), []);
+	assert.deepEqual(await expectStatus(200, rowsPath, { token: c.session.access_token }), []);
+	assert.deepEqual(await links(a), []);
 	assert.deepEqual(await links(b), []);
+	await change(a, b, "accept", 400);
+	await change(c, a, "accept", 400);
+	await change(a, b, "cancel");
+	assert.deepEqual(await list(b), []);
+	await change(a, b, "request");
+	await change(b, a, "decline");
+	assert.deepEqual(await list(a), []);
+
+	await change(a, b, "request");
+	await change(b, a, "accept");
+	await change(a, b, "cancel"); // A stale pending action cannot remove a friendship.
+	assert.deepEqual(await links(a), [b.profileId]);
+	assert.deepEqual(await links(b), [a.profileId]);
 	assert.deepEqual(await links(c), []);
-
-	const second = await comment(a, sb);
-	assert.deepEqual(await links(a), [b.profileId]);
-	await comment(b, sa);
-	assert.deepEqual(await links(b), [a.profileId]);
-
-	const remove = (id) =>
-		expectStatus(
-			204,
-			"/rest/v1/rpc/delete_own_comment",
-			post(a, { target_id: id }),
-		);
-	await remove(first);
-	assert.deepEqual(await links(a), [b.profileId]);
-	await remove(second);
+	assert.equal((await list(a))[0].state, "friend");
+	await change(b, a, "remove");
 	assert.deepEqual(await links(a), []);
-	assert.deepEqual(await links(b), [a.profileId]);
+	assert.deepEqual(await links(b), []);
 });
 
 test("shared content has stable demo links and enforces ownership under two sessions", async () => {

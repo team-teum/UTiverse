@@ -259,18 +259,6 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 		};
 	}
 
-	async function getGlobeLinks() {
-		if (!session) return { viewerId: null, linkedIds: [] };
-		const owners = new Map(stars.map((star) => [star.id, star.profileId]));
-		const outgoing = new Set<string>();
-		for (const comment of comments) {
-			if (comment.profileId !== me.id) continue;
-			const owner = owners.get(comment.starId);
-			if (owner && owner !== me.id) outgoing.add(owner);
-		}
-		return { viewerId: me.id, linkedIds: [...outgoing] };
-	}
-
 	function findStar(starId: string): Star {
 		const star = stars.find((item) => item.id === starId);
 		if (!star) throw new Error("이미 지워졌거나 없는 별이에요.");
@@ -492,7 +480,12 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 				: publicProfile(profile);
 		},
 
-		getGlobeLinks,
+		async listFriendships() {
+			return [];
+		},
+		async changeFriendship() {
+			throw new Error("테스트 모드에서는 친구 신청을 보낼 수 없어요.");
+		},
 
 		async getGlobeSky() {
 			const latestByProfile = new Map<string, Star>();
@@ -517,7 +510,11 @@ export function createSandboxRepository(): Omit<Repository, "getMyProfile"> & {
 					};
 				})
 				.sort((a, b) => a.id.localeCompare(b.id));
-			return { profiles: roster, ...(await getGlobeLinks()) };
+			return {
+				profiles: roster,
+				viewerId: session ? me.id : null,
+				linkedIds: [],
+			};
 		},
 
 		async countExampleProfiles() {

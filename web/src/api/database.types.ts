@@ -419,6 +419,14 @@ export type Database = {
 			};
 		};
 		Functions: {
+			change_friendship: {
+				Args: { other_id: string; action: string };
+				Returns: undefined;
+			};
+			my_friendships: {
+				Args: Record<PropertyKey, never>;
+				Returns: { profile_id: string; nickname: string; state: string }[];
+			};
 			complete_my_tutorial: {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;

@@ -18,6 +18,7 @@ import { createSupabasePreferences } from "./supabasePreferences";
 import {
 	type Comment,
 	type CommentNotification,
+	type Friendship,
 	type GlobeLinks,
 	type GlobeSky,
 	type Profile,
@@ -389,7 +390,36 @@ export function createSupabaseRepository(): Repository {
 			if (error) throw new Error("우주선을 불러오지 못했어요.");
 			return data.map(toProfile);
 		},
-		getGlobeLinks,
+		async listFriendships() {
+			if (!(await myId())) return [];
+			const client = await getSupabaseClient();
+			const rows: Friendship[] = [];
+			for (let offset = 0; ; offset += READ_PAGE_SIZE) {
+				const { data, error } = await client
+					.rpc("my_friendships")
+					.range(offset, offset + READ_PAGE_SIZE - 1);
+				if (error) throw error;
+				for (const { profile_id, nickname, state } of data) {
+					if (
+						state !== "incoming" &&
+						state !== "outgoing" &&
+						state !== "friend"
+					)
+						throw new Error("Unknown friendship state");
+					rows.push({ profileId: profile_id, nickname, state });
+				}
+				if (data.length < READ_PAGE_SIZE) return rows;
+			}
+		},
+		async changeFriendship(profileId, action) {
+			const client = await getSupabaseClient();
+			const { error } = await client.rpc("change_friendship", {
+				other_id: profileId,
+				action,
+			});
+			if (error) throw error;
+			notify();
+		},
 		async getGlobeSky() {
 			const [profiles, links] = await Promise.all([
 				globeRoster(),

@@ -22,3 +22,18 @@
 	inline-size: 100%;
 	block-size: 100%;
 }
+
+@container app-frame (width >= 64rem) {
+	.button {
+		inline-size: 44px;
+		block-size: 44px;
+		margin-inline-start: calc((max(44px, 57 * var(--dp)) - 44px) / 2);
+		margin-block-start: calc((max(44px, 56 * var(--dp)) - 44px) / 2);
+	}
+
+	.icon {
+		inline-size: 32px;
+		block-size: 32px;
+		transform: none;
+	}
+}

@@ -169,7 +169,23 @@ export interface Session {
  * 쓰기가 거절되면 저장소 상태는 그대로이며 변경 알림도 보내지 않는다.
  * 실패는 Promise 거절로 알린다. 오류 문구는 분기 조건으로 쓰지 않는다.
  */
+export type FriendState = "incoming" | "outgoing" | "friend";
+export type FriendAction =
+	| "request"
+	| "accept"
+	| "decline"
+	| "cancel"
+	| "remove";
+
+export interface Friendship {
+	profileId: string;
+	nickname: string;
+	state: FriendState;
+}
+
 export interface Repository {
+	listFriendships(): Promise<Friendship[]>;
+	changeFriendship(profileId: string, action: FriendAction): Promise<void>;
 	getMyProfile(): Promise<Profile | null>;
 	/** 없는 프로필은 null */
 	getProfile(profileId: string): Promise<Profile | null>;
@@ -177,7 +193,6 @@ export interface Repository {
 	countExampleProfiles(): Promise<number>;
 	listNearbyPreviewProfiles(): Promise<Profile[]>;
 	getGlobeSky(): Promise<GlobeSky>;
-	getGlobeLinks(): Promise<GlobeLinks>;
 	/** 오래된 순 */
 	listStars(profileId: string): Promise<Star[]>;
 	listStarFeedPage(

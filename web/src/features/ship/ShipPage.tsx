@@ -31,6 +31,7 @@ import { WriteStarButton } from "./WriteStarButton";
 interface ShipPageProps {
 	profile: Profile;
 	myProfileId: string;
+	profileAction?: ReactNode;
 	fromUniverse?: boolean;
 	fromExplore?: boolean;
 	/**
@@ -61,6 +62,7 @@ interface ShipPageProps {
 export function ShipPage({
 	profile,
 	myProfileId,
+	profileAction,
 	fromUniverse = false,
 	fromExplore = false,
 	customize,
@@ -380,6 +382,9 @@ export function ShipPage({
 					/>
 					{profile.tagline && isMine && (
 						<p className={styles.tagline}>{profile.tagline}</p>
+					)}
+					{profileAction && (
+						<div className={styles.profileAction}>{profileAction}</div>
 					)}
 				</header>
 

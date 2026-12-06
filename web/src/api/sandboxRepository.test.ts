@@ -5,7 +5,7 @@ import { createSandboxRepository } from "./sandboxRepository.ts";
 import { STAR_FEED_PAGE_SIZE } from "./types.ts";
 
 describe("sandbox repository", () => {
-	it("keeps the globe slots and shows one private link per author I comment on", async () => {
+	it("keeps the globe slots and does not connect commenters", async () => {
 		const repo = createSandboxRepository();
 		const before = await repo.getGlobeSky();
 		assert.equal(before.viewerId, null);
@@ -16,35 +16,22 @@ describe("sandbox repository", () => {
 		});
 		const ownStar = await repo.createStar("내 별");
 		await repo.createComment(ownStar.id, "내 글에 댓글");
-		assert.deepEqual((await repo.getGlobeLinks()).linkedIds, []);
+		assert.deepEqual((await repo.getGlobeSky()).linkedIds, []);
 		const [neighbor] = await repo.listNearbyPreviewProfiles();
 		const [star] = await repo.listStars(neighbor.id);
 		const first = await repo.createComment(star.id, "반가워요");
-		assert.deepEqual(await repo.getGlobeLinks(), {
-			viewerId: ownStar.profileId,
-			linkedIds: [neighbor.id],
-		});
-		const reply = await repo.createComment(star.id, "답글", first.id);
+		await repo.createComment(star.id, "답글", first.id);
 		const after = await repo.getGlobeSky();
 		assert.deepEqual(
 			after.profiles.map((p) => p.id),
 			before.profiles.map((p) => p.id),
 		);
 		assert.equal(after.viewerId, (await repo.getMyProfile()).id);
-		assert.deepEqual(after.linkedIds, [neighbor.id]);
+		assert.deepEqual(after.linkedIds, []);
 		await repo.signOut();
 		const guest = await repo.getGlobeSky();
 		assert.equal(guest.viewerId, null);
 		assert.deepEqual(guest.linkedIds, []);
-		assert.deepEqual(await repo.getGlobeLinks(), {
-			viewerId: null,
-			linkedIds: [],
-		});
-		await repo.signIn({ email: "sky@example.com", password: "pass123456" });
-		await repo.deleteComment(first.id);
-		assert.deepEqual((await repo.getGlobeSky()).linkedIds, [neighbor.id]);
-		await repo.deleteComment(reply.id);
-		assert.deepEqual((await repo.getGlobeLinks()).linkedIds, []);
 	});
 	it("keeps empty profiles on the globe and previews their latest post once they write", async (t) => {
 		const repo = createSandboxRepository();

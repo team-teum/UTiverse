@@ -627,7 +627,7 @@ export function UniverseGlobe({
 										aria-label={
 											self
 												? "내 우주선 방문"
-												: `${profile.nickname} 우주선 방문${linked.has(profile.id) ? ", 내가 댓글을 남긴 이웃" : ""}`
+												: `${profile.nickname} 우주선 방문${linked.has(profile.id) ? ", 친구" : ""}`
 										}
 										title={profile.nickname}
 										draggable={false}
