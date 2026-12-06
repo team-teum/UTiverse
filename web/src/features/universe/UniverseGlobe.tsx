@@ -705,28 +705,25 @@ export function UniverseGlobe({
 					</div>
 				)}
 			</div>
-			{mine && (
-				<button
-					type="button"
-					className={styles.recenter}
-					aria-label="내 별 찾기"
-					aria-disabled={flight !== null}
-					title="내 별 찾기"
-					onClick={recenter}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<circle cx="12" cy="12" r="7" />
-						<circle cx="12" cy="12" r="2" fill="currentColor" />
-						<path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-					</svg>
-				</button>
-			)}
 			<div className={styles.controls}>
 				<p className={styles.help}>
 					드래그해서 둘러보세요.
 					<br />
 					이름을 누르면 우주선으로 이동해요.
 				</p>
+				{mine && (
+					<button
+						type="button"
+						className={styles.recenter}
+						aria-disabled={flight !== null}
+						onClick={recenter}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M12 2.5 14.2 9.8 21.5 12 14.2 14.2 12 21.5 9.8 14.2 2.5 12 9.8 9.8Z" />
+						</svg>
+						내 별 찾기
+					</button>
+				)}
 				{/* Figma 50:6604 「탐색하기」: 노란 원 + 쌍안경 → 랜덤/주변 탐색 */}
 				<button
 					type="button"
