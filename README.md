@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Docker 없이 실행하려면 `web/`에서 `npm run dev:sandbox`를 사용합니다. 로컬 DB를 초기화하려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요. 로컬 테스트 데이터가 지워집니다.
+Docker 없이 화면만 확인할 때는 `web/`에서 개발 전용 `npm run dev:sandbox`를 사용합니다. 로컬 DB를 초기화하려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요. 로컬 테스트 데이터가 지워집니다.
 
 ## 명령어
 
@@ -24,9 +24,9 @@ Docker 없이 실행하려면 `web/`에서 `npm run dev:sandbox`를 사용합니
 | `npm run format` | 코드 포맷팅 |
 | `npm run check` | 린팅 + 포맷팅 + 타입 검사 |
 | `npm test` | Node.js 내장 러너로 단위 테스트 |
-| `npm run build` | 프로덕션 빌드 → `dist/` |
+| `npm run build` | 운영 Supabase 설정 필요(`web/.env.example`) → `dist/` |
 
-`main`에 push하면 코드 검사·테스트·빌드 후 Cloudflare에 자동 배포합니다.
+`main`에 push하면 검사·빌드와 호스팅 DB 마이그레이션을 거쳐 Cloudflare에 배포합니다. 샌드박스는 빌드·배포할 수 없습니다.
 
 ## 파일 구조
 

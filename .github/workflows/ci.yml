@@ -14,14 +14,10 @@ concurrency:
 
 jobs:
   database-check:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.UTIVERSE_BACKEND == 'supabase')
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/supabase.yml
   check-and-deploy:
     needs: database-check
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      (needs.database-check.result == 'success' ||
-      (github.event_name == 'push' && vars.UTIVERSE_BACKEND != 'supabase' && needs.database-check.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -44,14 +40,10 @@ jobs:
         if: github.event_name == 'push'
         env:
           VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
-          UTIVERSE_BACKEND: ${{ vars.UTIVERSE_BACKEND }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          : "${UTIVERSE_BACKEND:?Set the UTIVERSE_BACKEND repository variable to sandbox or supabase.}"
-          npm run build
+        run: npm run build
       - name: Migrate Supabase (dry run on manual dispatch)
-        if: github.event_name == 'workflow_dispatch' || vars.UTIVERSE_BACKEND == 'supabase'
         working-directory: .
         env:
           SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}

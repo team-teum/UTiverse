@@ -9,6 +9,7 @@ import { Toast } from "../../components/Toast";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { getReduceMotionInApp, setReduceMotionInApp } from "../../lib/motion";
 import { AuthDialog } from "../auth/AuthDialog";
+import { ChangePasswordDialog } from "../auth/ChangePasswordDialog";
 import { LocationDialog } from "../explore/LocationDialog";
 import { LocationVisibilitySwitch } from "../explore/LocationVisibilitySwitch";
 import { ProfileEditor } from "./ProfileEditor";
@@ -32,13 +33,14 @@ export function Settings() {
 	const [reduceMotion, setReduceMotion] = useState(getReduceMotionInApp);
 	const [locationError, setLocationError] = useState<string | null>(null);
 	const [toast, setToast] = useState<string | null>(null);
-	const [dialog, setDialog] = useState<"location" | "delete" | "auth" | null>(
-		null,
-	);
+	const [dialog, setDialog] = useState<
+		"location" | "delete" | "auth" | "password" | null
+	>(null);
 
 	if (!usesSupabase && !profile)
 		return <p className={styles.state}>불러오는 중…</p>;
 	const signedIn = Boolean(session);
+	const canChangePassword = usesSupabase && signedIn;
 	const checkingAccount =
 		usesSupabase && session === undefined && !sessionError;
 
@@ -211,6 +213,16 @@ export function Settings() {
 							회원가입 · 로그인
 						</button>
 					)}
+					{canChangePassword && (
+						<button
+							type="button"
+							className={ui.secondary}
+							onClick={() => setDialog("password")}
+							disabled={signingOut}
+						>
+							비밀번호 변경
+						</button>
+					)}
 					<button
 						type="button"
 						className={ui.secondary}
@@ -278,6 +290,15 @@ export function Settings() {
 						setToast("로그인했어요");
 					}}
 					onSkip={() => setDialog(null)}
+				/>
+			)}
+			{dialog === "password" && canChangePassword && (
+				<ChangePasswordDialog
+					onClose={() => setDialog(null)}
+					onChanged={() => {
+						setDialog(null);
+						setToast("비밀번호를 바꿨어요");
+					}}
 				/>
 			)}
 			<Toast message={toast} onDone={() => setToast(null)} />

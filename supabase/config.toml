@@ -24,3 +24,4 @@ minimum_password_length = 8
 enabled = true
 # Local throwaway accounts only; hosted signup policy is a separate decision.
 enable_confirmations = false
+require_current_password = true

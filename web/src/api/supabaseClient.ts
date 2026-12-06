@@ -78,6 +78,25 @@ export async function signIn({ email, password }: Credentials) {
 		throw new Error("로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 }
 
+export async function changePassword(
+	currentPassword: string,
+	newPassword: string,
+) {
+	const client = await getSupabaseClient();
+	const { error } = await client.auth.updateUser({
+		current_password: currentPassword,
+		password: newPassword,
+	});
+	if (!error) return;
+	if (error.code === "same_password")
+		throw new Error("지금과 다른 비밀번호를 써 주세요.");
+	if (error.code === "weak_password")
+		throw new Error("더 강한 새 비밀번호를 써 주세요.");
+	if (error.code === "current_password_invalid")
+		throw new Error("현재 비밀번호가 맞는지 확인해 주세요.");
+	throw new Error("비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+}
+
 export async function signOut() {
 	const client = await getSupabaseClient();
 	const { error } = await client.auth.signOut({ scope: "local" });

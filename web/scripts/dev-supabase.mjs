@@ -53,7 +53,6 @@ const result = spawnSync(
 		stdio: "inherit",
 		env: {
 			...process.env,
-			UTIVERSE_BACKEND: "local-supabase",
 			VITE_SUPABASE_PUBLISHABLE_KEY: key,
 		},
 	},

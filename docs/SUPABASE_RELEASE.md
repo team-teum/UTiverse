@@ -15,7 +15,7 @@
 
 - [ ] Supabase Dashboard의 **Connect → Session pooler → URI**(포트 `5432`; Transaction pooler는 사용하지 않는다)에서 운영 프로젝트의 URI를 복사한다. **Database Settings → SSL Configuration → Enforce SSL on incoming connections**를 켜서 DB가 암호화되지 않은 접속을 거부하게 한다. URI에는 DB 비밀번호(필요하면 URL 인코딩)만 채우고, 별도 `sslmode` 매개변수는 추가하지 않는다. GitHub 저장소 **Settings → Secrets and variables → Actions → Repository secrets**에 **`SUPABASE_SESSION_DB_URL`**로 등록한다. 기존 `SUPABASE_DIRECT_DB_URL`은 삭제한다. 별도 GitHub 환경은 쓰지 않는다. Cloudflare 앱에는 DB 접속 정보를 전달하지 않는다.
 - [ ] 기존 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID`는 같은 저장소 Secrets에 그대로 둔다.
-- [ ] **Settings → Secrets and variables → Actions → Variables**에 공개 설정을 등록한다. 드라이런이 성공할 때까지 저장소 변수 `UTIVERSE_BACKEND`는 `sandbox`로 둔다.
+- [ ] **Settings → Secrets and variables → Actions → Variables**에 공개 설정을 등록한다. 운영은 Supabase만 지원한다. 이전 버전의 저장소 변수 `UTIVERSE_BACKEND`는 더 이상 읽지 않으며, 이 변경 배포 후 삭제해도 된다.
 
   | Name | Value |
   | --- | --- |
@@ -27,10 +27,16 @@
 
 ## 3. 전환 및 확인
 
-- [ ] 드라이런을 확인한 뒤 저장소 변수 `UTIVERSE_BACKEND`를 `supabase`로 바꾼다. 변수 변경만으로는 배포되지 않는다. 다음 `main` push에서 CI가 테스트·웹 빌드 → 호스팅 DB 마이그레이션 → Cloudflare 배포 순으로 실행된다. DB 단계가 실패하면 Worker는 배포하지 않는다. 로컬 시드와 리허설 데이터는 가져오지 않는다. 처음 전환하면 계정·글·예시 이웃 없이 시작하며, 캘린더에는 마이그레이션으로 등록된 기념일만 있다. 공개 예시 콘텐츠를 추가하려면 팀 승인 후 별도로 반영한다.
+- [ ] 드라이런을 확인한 뒤 `main`에 반영한다. CI가 테스트·웹 빌드 → 호스팅 DB 마이그레이션 → Cloudflare 배포 순으로 실행된다. DB 단계가 실패하면 Worker는 배포하지 않는다. 배포는 로컬 시드와 리허설 데이터를 가져오지 않는다. 운영 예시 이웃이 필요하면 DB 운영자가 승인된 `supabase/fixtures/sandbox-neighbors.sql`만 SQL Editor에서 실행한다. Auth 계정은 만들지 않는다.
 - [ ] 운영자는 Supabase Dashboard의 `public.reports`에서 신고 사유(`reason`), 선택 메모(`details`), 신고 당시 본문(`reported_body`)을 확인한다. 상세 메모와 본문은 앱에 공개하지 않는다. 앱의 「성적 괴롭힘·착취」는 기존 DB 사유 `성적 괴롭힘·그루밍`으로, 「아웃팅·개인정보 노출」은 `개인정보 노출`로 저장한다. [신고 검토 원칙](./OPERATIONS.md#신고-검토)을 따른다.
 - [ ] Supabase Dashboard의 [**Security Advisor**](https://supabase.com/dashboard/project/_/advisors/security)에서 새 오류가 없는지 확인한다. 가입 테스트를 시작할 때 **Authentication → Sign In / Providers → Allow new users to sign up**을 켠다.
 
 - [ ] 공개 주소에서 비로그인으로 우주 홈과 공개 글을 연다. 일반 창과 시크릿 창에서 서로 다른 테스트 계정으로 가입·로그인한다. A가 별을 만들고 B가 댓글을 남긴 뒤, A의 **메뉴 → 알림**에서 해당 댓글을 열고, B의 알림함에는 A가 받은 알림이 나타나지 않는지 확인한다. 새로고침 후 글이 남고 로그아웃 후 내 계정 화면이 닫히는지 확인한다.
 
-**롤백:** 배포 직후 문제가 생기면 Cloudflare에서 직전 샌드박스 배포로 되돌리고, GitHub Repository variable `UTIVERSE_BACKEND`를 `sandbox`로 돌린다. 웹 롤백은 DB/API를 막거나 기존 탭을 강제로 갱신하지 않는다. 롤백 목적으로 운영 DB를 초기화하지 않는다.
+## 계정 관리 후속
+
+- 비밀번호 변경을 제공하는 프로젝트에서는 Dashboard의 Email 제공자에서 **Require current password when changing password**를 켜 둔다. 양식은 현재 비밀번호를 보내고 Supabase Auth가 확인한다.
+- [ ] 배포 후 운영 테스트 계정에서 **설정 → 계정 · 안내 → 비밀번호 변경**을 연다. 틀린 현재 비밀번호가 거절되는지 확인한 뒤 올바른 비밀번호로 변경한다. 로그아웃 후 기존 비밀번호는 실패하고 새 비밀번호로 같은 프로필이 열리는지 확인한다.
+- 이메일 확인은 보류할 수 있다. 잊어버린 비밀번호의 재설정은 설정에서의 비밀번호 변경과 별개다. 이메일 복구 링크로 인증한 세션은 현재 비밀번호 확인이 면제된다. 재설정 화면을 제공하기 전에 [운영 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)와 링크 흐름을 검증한다. 기본 발송은 프로젝트 팀 주소로 제한된다.
+
+**롤백:** 배포 직후 문제가 생기면 DB 호환성을 확인하고 Cloudflare에서 마지막으로 정상 동작한 **Supabase 연결 배포본**으로 되돌린다. 웹 롤백은 DB/API를 막거나 기존 탭을 강제로 갱신하지 않는다. 운영 DB를 초기화하거나 샌드박스로 전환하지 않는다.

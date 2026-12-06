@@ -195,6 +195,39 @@ test("local email Auth persists profiles and enforces profile grants and ownersh
 		await expectStatus(200, aPath, { token: signedIn.access_token }),
 		[updated],
 	);
+
+	const newPassword = randomUUID();
+	const updatePassword = (body) => ({
+		method: "PUT",
+		body,
+		token: signedIn.access_token,
+	});
+	const missing = await expectStatus(
+		400,
+		"/auth/v1/user",
+		updatePassword({ password: newPassword }),
+	);
+	assert.equal(missing.error_code, "current_password_required");
+	const wrong = await expectStatus(
+		400,
+		"/auth/v1/user",
+		updatePassword({ password: newPassword, current_password: randomUUID() }),
+	);
+	assert.equal(wrong.error_code, "current_password_invalid");
+	await expectStatus(
+		200,
+		"/auth/v1/user",
+		updatePassword({ password: newPassword, current_password: a.credentials.password }),
+	);
+	await expectStatus(400, "/auth/v1/token?grant_type=password", {
+		method: "POST",
+		body: a.credentials,
+	});
+	const afterPasswordChange = await expectStatus(200, "/auth/v1/token?grant_type=password", {
+		method: "POST",
+		body: { ...a.credentials, password: newPassword },
+	});
+	assert.equal(await ownId(afterPasswordChange.access_token), a.profileId);
 });
 
 test("friendships are private and only accepted requests connect both skies", async () => {
@@ -432,6 +465,33 @@ function localOperator(sql) {
 		{ encoding: "utf8" },
 	).trim();
 }
+
+test("browser roles cannot execute public security definers or use the private schema", async () => {
+	assert.equal(
+		localOperator(`select p.oid::regprocedure
+			from pg_catalog.pg_proc p
+			where p.pronamespace = 'public'::regnamespace and p.prosecdef
+			and (has_function_privilege('anon', p.oid, 'EXECUTE')
+				or has_function_privilege('authenticated', p.oid, 'EXECUTE'))`),
+		"",
+	);
+	assert.equal(
+		localOperator(`select exists (select 1 from unnest(array['anon', 'authenticated']) as roles(role_name)
+			where has_schema_privilege(role_name, 'private', 'USAGE'))`),
+		"f",
+	);
+	const response = await fetch(`${url}/rest/v1/rpc/public_identities`, {
+		method: "POST",
+		headers: {
+			apikey: key,
+			"Content-Type": "application/json",
+			"Content-Profile": "private",
+		},
+		body: JSON.stringify({ profile_ids: [] }),
+	});
+	assert.equal(response.status, 406);
+	assert.equal((await response.json()).code, "PGRST106");
+});
 
 test("guest views deduplicate retries, protect the counter, and keep totals after expiry", async (t) => {
 	const owner = await signUp("조회수 검사");
