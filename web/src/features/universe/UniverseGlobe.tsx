@@ -2,6 +2,7 @@ import {
 	type CSSProperties,
 	type MouseEvent,
 	type PointerEvent,
+	type ReactNode,
 	useEffect,
 	useEffectEvent,
 	useId,
@@ -98,6 +99,7 @@ export function UniverseGlobe({
 	autoRotate,
 	focusProfileId,
 	revealTrails,
+	writeAction,
 }: GlobeSky & {
 	entryKey: string;
 	resumeView: boolean;
@@ -107,6 +109,7 @@ export function UniverseGlobe({
 	/** 튜토리얼 v2가 가리키는 우주선. 뒤쪽에 있으면 한 번 앞으로 돌려 둔다 */
 	focusProfileId?: string;
 	revealTrails?: readonly GlobeSky["profiles"][number][];
+	writeAction: (visiting: boolean) => ReactNode;
 }) {
 	const helpId = useId();
 	const navigate = useNavigate();
@@ -724,30 +727,33 @@ export function UniverseGlobe({
 						내 별 찾기
 					</button>
 				)}
-				{/* Figma 50:6604 「탐색하기」: 노란 원 + 쌍안경 → 랜덤/주변 탐색 */}
-				<button
-					type="button"
-					ref={telescopeRef}
-					className={styles.telescope}
-					data-tour="explore"
-					aria-disabled={flight !== null}
-					onClick={openExplore}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.8"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						aria-hidden="true"
+				<div className={styles.primaryActions}>
+					{/* Figma 50:6604 「탐색하기」: 노란 원 + 쌍안경 → 랜덤/주변 탐색 */}
+					<button
+						type="button"
+						ref={telescopeRef}
+						className={styles.telescope}
+						data-tour="explore"
+						aria-disabled={flight !== null}
+						onClick={openExplore}
 					>
-						<circle cx="5.5" cy="16" r="3.75" />
-						<circle cx="18.5" cy="16" r="3.75" />
-						<path d="M2 14.5 5.3 6a2 2 0 0 1 3.95.5V16m5.5 0V6.5A2 2 0 0 1 18.7 6l3.3 8.5M9.25 8h5.5" />
-					</svg>
-					탐색하기
-				</button>
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="1.8"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							aria-hidden="true"
+						>
+							<circle cx="5.5" cy="16" r="3.75" />
+							<circle cx="18.5" cy="16" r="3.75" />
+							<path d="M2 14.5 5.3 6a2 2 0 0 1 3.95.5V16m5.5 0V6.5A2 2 0 0 1 18.7 6l3.3 8.5M9.25 8h5.5" />
+						</svg>
+						탐색하기
+					</button>
+					{writeAction(flight !== null)}
+				</div>
 			</div>
 			<p className="sr-only" role="status">
 				{announcement}
