@@ -13,11 +13,11 @@ export function EventArtwork({
 	thumbnailClassName: string;
 }) {
 	const [failed, setFailed] = useState<string>();
-	const thumbnail = event.thumbnailJpeg;
+	const thumbnail = event.thumbnailUrl;
 	if (thumbnail && thumbnail !== failed) {
 		return (
 			<img
-				src={`data:image/jpeg;base64,${thumbnail}`}
+				src={thumbnail}
 				alt=""
 				className={thumbnailClassName}
 				decoding="async"

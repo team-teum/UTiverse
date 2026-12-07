@@ -19,6 +19,21 @@ function httpsUrl(value: unknown) {
 	}
 }
 
+function thumbnailUrl(webp: unknown): CommunityEvent["thumbnailUrl"] {
+	if (
+		typeof webp !== "string" ||
+		webp.length < 16 ||
+		webp.length > 10_668 ||
+		webp.length % 4 !== 0 ||
+		!/^[A-Za-z0-9+/]+={0,2}$/.test(webp)
+	)
+		return undefined;
+	const header = atob(webp.slice(0, 16));
+	if (header.startsWith("RIFF") && header.slice(8) === "WEBP") {
+		return `data:image/webp;base64,${webp}`;
+	}
+}
+
 function toEvent({
 	end_date,
 	time,
@@ -30,7 +45,6 @@ function toEvent({
 		link && typeof link === "object" && !Array.isArray(link) ? link : null;
 	const url = httpsUrl(source?.url);
 	const organizerUrl = httpsUrl(source?.organizerUrl);
-	const thumbnail = source?.thumbnailJpeg;
 	return {
 		...event,
 		endDate: end_date ?? undefined,
@@ -39,14 +53,9 @@ function toEvent({
 			url && typeof source?.label === "string"
 				? { label: source.label, url, organizerUrl }
 				: undefined,
-		thumbnailJpeg:
-			organizerUrl &&
-			typeof thumbnail === "string" &&
-			thumbnail.length <= 16000 &&
-			thumbnail.length % 4 === 0 &&
-			/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(thumbnail)
-				? thumbnail
-				: undefined,
+		thumbnailUrl: organizerUrl
+			? thumbnailUrl(source?.thumbnailWebp)
+			: undefined,
 		isExample: is_example,
 	};
 }

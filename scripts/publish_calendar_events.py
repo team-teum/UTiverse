@@ -210,18 +210,19 @@ with removed as (
 ), refreshed as (
   update public.events as event
   set description = coalesce(batch.description, ''),
-      link = (event.link - 'thumbnailJpeg') || jsonb_strip_nulls(jsonb_build_object('thumbnailJpeg', batch.image))
+      link = (event.link - 'thumbnailJpeg' - 'thumbnailWebp') || jsonb_strip_nulls(jsonb_build_object('thumbnailWebp', batch.image))
   from calendar_batch as batch
   where not batch.cancelled and batch.title is null and event.id = batch.id
     and event.host = batch.host and event.link ->> 'url' = batch.url
-    and (event.description, event.link ->> 'thumbnailJpeg') is distinct from
-        (coalesce(batch.description, ''), batch.image)
+    and (event.link ? 'thumbnailJpeg' or
+      (event.description, event.link ->> 'thumbnailWebp') is distinct from
+      (coalesce(batch.description, ''), batch.image))
   returning 1
 ), saved as (
   insert into public.events as existing (id, title, date, host, place, description, link)
   select batch.id, batch.title, batch.date, batch.host, '', coalesce(batch.description, ''),
     jsonb_strip_nulls(jsonb_build_object('label', '행사 공지 보기', 'url', batch.url,
-      'organizerUrl', batch.organizer_url, 'thumbnailJpeg', batch.image))
+      'organizerUrl', batch.organizer_url, 'thumbnailWebp', batch.image))
   from calendar_batch as batch
   where not batch.cancelled and batch.title is not null and not exists (
     select 1 from public.events as event

@@ -71,7 +71,7 @@ export function EventDetail() {
 			</Link>
 
 			<div
-				className={`${ui.panel} ${styles.cover}${event.thumbnailJpeg ? ` ${styles.thumbnailCover}` : ""}`}
+				className={`${ui.panel} ${styles.cover}${event.thumbnailUrl ? ` ${styles.thumbnailCover}` : ""}`}
 			>
 				<EventArtwork
 					event={event}

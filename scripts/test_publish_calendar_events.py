@@ -153,8 +153,10 @@ class CalendarPublicationTest(unittest.TestCase):
         Image.new("RGBA", (640, 480), (255, 0, 0, 120)).save(original, "PNG", exif=b"Exif\x00\x00")
         thumbnail = raster_thumbnail(original.getvalue())
         self.assertIsNotNone(thumbnail)
-        with Image.open(io.BytesIO(base64.b64decode(thumbnail))) as image:
-            self.assertEqual(image.format, "JPEG")
+        encoded = base64.b64decode(thumbnail)
+        self.assertLessEqual(len(encoded), 8_000)
+        with Image.open(io.BytesIO(encoded)) as image:
+            self.assertEqual(image.format, "WEBP")
             self.assertEqual(image.size, (320, 240))
             self.assertNotIn("exif", image.info)
         self.assertIsNone(raster_thumbnail(b"<svg xmlns='http://www.w3.org/2000/svg'/>"))

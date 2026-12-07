@@ -8,7 +8,7 @@ from urllib.parse import urljoin, urlsplit
 from calendar_sources import open_public
 
 MAX_IMAGE_BYTES = 1_250_000
-MAX_THUMBNAIL_BYTES = 12_000
+MAX_THUMBNAIL_BYTES = 8_000
 MAX_EXCERPT = 360
 # Skip the whole excerpt, not just the apparent contact string.
 CONTACT = re.compile(r"@|https?://|www\.|[0-9][0-9 ()-]{6,}[0-9]|(?:문의|연락처|신청 링크)\s*[:：]", re.I)
@@ -65,7 +65,7 @@ def raster_thumbnail(data):
             for limit in (320, 224, 160):
                 rgb.thumbnail((limit, limit))
                 encoded = io.BytesIO()
-                rgb.save(encoded, "JPEG", quality=66)
+                rgb.save(encoded, "WEBP", quality=72, method=6)
                 result = encoded.getvalue()
                 if len(result) <= MAX_THUMBNAIL_BYTES:
                     return base64.b64encode(result).decode("ascii")
