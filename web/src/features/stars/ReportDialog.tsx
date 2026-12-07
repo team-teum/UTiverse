@@ -1,5 +1,4 @@
 import { type FormEvent, useId, useState } from "react";
-import { usesSupabase } from "../../api/repository";
 import {
 	REPORT_REASONS,
 	type ReportInput,
@@ -107,11 +106,7 @@ export function ReportDialog({ what, onCancel, onSubmit }: ReportDialogProps) {
 						</p>
 					</div>
 				)}
-				<p className={styles.note}>
-					{usesSupabase
-						? "신고 내용은 운영자만 확인해요."
-						: "테스트 모드라 실제로 전달되지는 않아요."}
-				</p>
+				<p className={styles.note}>신고 내용은 운영자만 확인해요.</p>
 				{error && (
 					<p role="alert" className={styles.error}>
 						{error}

@@ -8,7 +8,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { useLocation } from "react-router-dom";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import { AuthDialog } from "./AuthDialog";
 
 const Feedback = createContext<{
@@ -32,10 +32,7 @@ export function ParticipationGate({ children }: { children: ReactNode }) {
 		scope: number;
 		message: string;
 	} | null>(null);
-	const scope = useSyncExternalStore(
-		repo.subscribe,
-		repo.readScope ?? (() => 0),
-	);
+	const scope = useSyncExternalStore(repo.subscribe, repo.readScope);
 	const feedback = {
 		message:
 			receipt?.key === key && receipt.scope === scope ? receipt.message : null,
@@ -54,7 +51,6 @@ export function ParticipationGate({ children }: { children: ReactNode }) {
 		};
 	}, [key]);
 	async function authorize() {
-		if (!usesSupabase) return true;
 		const session = await repo.getSession();
 		if (!active.current || entry.current !== key || waiting.current)
 			return false;

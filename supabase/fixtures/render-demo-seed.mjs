@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { exampleProfiles } from "../../web/src/api/sandboxExamples.ts";
+import { exampleProfiles } from "./example-neighbors.ts";
 
 const batch = "sandbox-neighbors";
 const epoch = Date.parse("2026-11-20T00:00:00Z");

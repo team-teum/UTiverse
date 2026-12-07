@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import ui from "../../components/Cosmic.module.css";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { formatStarDate } from "../../lib/dateFormat";
@@ -12,7 +12,6 @@ export function Notifications() {
 	const { data, error } = useRepositoryData(
 		"comment-notifications",
 		async () => {
-			if (!usesSupabase) return { items: [], profile: null };
 			const profile = await repo.getMyProfile();
 			return {
 				profile,
@@ -68,11 +67,7 @@ export function Notifications() {
 				</div>
 			)}
 			<div className={ui.panel}>
-				{!usesSupabase ? (
-					<p className={ui.empty}>
-						테스트 모드에서는 다른 사람의 알림을 받을 수 없어요.
-					</p>
-				) : error ? (
+				{error ? (
 					<p className={ui.empty} role="alert">
 						알림을 불러오지 못했어요.
 					</p>

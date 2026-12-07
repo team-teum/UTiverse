@@ -137,7 +137,7 @@ function toComment(row: CommentRow): Comment {
 	};
 }
 
-/** Shared local/hosted repository. Account data never falls back to the sandbox. */
+/** Shared local/hosted Supabase repository. */
 export function createSupabaseRepository(): Repository {
 	let swipePending = true;
 	let scope = 0;

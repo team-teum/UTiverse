@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import type {
 	BodyEdit,
 	Profile,
@@ -503,9 +503,9 @@ export function StarFeedDialog({
 					what={reporting.kind === "comment" ? "댓글" : "별"}
 					onCancel={() => setReporting(null)}
 					onSubmit={async (input) => {
-						const beforeSignIn = repo.readScope?.() ?? 0;
+						const beforeSignIn = repo.readScope();
 						if (!(await authorize())) return;
-						const scope = repo.readScope?.() ?? 0;
+						const scope = repo.readScope();
 						try {
 							await repo.report(reporting, input);
 						} catch (error) {
@@ -515,12 +515,7 @@ export function StarFeedDialog({
 							return;
 						}
 						setReporting(null);
-						setReported(
-							usesSupabase
-								? "신고를 접수했어요."
-								: "신고가 접수됐어요. (테스트 모드라 실제로 전달되지는 않아요)",
-							scope,
-						);
+						setReported("신고를 접수했어요.", scope);
 					}}
 				/>
 			)}

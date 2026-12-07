@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import type { FriendAction, FriendState, Friendship } from "../../api/types";
 import ui from "../../components/Cosmic.module.css";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
@@ -43,11 +43,7 @@ export function Friends() {
 					서로 친구가 되면 우주에서 별빛 자취로 이어져요.
 				</p>
 			</header>
-			{!usesSupabase ? (
-				<p className={ui.empty}>
-					테스트 모드에서는 친구 신청을 주고받을 수 없어요.
-				</p>
-			) : error ? (
+			{error ? (
 				<p role="alert" className={ui.empty}>
 					내 정보를 불러오지 못했어요.
 				</p>

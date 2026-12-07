@@ -1,6 +1,6 @@
-import { sandboxEvents } from "../../web/src/api/sandboxEvents.ts";
-import { exampleLocations } from "../../web/src/api/sandboxExamples.ts";
 import { REGIONS } from "../../web/src/lib/regions.ts";
+import { exampleLocations } from "./example-neighbors.ts";
+import { rehearsalEvents } from "./rehearsal-events.ts";
 
 const json = (value) =>
 	`'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
@@ -12,7 +12,7 @@ cross join lateral jsonb_array_elements_text(region.districts) as sub(name);`);
 	const locations = Object.entries(exampleLocations).map(
 		([profile_id, location]) => ({ profile_id, ...location }),
 	);
-	const events = sandboxEvents.map(({ endDate, isExample, ...event }) => ({
+	const events = rehearsalEvents.map(({ endDate, isExample, ...event }) => ({
 		...event,
 		end_date: endDate,
 		is_example: isExample,

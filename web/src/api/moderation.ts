@@ -28,12 +28,3 @@ export class ModerationError extends Error {
 		this.category = category;
 	}
 }
-
-/** 샌드박스 전용: 실제 AI 대신 정해진 문구로 팝업 흐름을 확인한다. */
-export function sandboxModeration(body: string): ModerationError | null {
-	if (body.includes("#거절테스트")) {
-		return new ModerationError("rejected", "identity_hate");
-	}
-	if (body.includes("#확인테스트")) return new ModerationError("pending");
-	return null;
-}

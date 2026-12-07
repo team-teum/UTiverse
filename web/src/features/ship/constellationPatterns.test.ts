@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { exampleProfiles } from "../../api/sandboxExamples.ts";
+import { exampleProfiles } from "../../../../supabase/fixtures/example-neighbors.ts";
 import { getConstellationPattern } from "./constellationPatterns.ts";
 
 describe("constellation presets", () => {

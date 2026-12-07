@@ -21,9 +21,6 @@ const REACTIONS: Record<
 	sparkle: { label: "반짝", emoji: "✨", tone: "lilac" },
 };
 
-// A sandbox repository always uses the same test profile for reactions.
-const readReactionScope = repo.readScope ?? (() => 0);
-
 /** 긍정 반응 5종. 개수만 보이고 누가 눌렀는지는 보이지 않는다. */
 export function ReactionBar({
 	starId,
@@ -33,7 +30,7 @@ export function ReactionBar({
 	tourTarget: boolean;
 }) {
 	const authorize = useParticipation();
-	const scope = useSyncExternalStore(repo.subscribe, readReactionScope);
+	const scope = useSyncExternalStore(repo.subscribe, repo.readScope);
 	const [summary, setSummary] = useState<{
 		starId: string;
 		scope: number;

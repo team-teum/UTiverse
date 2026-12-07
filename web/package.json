@@ -9,7 +9,6 @@
 	},
 	"scripts": {
 		"dev": "node scripts/dev-supabase.mjs",
-		"dev:sandbox": "vite --mode sandbox",
 		"build": "tsc -b && vite build",
 		"lint": "biome lint .",
 		"typecheck": "tsc -b",

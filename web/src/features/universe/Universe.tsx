@@ -6,7 +6,7 @@ import {
 	useState,
 } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import { PencilIcon } from "../../components/icons";
 import { Toast } from "../../components/Toast";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
@@ -170,7 +170,7 @@ export function Universe() {
 			{error ? writeAction(false) : null}
 			{writing && (
 				<WriteStarDialog
-					showAudienceCue={usesSupabase}
+					showAudienceCue
 					onClose={closeWriter}
 					onCreated={() => {
 						closeWriter();

@@ -1,11 +1,11 @@
-import type { CommunityEvent } from "./types";
+import type { CommunityEvent } from "../../web/src/api/types.ts";
 
 // 캘린더 행사 (샌드박스). 실제 DB 모드에서는 운영자가 events 테이블에 넣는다(prd.md 기능 H).
 // isExample: false 는 실제 기념일 또는 공개 기사·공지로 날짜를 확인한 행사.
 // isExample: true 는 일정이 확인되지 않아 테스트용으로 만든 행사. 화면에 '예시' 배지가 붙는다.
 // 팀이 커뮤니T와 실제 일정을 확인하면 여기를 고친다.
 
-export const sandboxEvents: CommunityEvent[] = [
+export const rehearsalEvents: CommunityEvent[] = [
 	{
 		id: "chingusai-677012",
 		title: "2026 친구사이 굿바이 송년회",

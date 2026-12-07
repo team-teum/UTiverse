@@ -20,7 +20,7 @@ interface Loaded<T> {
  */
 export function useRepositoryData<T>(key: string, load: () => Promise<T>) {
 	const currentVersion = useSyncExternalStore(repo.subscribe, getVersion);
-	const scopedKey = `${repo.readScope?.() ?? 0}:${key}`;
+	const scopedKey = `${repo.readScope()}:${key}`;
 	const requestKey = `${scopedKey}#${currentVersion}`;
 	const loadRef = useRef(load);
 	loadRef.current = load;

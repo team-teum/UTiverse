@@ -286,5 +286,5 @@ export interface Repository {
 	/** 화면 데이터 변경이 반영된 뒤 listener를 부른다. 반환값은 구독 해제 함수다. */
 	subscribe(listener: () => void): () => void;
 	/** 계정 전환 시 이전 계정의 조회 결과를 재사용하지 않는다. */
-	readScope?(): number;
+	readScope(): number;
 }

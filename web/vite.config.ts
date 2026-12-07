@@ -3,8 +3,6 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ command, mode }) => {
 	const hosted = command === "build";
-	const sandbox = mode === "sandbox";
-	if (hosted && sandbox) throw new Error("Sandbox is development-only.");
 	if (hosted) {
 		const env = loadEnv(mode, process.cwd(), [
 			"VITE_SUPABASE_",
@@ -32,7 +30,6 @@ export default defineConfig(({ command, mode }) => {
 	return {
 		plugins: [react()],
 		define: {
-			"import.meta.env.USES_SUPABASE": JSON.stringify(!sandbox),
 			"import.meta.env.HOSTED_SUPABASE": JSON.stringify(hosted),
 		},
 	};

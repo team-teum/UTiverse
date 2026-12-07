@@ -1,6 +1,6 @@
-import type { Identity } from "../lib/identity";
-import type { Look } from "../pixel/look";
-import type { MyLocation } from "./types";
+import type { MyLocation } from "../../web/src/api/types.ts";
+import type { Identity } from "../../web/src/lib/identity.ts";
+import type { Look } from "../../web/src/pixel/look.ts";
 
 // 샌드박스 예시 우주선 (SPECIFICATION 6.1, prd.md 6장 '시드 콘텐츠')
 // - 전부 지어낸 인물·이야기다. 실제 사람·지역을 특정할 수 있는 내용은 넣지 않는다.

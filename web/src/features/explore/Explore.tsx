@@ -74,7 +74,7 @@ export function Explore() {
 		"location",
 		() => repo.getMyLocation(),
 	);
-	const drawEntry = `${repo.readScope?.() ?? 0}:${entry}`;
+	const drawEntry = `${repo.readScope()}:${entry}`;
 	const asked = params.get("mode");
 	const mode: Mode =
 		asked === "random" || asked === "nearby" || asked === "similar"

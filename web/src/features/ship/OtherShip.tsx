@@ -5,7 +5,7 @@ import {
 	useNavigationType,
 	useParams,
 } from "react-router-dom";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { FriendRequest } from "../friends/Friends";
 import { ShipPage } from "./ShipPage";
@@ -47,7 +47,7 @@ export function OtherShip() {
 			profile={profile}
 			myProfileId={me?.id ?? ""}
 			profileAction={
-				usesSupabase && me && me.id !== profile.id ? (
+				me && me.id !== profile.id ? (
 					profile.isExample ? (
 						<p className={styles.profileNote}>
 							예시 우주선에는 친구 신청을 보낼 수 없어요.

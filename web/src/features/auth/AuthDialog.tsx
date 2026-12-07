@@ -5,7 +5,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { repo, usesSupabase } from "../../api/repository";
+import { repo } from "../../api/repository";
 import { AssetImage } from "../../components/AssetImage";
 import { IdentityPicker } from "../../components/IdentityPicker";
 import { ModalDialog } from "../../components/ModalDialog";
@@ -29,7 +29,6 @@ interface AuthDialogProps {
 
 /**
  * 회원가입·로그인 창 하나 (prd.md 기능 A). 가입하면 바로 로그인 상태.
- * 기본은 메모리 샌드박스이며 로컬 개발에서만 계정 저장을 시험할 수 있다.
  */
 export function AuthDialog({
 	initialMode = "signup",
@@ -169,9 +168,8 @@ export function AuthDialog({
 		}
 	}
 
-	const authPending = usesSupabase && busy;
 	function dismiss() {
-		if (!authPending) onSkip();
+		if (!busy) onSkip();
 	}
 
 	if (identityNotSaved) {
@@ -209,14 +207,14 @@ export function AuthDialog({
 					className={ui.close}
 					aria-label="닫기"
 					onClick={dismiss}
-					disabled={authPending}
+					disabled={busy}
 				>
 					<AssetImage assetKey="icon.close" alt="" fallback="×" />
 				</button>
 			</div>
 			{intro && <p className={ui.text}>{intro}</p>}
 
-			<fieldset className={styles.tabs} disabled={authPending}>
+			<fieldset className={styles.tabs} disabled={busy}>
 				<legend className="sr-only">가입 또는 로그인</legend>
 				<button
 					type="button"
@@ -281,7 +279,7 @@ export function AuthDialog({
 									type="email"
 									value={email}
 									autoComplete="username"
-									spellCheck={usesSupabase ? false : undefined}
+									spellCheck={false}
 									inputMode="email"
 									placeholder="test@example.com"
 									onChange={(e) => {
@@ -317,9 +315,7 @@ export function AuthDialog({
 				<p className={styles.notice}>
 					{import.meta.env.HOSTED_SUPABASE
 						? "이메일은 로그인에만 쓰며 확인 메일은 보내지 않아요. 다른 곳과 다른 비밀번호를 써 주세요."
-						: usesSupabase
-							? "로컬 테스트예요. 테스트 이메일과 새 비밀번호만 써 주세요. 계정은 이 기기의 로컬 서버에 저장돼요."
-							: "테스트 모드예요. 실제 계정은 만들어지지 않고 새로고침하면 사라져요. 평소 쓰는 비밀번호는 넣지 마세요."}
+						: "로컬 테스트예요. 테스트 이메일과 새 비밀번호만 써 주세요. 계정은 이 기기의 로컬 서버에 저장돼요."}
 				</p>
 				{error && (
 					<p className={ui.error} role="alert">
@@ -346,7 +342,7 @@ export function AuthDialog({
 							type="button"
 							className={ui.ghost}
 							onClick={dismiss}
-							disabled={authPending}
+							disabled={busy}
 						>
 							나중에 할게요
 						</button>

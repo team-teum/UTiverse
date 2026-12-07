@@ -4,11 +4,6 @@
 	padding: 0 calc(18 * var(--dp)) calc(32 * var(--dp));
 }
 
-.state {
-	padding: 2rem 1rem;
-	text-align: center;
-}
-
 .heading {
 	margin: 0;
 	font-size: var(--text-heading);
