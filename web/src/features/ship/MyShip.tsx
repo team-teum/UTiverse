@@ -29,9 +29,13 @@ export function MyShip() {
 	return (
 		<>
 			{error ? (
-				<p className="scaffold-screen">내 우주선을 불러오지 못했어요.</p>
+				<p className="screen-message" role="alert">
+					내 우주선을 불러오지 못했어요.
+				</p>
 			) : me === undefined ? (
-				<p className="scaffold-screen">불러오는 중…</p>
+				<p className="screen-message" role="status">
+					불러오는 중…
+				</p>
 			) : me ? (
 				<OwnedShip key={me.id} me={me} />
 			) : (

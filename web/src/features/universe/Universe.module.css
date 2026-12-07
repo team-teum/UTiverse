@@ -31,6 +31,11 @@
 	padding-block: 1rem;
 }
 
+.scene > p {
+	margin: 0;
+	text-align: center;
+}
+
 .emptyActions {
 	display: flex;
 	flex-wrap: wrap;
@@ -85,10 +90,6 @@
 @container app-frame (width >= 64rem) {
 	.screen {
 		padding-inline: clamp(2.5rem, 5cqi, 6rem);
-	}
-
-	.scene > p {
-		text-align: center;
 	}
 
 	.writeBar {

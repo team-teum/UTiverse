@@ -55,10 +55,18 @@ export function OtherShip() {
 	);
 
 	if (profileError !== undefined) {
-		return <p className="scaffold-screen">우주선을 불러오지 못했어요.</p>;
+		return (
+			<p className="screen-message" role="alert">
+				우주선을 불러오지 못했어요.
+			</p>
+		);
 	}
 	if (loading && profile === undefined) {
-		return <p className="scaffold-screen">불러오는 중…</p>;
+		return (
+			<p className="screen-message" role="status">
+				불러오는 중…
+			</p>
+		);
 	}
 	if (!profile) {
 		return (

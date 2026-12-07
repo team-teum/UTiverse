@@ -78,6 +78,16 @@ html {
 	padding: 2rem 1.5rem;
 }
 
+.screen-message {
+	box-sizing: border-box;
+	display: grid;
+	place-content: safe center;
+	min-block-size: 100%;
+	margin: 0;
+	padding: 1.5rem;
+	text-align: center;
+}
+
 .sr-only {
 	position: absolute;
 	inline-size: 1px;
