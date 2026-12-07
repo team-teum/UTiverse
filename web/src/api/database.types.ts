@@ -416,6 +416,15 @@ export type Database = {
 			};
 		};
 		Functions: {
+			comment_push_settings: {
+				Args: {
+					action: string;
+					auth_key?: string;
+					public_key?: string;
+					push_endpoint?: string;
+				};
+				Returns: boolean;
+			};
 			change_friendship: {
 				Args: { other_id: string; action: string };
 				Returns: undefined;

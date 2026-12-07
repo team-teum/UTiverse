@@ -1099,7 +1099,8 @@ test("comment notifications go to the right accounts and are private", async () 
 	};
 	const inbox = "/rest/v1/comment_notifications";
 	const params = new URLSearchParams({
-		select: "recipient_id,comment_id,star_id,kind,created_at,is_read,comment:comments!inner(star:stars!inner(profile_id))",
+		select:
+			"recipient_id,comment_id,star_id,kind,created_at,is_read,comment:comments!inner(star:stars!inner(profile_id))",
 		order: "created_at,comment_id",
 	});
 	const readInbox = `${inbox}?${params}`;
@@ -1118,6 +1119,66 @@ test("comment notifications go to the right accounts and are private", async () 
 			assert.ok(Number.isFinite(Date.parse(created_at)));
 			return data;
 		});
+	const settings = "/rest/v1/rpc/comment_push_settings";
+	const claim = "/rest/v1/rpc/claim_comment_push";
+	const pushSettings = (account, action, fields = {}) => ({
+		method: "POST",
+		token: token(account),
+		body: { action, ...fields },
+	});
+	const subscription = (name) => ({
+		push_endpoint: `https://web.push.apple.com/${name}-${randomUUID()}`,
+		public_key: `B${"a".repeat(86)}`,
+		auth_key: "b".repeat(22),
+	});
+	const ownerDevice = subscription("owner");
+	const guestDevice = subscription("guest");
+	await expectPermissionDenied(settings, {
+		method: "POST",
+		body: { action: "status" },
+	});
+	await expectPermissionDenied(claim, {
+		method: "POST",
+		token: token(owner),
+		body: {},
+	});
+	assert.equal(
+		await expectStatus(200, settings, pushSettings(owner, "status")),
+		false,
+	);
+	await expectStatus(
+		400,
+		settings,
+		pushSettings(owner, "enable", {
+			...ownerDevice,
+			push_endpoint: "https://web.push.apple.com.invalid/endpoint",
+		}),
+	);
+	assert.equal(
+		await expectStatus(
+			200,
+			settings,
+			pushSettings(owner, "enable", ownerDevice),
+		),
+		true,
+	);
+	await expectStatus(409, settings, pushSettings(other, "enable", ownerDevice));
+	assert.equal(
+		await expectStatus(
+			200,
+			settings,
+			pushSettings(guest, "enable", guestDevice),
+		),
+		true,
+	);
+	assert.equal(
+		await expectStatus(200, settings, pushSettings(other, "disable")),
+		false,
+	);
+	assert.equal(
+		await expectStatus(200, settings, pushSettings(owner, "status")),
+		true,
+	);
 	const ownComment = await add(owner);
 	assert.deepEqual(await list(owner), []);
 	const first = await add(guest);
@@ -1175,4 +1236,33 @@ test("comment notifications go to the right accounts and are private", async () 
 	});
 	assert.ok(!(await list(owner)).some((item) => item.comment_id === both));
 	assert.ok(!(await list(guest)).some((item) => item.comment_id === both));
+
+	// Advance fixtures past the dispatch delay without sleeping or touching other accounts.
+	localOperator(`update private.comment_push_devices set checked_at = now() - interval '1 minute'
+		where recipient_id in ('${owner.profileId}', '${guest.profileId}');
+		update public.comment_notifications set created_at = now() - interval '30 seconds'
+		where star_id = '${star.id}';`);
+	const claimed = () =>
+		localOperator(`set role service_role;
+		select endpoint from public.claim_comment_push() order by endpoint;`)
+			.split("\n")
+			.filter((line) => line.startsWith("https://"));
+	assert.deepEqual(claimed(), [
+		guestDevice.push_endpoint,
+		ownerDevice.push_endpoint,
+	]);
+	assert.deepEqual(claimed(), []);
+	assert.equal(
+		await expectStatus(200, settings, pushSettings(owner, "disable")),
+		false,
+	);
+	await expectStatus(204, "/auth/v1/logout?scope=local", {
+		method: "POST",
+		token: token(guest),
+	});
+	assert.equal(
+		localOperator(`select count(*) from private.comment_push_devices
+		where recipient_id in ('${owner.profileId}', '${guest.profileId}')`),
+		"0",
+	);
 });

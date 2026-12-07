@@ -12,6 +12,7 @@ import { AuthDialog } from "../auth/AuthDialog";
 import { ChangePasswordDialog } from "../auth/ChangePasswordDialog";
 import { LocationDialog } from "../explore/LocationDialog";
 import { LocationVisibilitySwitch } from "../explore/LocationVisibilitySwitch";
+import { CommentPushSettings } from "./CommentPushSettings";
 import { ProfileEditor } from "./ProfileEditor";
 import styles from "./Settings.module.css";
 
@@ -236,6 +237,10 @@ export function Settings() {
 						: "로컬 테스트예요. 변경 내용은 이 기기의 테스트 서버에 저장돼요."}
 				</p>
 			</section>
+
+			{session && /iPhone/.test(navigator.userAgent) && (
+				<CommentPushSettings key={session.email} />
+			)}
 
 			{dialog === "location" && (
 				<LocationDialog

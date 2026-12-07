@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#171027" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/assets/app-icon-192.png" />
+		<title>유T버스 알림 테스트</title>
+		<style>
+			:root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; background: #171027; color: #fff; }
+			main { max-inline-size: 30rem; margin: 2rem auto; padding: 1rem; }
+			label { display: block; }
+			input, button { box-sizing: border-box; max-inline-size: 100%; min-block-size: 44px; padding: .5rem .75rem; font: inherit; }
+			button { margin: .75rem .25rem .25rem 0; }
+			:focus-visible { outline: 3px solid #b8e6ff; outline-offset: 3px; }
+		</style>
+		<script type="module" src="/client.js"></script>
+	</head>
+	<body>
+		<main>
+			<h1>유T버스 알림 테스트</h1>
+			<section id="inbox" hidden>
+				<h2>테스트 알림함</h2>
+				<p>알림을 눌러 도착할 화면이에요. 실제 알림과 계정은 연결하지 않아요.</p>
+				<a href="/">테스트 설정으로 돌아가기</a>
+			</section>
+			<section id="pilot" aria-label="테스트 설정">
+				<p>이 기기에만 테스트 알림을 보내요. 잠금 화면에 앱 이름과 아이콘이 보일 수 있어요.</p>
+				<p id="setup"></p>
+				<label for="pairing">테스트 코드</label>
+				<input id="pairing" type="password" autocomplete="off" maxlength="32" />
+				<div>
+					<button id="enable" type="button" disabled>이 기기에서 알림 받기</button>
+					<button id="disable" type="button" disabled>테스트 알림 끄기</button>
+				</div>
+				<p id="status" role="status"></p>
+			</section>
+		</main>
+	</body>
+</html>

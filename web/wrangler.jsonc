@@ -2,7 +2,12 @@
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "utiverse",
 	"compatibility_date": "2026-11-16",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "./worker/commentPush.mjs",
+	"triggers": { "crons": ["* * * * *"] },
 	"assets": {
+		"binding": "ASSETS",
+		"run_worker_first": ["/api/comment-push"],
 		"directory": "./dist",
 		"not_found_handling": "single-page-application"
 	}
