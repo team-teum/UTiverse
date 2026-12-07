@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import type { CommunityEvent } from "../../api/types";
-import { AssetImage } from "../../components/AssetImage";
 import ui from "../../components/Cosmic.module.css";
+import styles from "./Calendar.module.css";
 import { formatDay } from "./calendarDates";
+import { EventArtwork } from "./EventArtwork";
 import { EventSourceLinks } from "./EventSourceLinks";
-import { EVENT_ICON, kindOf } from "./eventLook";
+import { OrganizerSocialLinks } from "./OrganizerSocialLinks";
 import { useEventBookmark } from "./useEventBookmark";
 
 export function EventCard({
@@ -21,17 +22,22 @@ export function EventCard({
 		toggle,
 	} = useEventBookmark(event.id);
 
-	const kind = kindOf(event);
 	const announcement = event.link;
 
 	return (
 		<article className={ui.event} aria-labelledby={`event-${event.id}`}>
-			<AssetImage assetKey={EVENT_ICON[kind]} alt="" className={ui.eventIcon} />
+			<EventArtwork
+				event={event}
+				fallbackClassName={ui.eventIcon}
+				thumbnailClassName={styles.eventThumbnail}
+			/>
 			<div className={ui.eventBody}>
 				<div className={ui.eventHeading}>
 					<div>
 						<h3 id={`event-${event.id}`} className={ui.eventTitle}>
-							{event.title}
+							<Link to={`/calendar/${event.id}`} className={ui.eventLink}>
+								{event.title}
+							</Link>
 							{event.isExample && <span className={ui.badge}>예시</span>}
 						</h3>
 						{announcement?.organizerUrl && (
@@ -58,8 +64,7 @@ export function EventCard({
 					<EventSourceLinks
 						host={event.host}
 						organizerUrl={announcement.organizerUrl}
-						announcementUrl={announcement.url}
-						title={event.title}
+						announcement={{ url: announcement.url, title: event.title }}
 					/>
 				) : (
 					<>
@@ -81,22 +86,19 @@ export function EventCard({
 								{event.place}
 							</span>
 						</p>
-						<p className={ui.eventHost}>
-							<span className="sr-only">주최: </span>
-							{event.host}
-						</p>
+						<div className={`${ui.eventHost} ${styles.sourceLinks}`}>
+							<span>
+								<span className="sr-only">주최: </span>
+								{event.host}
+							</span>
+							<OrganizerSocialLinks host={event.host} />
+						</div>
 					</>
 				)}
 				{bookmarkError && (
 					<p className={ui.empty} role="alert">
 						{bookmarkError}
 					</p>
-				)}
-				{kind !== "day" && !announcement?.organizerUrl && (
-					<Link to={`/calendar/${event.id}`} className={ui.eventLink}>
-						더 알아보기 <span aria-hidden="true">&gt;</span>
-						<span className="sr-only">: {event.title}</span>
-					</Link>
 				)}
 			</div>
 		</article>

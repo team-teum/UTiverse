@@ -17,11 +17,15 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Install the thumbnail decoder
+        run: |
+          python3 -m venv "$RUNNER_TEMP/calendar-venv"
+          "$RUNNER_TEMP/calendar-venv/bin/pip" install --only-binary=:all: Pillow==13.0.0
       - name: Sync public events and confirmed cancellations
         env:
           SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}
@@ -52,12 +56,13 @@ jobs:
           command -v psql >/dev/null || { echo 'Postgres client unavailable on runner.' >&2; exit 1; }
           db() { psql -XqAt --set=ON_ERROR_STOP=1 --dbname="$SUPABASE_SESSION_DB_URL" "$@"; }
           if ! db -c "copy (select host, link ->> 'url' from public.events
-            where id ~ '^calendar-feed-[0-9a-f]{64}$' and date >= (now() at time zone 'Asia/Seoul')::date
+            where (id ~ '^calendar-feed-[0-9a-f]{64}$' or id in ('chingusai-677012', 'chingusai-676954'))
+              and date >= (now() at time zone 'Asia/Seoul')::date
             order by date, id) to stdout with (format csv)" > "$tracked" 2>/dev/null; then
             echo 'Could not read upcoming calendar events. Check the DB connection.' >&2
             exit 1
           fi
-          env -u SUPABASE_SESSION_DB_URL python3 -B scripts/publish_calendar_events.py "$batch" --tracked "$tracked"
+          env -u SUPABASE_SESSION_DB_URL "$RUNNER_TEMP/calendar-venv/bin/python" -B scripts/publish_calendar_events.py "$batch" --tracked "$tracked"
           if [[ ! -f "$batch" ]]; then exit 0; fi
           if ! count=$(db < "$batch" 2>/dev/null); then
             echo 'Could not sync events. Check the DB connection and inspect errors privately.' >&2

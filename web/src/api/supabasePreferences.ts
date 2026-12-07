@@ -30,6 +30,7 @@ function toEvent({
 		link && typeof link === "object" && !Array.isArray(link) ? link : null;
 	const url = httpsUrl(source?.url);
 	const organizerUrl = httpsUrl(source?.organizerUrl);
+	const thumbnail = source?.thumbnailJpeg;
 	return {
 		...event,
 		endDate: end_date ?? undefined,
@@ -37,6 +38,14 @@ function toEvent({
 		link:
 			url && typeof source?.label === "string"
 				? { label: source.label, url, organizerUrl }
+				: undefined,
+		thumbnailJpeg:
+			organizerUrl &&
+			typeof thumbnail === "string" &&
+			thumbnail.length <= 16000 &&
+			thumbnail.length % 4 === 0 &&
+			/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(thumbnail)
+				? thumbnail
 				: undefined,
 		isExample: is_example,
 	};

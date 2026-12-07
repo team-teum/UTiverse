@@ -30,6 +30,20 @@
 	object-fit: contain;
 }
 
+.thumbnailCover {
+	aspect-ratio: 2 / 1;
+	min-block-size: 0;
+	overflow: hidden;
+}
+
+.coverArt {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
+}
+
 .date {
 	position: absolute;
 	inset-block-start: 12px;
@@ -58,7 +72,8 @@
 	gap: 8px;
 }
 
-.facts p {
+.facts p,
+.organizer {
 	display: flex;
 	gap: 10px;
 	margin: 0;
@@ -92,6 +107,18 @@
 	color: #e6e0ff;
 	font-size: var(--text-small);
 	line-height: 1.75;
+}
+
+.excerpt {
+	margin: 0;
+	padding-inline-start: 0.75rem;
+	border-inline-start: 2px solid var(--color-stroke);
+	overflow-wrap: anywhere;
+}
+
+.officialNotice {
+	justify-self: start;
+	min-block-size: 44px;
 }
 
 .about .example {

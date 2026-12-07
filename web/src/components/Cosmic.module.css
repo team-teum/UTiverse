@@ -190,6 +190,8 @@
 }
 
 .event {
+	position: relative;
+	isolation: isolate;
 	display: grid;
 	grid-template-columns: 2.5rem minmax(0, 1fr);
 	gap: 0.625rem;
@@ -284,16 +286,19 @@
 }
 
 .eventLink {
-	display: inline-flex;
-	gap: 0.25em;
-	align-items: center;
-	justify-self: start;
-	min-block-size: 44px;
-	min-inline-size: 44px;
-	color: var(--color-lavender-light);
-	font-size: var(--text-small);
-	text-decoration: underline;
+	color: inherit;
 	text-underline-offset: 0.18em;
+}
+
+.eventLink::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+}
+
+.event :is(a:not(.eventLink), button) {
+	position: relative;
+	z-index: 1;
 }
 
 /* 책갈피 리본 (Figma 책갈피 108:1062) */

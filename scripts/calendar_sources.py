@@ -23,13 +23,20 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def fetch(url):
+def open_public(url):
     request = Request(url, headers={"User-Agent": USER_AGENT})
-    with build_opener(NoRedirect()).open(request, timeout=10) as response:
+    return build_opener(NoRedirect()).open(request, timeout=10)
+
+
+def fetch(url, *, include_headers=False):
+    with open_public(url) as response:
         body = response.read(MAX_RESPONSE + 1)
         if len(body) > MAX_RESPONSE:
             raise ValueError("응답 크기 제한을 넘었어요.")
-        return body.decode(response.headers.get_content_charset() or "utf-8-sig")
+        text = body.decode(response.headers.get_content_charset() or "utf-8-sig")
+        if include_headers:
+            return text, ",".join(response.headers.get_all("X-Robots-Tag", []))
+        return text
 
 
 def read_robots(url):

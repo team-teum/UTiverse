@@ -93,11 +93,9 @@ MVP는 카테고리별 아이템 조합 대신 **완성형 우주선·캐릭터 
 
 ### 3.6 캘린더 행사 이미지 (S15)
 
-| 키 규칙 | 파일 경로 규칙 | 표시 크기·비율 | 메모 |
-|---|---|---|---|
-| `event.<행사id>` | `web/public/assets/events/<행사id>.png` | 목록 썸네일 72×72(1:1), 상세 상단 402×226(16:9) — 1:1 원본을 가운데 기준으로 잘라 씀 | DB `events.image_asset_key`에 키를 넣는다(예: `event.trans-march-2026`). 파일이 없으면 달력 아이콘이 들어간 기본 이미지 |
+공식 공지의 미리 보기 이미지는 [캘린더 발행 작업](./CALENDAR_DISCOVERY.md)에서 작은 JPEG로 변환해 사용한다. 별도 에셋 키를 만들지 않는다. 목록은 정사각형 썸네일을, 상세는 원본 비율을 유지한 표지를 보여 준다. 사용할 수 있는 미리 보기가 없으면 종류별 기본 아이콘을 쓴다.
 
-Figma의 캘린더 이미지([49:6666](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=49-6666), [49:6326](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=49-6326), [51:7019](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=51-7019))는 **다른 서비스 화면 캡처(레퍼런스)** 라 에셋으로 쓰지 않는다. 실제 행사 포스터를 쓸 때는 주최 측 사용 허락을 받는다.
+Figma의 캘린더 이미지([49:6666](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=49-6666), [49:6326](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=49-6326), [51:7019](https://www.figma.com/design/aje3Gr9X9WnOsbhpabuHKB/?node-id=51-7019))는 **다른 서비스 화면 캡처(레퍼런스)** 라 에셋으로 쓰지 않는다. 행사 포스터 전체를 별도 배포용 에셋으로 등록할 때는 주최 측 사용 허락을 받는다.
 
 ### 3.7 폰트
 

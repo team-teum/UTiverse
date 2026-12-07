@@ -156,6 +156,8 @@ export interface CommunityEvent {
 	tags: string[];
 	/** A reviewed announcement with an organizer URL uses the compact linked layout. */
 	link?: { label: string; url: string; organizerUrl?: string };
+	/** JPEG bytes re-encoded by the calendar publisher, not an external URL. */
+	thumbnailJpeg?: string;
 	/** 실제 일정이 확인되지 않은 행사 → '예시' 배지 (prd.md Q7) */
 	isExample: boolean;
 }
