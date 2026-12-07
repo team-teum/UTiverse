@@ -3,6 +3,7 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type ReactNode,
+	useCallback,
 	useEffect,
 	useEffectEvent,
 	useId,
@@ -16,6 +17,7 @@ import type { GlobeSky } from "../../api/types";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useReducedMotion } from "../../lib/motion";
 import { reportTourAction } from "../tour/tourStore";
+import { DistantStarfield } from "./DistantStarfield";
 import { GlobeTrail } from "./GlobeTrail";
 import {
 	blendRotation,
@@ -31,6 +33,14 @@ import { startIdleRotation } from "./idleRotation";
 import styles from "./UniverseGlobe.module.css";
 
 const STEP = Math.PI / 8;
+const SKY_TURN_RATIO = 0.28;
+const DRAG_RADIANS_PER_PIXEL = -Math.PI / 450;
+const FLICK_WINDOW_MS = 140;
+const RELEASE_PAUSE_MS = 100;
+const MIN_FLICK_SPEED = 0.12;
+const COAST_MS = 900;
+// The same turn as a 24px drag: 9.6° at most, even after a fast flick.
+const COAST_TRAVEL_PX = 24;
 const KEYBOARD_ZOOM_STEP = 1.1;
 const FLIGHT_MS = 680;
 const TRAIL_FOCUS_MS = 800;
@@ -54,6 +64,7 @@ type VisitTrigger = { profileId: string; starId?: string } | "telescope";
 
 interface GlobeView {
 	rotation: Rotation;
+	skyRotation: Rotation;
 	scale: number;
 	trigger?: VisitTrigger;
 }
@@ -83,7 +94,9 @@ interface Drag {
 	x: number;
 	y: number;
 	rotation: Rotation;
+	skyRotation: Rotation;
 	moved: boolean;
+	samples: { x: number; y: number; time: number }[];
 }
 
 /** 실제 구면 좌표를 투영한다. 점 하나 = 프로필 하나, 뒤쪽 점은 앞에 올 때만 선택된다. */
@@ -120,6 +133,11 @@ export function UniverseGlobe({
 	const handleRef = useRef<HTMLButtonElement>(null);
 	const telescopeRef = useRef<HTMLButtonElement>(null);
 	const dragRef = useRef<Drag | null>(null);
+	const coastFrame = useRef(0);
+	const stopCoast = useCallback(() => {
+		window.cancelAnimationFrame(coastFrame.current);
+		coastFrame.current = 0;
+	}, []);
 	const suppressClick = useRef(false);
 	const [origin] = useState(
 		() =>
@@ -135,6 +153,9 @@ export function UniverseGlobe({
 			? NO_ROTATION
 			: facePoint(spherePoint(ownSlot, profiles.length));
 	});
+	const [skyRotation, setSkyRotation] = useState(
+		() => origin?.skyRotation ?? NO_ROTATION,
+	);
 	const rotationRef = useRef(rotation);
 	rotationRef.current = rotation;
 	const [readyReveal, setReadyReveal] = useState<typeof revealTrails>();
@@ -151,6 +172,7 @@ export function UniverseGlobe({
 	} | null>(null);
 	const [announcement, setAnnouncement] = useState("");
 	function frameRotation(to: Rotation, duration: number, onFinish: () => void) {
+		stopCoast();
 		reframing.current?.cancel();
 		const from = rotationRef.current;
 		let frame = 0;
@@ -200,8 +222,30 @@ export function UniverseGlobe({
 		if (revealTrails) return frameTrails(revealTrails);
 	}, [revealTrails]);
 	useLayoutEffect(() => {
-		if (reducedMotion) reframing.current?.finish();
-	}, [reducedMotion]);
+		if (reducedMotion) {
+			stopCoast();
+			reframing.current?.finish();
+		}
+	}, [reducedMotion, stopCoast]);
+
+	useEffect(() => {
+		const listeners = new AbortController();
+		const options = { capture: true, passive: true, signal: listeners.signal };
+		for (const event of [
+			"pointerdown",
+			"keydown",
+			"wheel",
+			"focusin",
+			"visibilitychange",
+		]) {
+			document.addEventListener(event, stopCoast, options);
+		}
+		window.addEventListener("blur", stopCoast, options);
+		return () => {
+			listeners.abort();
+			stopCoast();
+		};
+	}, [stopCoast]);
 	// 손가락 안내(튜토리얼 격): 한 번 돌려 보면 다시 나오지 않는다 (샌드박스는 새로고침하면 처음부터)
 	const [showSwipeHint, setShowSwipeHint] = useState(!swipedOnce);
 	function hideSwipeHint() {
@@ -211,6 +255,7 @@ export function UniverseGlobe({
 
 	function adjustCamera(factor: number) {
 		if (zoomRef.current || dragRef.current || zoom.isPinching()) return false;
+		stopCoast();
 		reframing.current?.cancel();
 		hideSwipeHint();
 		zoom.zoomBy(factor);
@@ -335,8 +380,8 @@ export function UniverseGlobe({
 
 	useLayoutEffect(() => {
 		const trigger = rotation === origin?.rotation ? origin.trigger : undefined;
-		rememberView(viewerId, entryKey, { rotation, scale, trigger });
-	}, [entryKey, origin, rotation, scale, viewerId]);
+		rememberView(viewerId, entryKey, { rotation, skyRotation, scale, trigger });
+	}, [entryKey, origin, rotation, skyRotation, scale, viewerId]);
 
 	function handleVisitClick(
 		event: MouseEvent<HTMLAnchorElement>,
@@ -371,14 +416,24 @@ export function UniverseGlobe({
 		if (!starId && startVisitFlight(profile, event.currentTarget, trigger)) {
 			event.preventDefault();
 		} else {
-			rememberView(viewerId, entryKey, { rotation, scale, trigger });
+			rememberView(viewerId, entryKey, {
+				rotation,
+				skyRotation,
+				scale,
+				trigger,
+			});
 		}
 	}
 
 	function openExplore() {
 		if (zoomRef.current) return;
 		// 돌아오면 같은 방향과 「탐색하기」 버튼 초점을 되살린다.
-		rememberView(viewerId, entryKey, { rotation, scale, trigger: "telescope" });
+		rememberView(viewerId, entryKey, {
+			rotation,
+			skyRotation,
+			scale,
+			trigger: "telescope",
+		});
 		navigate("/explore");
 	}
 
@@ -386,7 +441,7 @@ export function UniverseGlobe({
 		profile: GlobeSky["profiles"][number],
 		trigger: VisitTrigger,
 	) {
-		rememberView(viewerId, entryKey, { rotation, scale, trigger });
+		rememberView(viewerId, entryKey, { rotation, skyRotation, scale, trigger });
 		navigate(profile.id === viewerId ? "/me" : `/ship/${profile.id}`, {
 			state: VISIT_STATE,
 		});
@@ -468,7 +523,7 @@ export function UniverseGlobe({
 	function rotateWithKey(direction: (typeof DIRECTIONS)[number]) {
 		if (zoomRef.current) return;
 		reframing.current?.cancel();
-		setRotation((current) => rotateBy(current, direction.yaw, direction.pitch));
+		turnManually(direction.yaw, direction.pitch);
 		setAnnouncement(`우주를 ${direction.name} 돌렸어요.`);
 		reportTourAction("globe-drag");
 	}
@@ -503,7 +558,9 @@ export function UniverseGlobe({
 			x: event.clientX,
 			y: event.clientY,
 			rotation,
+			skyRotation,
 			moved: false,
+			samples: [{ x: event.clientX, y: event.clientY, time: event.timeStamp }],
 		};
 		// 원래 누른 링크/버튼이 capture해야 짧은 탭의 native click이 유지된다.
 		const target =
@@ -516,8 +573,13 @@ export function UniverseGlobe({
 		zoom.move(event);
 		const drag = dragRef.current;
 		if (!drag || drag.pointerId !== event.pointerId) return;
-		const dx = event.clientX - drag.x;
-		const dy = event.clientY - drag.y;
+		const { clientX: x, clientY: y, timeStamp: time } = event;
+		drag.samples = drag.samples.filter(
+			(sample) => time - sample.time <= FLICK_WINDOW_MS,
+		);
+		drag.samples.push({ x, y, time });
+		const dx = x - drag.x;
+		const dy = y - drag.y;
 		if (!drag.moved && Math.hypot(dx, dy) < 6) return;
 		if (!drag.moved) {
 			drag.moved = true;
@@ -528,16 +590,76 @@ export function UniverseGlobe({
 			// 뒤쪽으로 이동하는 링크에 초점이 남지 않게 한다.
 			handleRef.current?.focus({ preventScroll: true });
 		}
-		setRotation(
-			rotateBy(drag.rotation, (-dx * Math.PI) / 450, (-dy * Math.PI) / 450),
+		turnManually(
+			dx * DRAG_RADIANS_PER_PIXEL,
+			dy * DRAG_RADIANS_PER_PIXEL,
+			drag,
 		);
+	}
+
+	function turnManually(
+		yaw: number,
+		pitch: number,
+		from?: Pick<GlobeView, "rotation" | "skyRotation">,
+	) {
+		setRotation((current) => rotateBy(from?.rotation ?? current, yaw, pitch));
+		if (!reducedMotion) {
+			setSkyRotation((current) =>
+				rotateBy(
+					from?.skyRotation ?? current,
+					yaw * SKY_TURN_RATIO,
+					pitch * SKY_TURN_RATIO,
+				),
+			);
+		}
+	}
+
+	function coastAfterDrag(drag: Drag, releasedAt: number) {
+		if (reducedMotion) return;
+		const last = drag.samples.at(-1);
+		const first = drag.samples.find(
+			(sample) => releasedAt - sample.time <= FLICK_WINDOW_MS,
+		);
+		if (
+			!first ||
+			!last ||
+			last.time <= first.time ||
+			releasedAt - last.time >= RELEASE_PAUSE_MS
+		)
+			return;
+		const dx = last.x - first.x;
+		const dy = last.y - first.y;
+		const distance = Math.hypot(dx, dy);
+		if (distance < MIN_FLICK_SPEED * Math.max(8, releasedAt - first.time))
+			return;
+		const coastX = (dx / distance) * COAST_TRAVEL_PX;
+		const coastY = (dy / distance) * COAST_TRAVEL_PX;
+		const releaseX = last.x - drag.x;
+		const releaseY = last.y - drag.y;
+		const start = performance.now();
+		function tick(now: number) {
+			const t = Math.min(1, (now - start) / COAST_MS);
+			// Integrated smoothstep: drift from 0 to 1, slowing to a stop.
+			const drift = 2 * t - 2 * t ** 3 + t ** 4;
+			turnManually(
+				(releaseX + coastX * drift) * DRAG_RADIANS_PER_PIXEL,
+				(releaseY + coastY * drift) * DRAG_RADIANS_PER_PIXEL,
+				drag,
+			);
+			coastFrame.current = t < 1 ? window.requestAnimationFrame(tick) : 0;
+		}
+		coastFrame.current = window.requestAnimationFrame(tick);
 	}
 
 	function endGesture(event: PointerEvent<HTMLDivElement>) {
 		zoom.end(event);
-		if (dragRef.current?.pointerId === event.pointerId) {
+		const drag = dragRef.current;
+		if (drag && drag.pointerId === event.pointerId) {
 			if (event.type !== "pointerup") suppressClick.current = true;
-			else if (dragRef.current.moved) setAnnouncement("우주를 돌렸어요.");
+			else if (drag.moved) {
+				setAnnouncement("우주를 돌렸어요.");
+				coastAfterDrag(drag, event.timeStamp);
+			}
 			dragRef.current = null;
 		}
 		if (!dragRef.current && !zoom.isPinching()) setDragging(false);
@@ -562,6 +684,10 @@ export function UniverseGlobe({
 	return (
 		<div
 			className={`${styles.view} ${dragging ? styles.dragging : ""}`}
+			onClickCapture={(event) => {
+				// Keyboard or assistive activation may dispatch a click without a pointer.
+				if (event.detail === 0) stopCoast();
+			}}
 			onPointerMove={moveDrag}
 			onPointerUp={endGesture}
 			onPointerCancel={endGesture}
@@ -580,6 +706,9 @@ export function UniverseGlobe({
 			<div
 				className={`${styles.stage}${flight ? ` ${styles.flightStage}` : ""}`}
 			>
+				<DistantStarfield
+					rotation={reducedMotion ? NO_ROTATION : skyRotation}
+				/>
 				<div
 					ref={globeRef}
 					className={styles.globe}

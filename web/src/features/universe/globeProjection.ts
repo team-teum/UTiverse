@@ -85,7 +85,10 @@ export function blendRotation(
 	});
 }
 
-function rotatePoint(point: ReturnType<typeof spherePoint>, q: Rotation) {
+export function rotatePoint(
+	point: ReturnType<typeof spherePoint>,
+	q: Rotation,
+) {
 	// 쿼터니언으로 점을 돌린다 (행렬 꼴)
 	const { w, x: qx, y: qy, z: qz } = q;
 	const x =
