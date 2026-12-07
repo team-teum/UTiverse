@@ -77,6 +77,40 @@ class CalendarPublicationTest(unittest.TestCase):
             self.assertIn('"공개 행사, ""상영"""', path.read_text())
             self.assertNotIn("not imported", path.read_text())
 
+    def test_communit_newsletter_requires_a_named_event_and_one_adjacent_full_date(self):
+        host = "커뮤니T"
+        url = "https://communit.stibee.com/p/8/"
+        head = f"""<head><meta property="og:url" content="{url}">
+          <meta property="og:title" content="T나는 뉴스레터 #008 커뮤니T &lt;보증금 나이트&gt;">
+          <meta property="og:description" content="소식지 전체 소개"></head>"""
+        format_issue = '<div class="stb-container-full">{}</div>'
+        event = '<div>커뮤니T &lt;보증금 나이트&gt;</div>'
+        date_line = '<div><span>일시: 2030년 </span><span>4월 2일 화요일 오후 6시</span></div>'
+        body = head + "<body>" + format_issue.format(event + date_line)
+        change = event_change(host, url, body, TODAY)
+        self.assertEqual((change.title, change.day, change.description, change.image),
+                         ("보증금 나이트", "2030-04-02", None, None))
+        self.assertIsNone(event_change(host, url, body, date(2030, 4, 3)))
+        self.assertIsNone(event_change(host, url, body, TODAY, robots_header="noindex"))
+        self.assertIsNone(event_change(host, url + "extra", body, TODAY))
+        for content in (
+            date_line, event + date_line * 2, event + date_line.replace("2030년 ", ""),
+            event + date_line.replace("일시:", "신청 마감:"),
+            event + date_line.replace("화요일", "월요일"),
+            event + "<div>다른 행사</div>" + date_line,
+            event + date_line.replace("화요일", "~ 4월 3일"),
+        ):
+            with self.subTest(content=content):
+                self.assertIsNone(event_change(host, url, head + format_issue.format(content), TODAY))
+
+    def test_ddingdong_notice_still_needs_structured_date_and_matching_organizer(self):
+        host = "띵동"
+        url = "https://ddingdong.kr/notice/?bmode=view&idx=123"
+        self.assertIsNone(event_change(host, url, "<p>2030-04-02에 열려요.</p>", TODAY))
+        self.assertIsNone(event_change(host, url, page(EVENT), TODAY))
+        change = event_change(host, url, page({**EVENT, "organizer": {"name": host}}), TODAY)
+        self.assertEqual((change.host, change.day, change.organizer_url), (host, "2030-04-02", "https://ddingdong.kr/"))
+
     def test_uses_publisher_description_and_only_same_origin_image(self):
         event = {**EVENT, "description": "함께 영화를 보는 행사입니다.", "image": "/a.jpg"}
         change = event_change(HOST, URL, page(event), TODAY)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare calendar updates from the three official listings and tracked events."""
+"""Prepare calendar updates from official listings and tracked events."""
 
 from __future__ import annotations
 
@@ -19,12 +19,14 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from calendar_previews import excerpt, fetch_thumbnail, image_url
-from calendar_sources import SOURCES, USER_AGENT, announcements, fetch, read_robots
+from calendar_sources import COMMUNITY_NEWSLETTER, SOURCES, USER_AGENT, announcements, fetch, newsletter_event, read_robots
 
 ORGANIZERS = {
     "한국레즈비언상담소": "https://lsangdam.org/",
     "친구사이": "https://chingusai.net/xe/",
     "제주퀴어프라이드": "https://www.jejuqueerpride.org/",
+    "띵동": "https://ddingdong.kr/",
+    "커뮤니T": COMMUNITY_NEWSLETTER,
 }
 KST = timezone(timedelta(hours=9))
 MAX_TRACKED_PER_SOURCE = 3
@@ -71,7 +73,7 @@ class StructuredData(HTMLParser):
             if (attrs.get("name") or "").lower() in ("robots", USER_AGENT.lower().split("/")[0]):
                 self.robots.update(re.findall(r"[a-z-]+", attrs["content"].lower()))
             key = (attrs.get("property") or "").lower()
-            if key in {"og:url", "og:description", "og:image"}:
+            if key in {"og:url", "og:title", "og:description", "og:image"}:
                 self.metadata.setdefault(key, set()).add(attrs["content"])
 
     def single_metadata(self, key):
@@ -163,6 +165,15 @@ def event_change(host, url, body, today, *, tracked=False, robots_header=""):
         if tracked and statuses == {CANCELLED}:
             return EventChange(event_id, None, None, host, url, organizer_url, True)
         return None  # Mixed current and cancelled metadata cannot safely change the calendar.
+    elif host == "커뮤니T" and not statuses:
+        if not canonical or robots & {"noindex", "none"}:
+            return None
+        event = newsletter_event(body, parsed.single_metadata("og:title"))
+        if event is None or event[1] < today:
+            return None
+        title, start = event
+        # Issue-level previews can refer to other material, not to the event itself.
+        return EventChange(event_id, title, start.isoformat(), host, url, organizer_url, False)
     elif len(matches) != 1:
         return None
     else:

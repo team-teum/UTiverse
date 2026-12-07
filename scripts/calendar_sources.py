@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fetch and parse the fixed official announcement listings."""
 
+import re
+from datetime import date
 from html.parser import HTMLParser
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urljoin, urlsplit
@@ -10,10 +12,13 @@ from xml.etree import ElementTree
 
 USER_AGENT = "UTiverseCalendarPilot/0.1"
 MAX_RESPONSE = 2 * 1024 * 1024
+COMMUNITY_NEWSLETTER = "https://communit.stibee.com/"
 SOURCES = {
     "한국레즈비언상담소": "https://lsangdam.org/notice/feed/",
     "친구사이": "https://chingusai.net/xe/subscription",
     "제주퀴어프라이드": "https://www.jejuqueerpride.org/",
+    "띵동": "https://ddingdong.kr/rss",
+    "커뮤니T": COMMUNITY_NEWSLETTER,
 }
 
 
@@ -75,9 +80,12 @@ class ListingLinks(HTMLParser):
 
 def announcements(listing, body):
     source = urlsplit(listing)
-    if source.path == "/notice/feed/":
+    if source.path in ("/notice/feed/", "/rss"):
         rss = ElementTree.fromstring(body)
-        entries = [(item.findtext("link"), item.findtext("title")) for item in rss.findall("./channel/item")]
+        channel = rss.find("channel") if rss.tag == "rss" else None
+        if channel is None:
+            raise ValueError("RSS 채널을 찾지 못했어요.")
+        entries = [(item.findtext("link"), item.findtext("title")) for item in channel.findall("item")]
     else:
         parser = ListingLinks()
         parser.feed(body)
@@ -103,10 +111,16 @@ def announcements(listing, body):
             if prefix != source.path or not (post_id.isascii() and post_id.isdecimal()):
                 continue
             canonical = post._replace(path=path, query="", fragment="").geturl()
-        elif source.path == "/":
+        elif listing == COMMUNITY_NEWSLETTER:
+            path = post.path.rstrip("/")
+            if re.fullmatch(r"/p/[0-9]+", path) is None:
+                continue
+            canonical = post._replace(path=path + "/", query="", fragment="").geturl()
+        elif source.path in ("/", "/rss"):
+            board_path = "/notice/" if source.path == "/rss" else "/"
             query = parse_qs(post.query)
             ids = query.get("idx", [])
-            if post.path != "/" or query.get("bmode") != ["view"] or len(ids) != 1:
+            if post.path != board_path or query.get("bmode") != ["view"] or len(ids) != 1:
                 continue
             if not (ids[0].isascii() and ids[0].isdecimal()):
                 continue
@@ -116,6 +130,85 @@ def announcements(listing, body):
                 continue
             canonical = post._replace(query="", fragment="").geturl()
         posts.setdefault(canonical, title)
-    if not posts:
+    # 띵동's site-wide RSS may have no recent posts from its notice board.
+    if not posts and source.path != "/rss":
         raise ValueError("공지 링크를 찾지 못했어요. 원본이나 페이지 형식이 바뀌었는지 확인하세요.")
     return posts
+
+
+class NewsletterLines(HTMLParser):
+    """Read text lines in the Stibee issue, not the page UI or the signup form."""
+
+    BREAKS = {"div", "p", "br", "td", "h1", "h2", "h3", "li"}
+
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.hidden = False
+        self.parts = []
+        self.lines = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "div":
+            if self.depth:
+                self.depth += 1
+            elif "stb-container-full" in (dict(attrs).get("class") or "").split():
+                self.depth = 1
+        if self.depth:
+            if tag in self.BREAKS:
+                self.end_line()
+            if tag in {"script", "style"}:
+                self.hidden = True
+
+    def handle_endtag(self, tag):
+        if self.depth:
+            if tag in self.BREAKS:
+                self.end_line()
+            if tag == "div":
+                self.depth -= 1
+            if tag in {"script", "style"}:
+                self.hidden = False
+
+    def handle_data(self, data):
+        if self.depth and not self.hidden:
+            self.parts.append(data)
+
+    def end_line(self):
+        line = " ".join("".join(self.parts).split())
+        if line:
+            self.lines.append(line)
+        self.parts.clear()
+
+
+def newsletter_event(body, issue_title):
+    # A named single-event issue plus one labeled date adjacent to that same event.
+    # Never use the mailing date, application deadlines, or unrelated dates in prose.
+    headline = re.fullmatch(r"T나는 뉴스레터 #[0-9]+ [^<>]*커뮤니T\s*<([^<>]{1,200})>", issue_title or "")
+    if not headline:
+        return None
+    title = headline[1].strip()
+    if not title or not title.isprintable():
+        return None
+    parser = NewsletterLines()
+    parser.feed(body)
+    parser.close()
+    dates = [(i, line) for i, line in enumerate(parser.lines) if re.match(r"일시\s*:", line)]
+    if len(dates) != 1:
+        return None
+    i, line = dates[0]
+    if i == 0 or f"<{title}>" not in parser.lines[i - 1]:
+        return None
+    day = re.fullmatch(
+        r"일시\s*:\s*([0-9]{4})년\s*([0-9]{1,2})월\s*([0-9]{1,2})일"
+        r"(?:\s*([월화수목금토일])요일)?(?:\s*(?:오전|오후)?\s*[0-9]{1,2}시(?:\s*[0-9]{1,2}분)?)?",
+        line,
+    )
+    if not day:
+        return None
+    try:
+        start = date(int(day[1]), int(day[2]), int(day[3]))
+    except ValueError:
+        return None
+    if day[4] and day[4] != "월화수목금토일"[start.weekday()]:
+        return None
+    return title, start
