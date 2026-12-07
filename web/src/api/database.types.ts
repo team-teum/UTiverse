@@ -17,7 +17,6 @@ export type Database = {
 					kind: string;
 					recipient_id: string;
 					star_id: string;
-					star_owner_id: string;
 				};
 				ComputedFields: never;
 				Insert: {
@@ -27,7 +26,6 @@ export type Database = {
 					kind: string;
 					recipient_id: string;
 					star_id: string;
-					star_owner_id: string;
 				};
 				Update: {
 					comment_id?: string;
@@ -36,7 +34,6 @@ export type Database = {
 					kind?: string;
 					recipient_id?: string;
 					star_id?: string;
-					star_owner_id?: string;
 				};
 				Relationships: [
 					{
