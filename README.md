@@ -1,19 +1,20 @@
 # 유T버스
 
-트랜스젠더·젠더퀴어와 성별을 탐색하는 사람이 별(짧은 글)을 남기고 서로의 별자리를 읽는 공간입니다. [제품 원칙](docs/PRODUCT.md)
+우리가 우리일 수 있는 곳
+[제품 원칙](docs/PRODUCT.md)
 
 ## 개발 시작
 
-Docker를 실행하고 [.nvmrc](.nvmrc)의 Node.js 버전을 사용합니다. 저장소 루트에서 시작합니다.
+Docker를 실행하고 최신 **Node.js 26.x**를 사용합니다. 저장소 루트에서 시작합니다.
 
 ```sh
-npx --yes supabase@3.5.0 start
+npx --yes supabase start
 cd web
 npm ci
 npm run dev
 ```
 
-개발 서버는 로컬 Supabase에 연결합니다. 예시 이웃·리허설 일정은 로컬 시드에 포함됩니다. 로컬 DB를 다시 만들려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요. **로컬 테스트 데이터가 지워집니다.**
+개발 서버는 로컬 Supabase에 연결합니다. 예시 이웃·리허설 일정은 로컬 시드에 포함됩니다. 로컬 DB를 다시 만들려면 저장소 루트에서 `npx --yes supabase db reset`을 실행하세요. **로컬 테스트 데이터가 지워집니다.**
 
 ## 확인과 배포
 
