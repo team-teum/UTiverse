@@ -2,16 +2,14 @@ import type { MyLocation } from "../../web/src/api/types.ts";
 import type { Identity } from "../../web/src/lib/identity.ts";
 import type { Look } from "../../web/src/pixel/look.ts";
 
-// 샌드박스 예시 우주선 (SPECIFICATION 6.1, prd.md 6장 '시드 콘텐츠')
+// 예시 이웃 시드 원본
 // - 전부 지어낸 인물·이야기다. 실제 사람·지역을 특정할 수 있는 내용은 넣지 않는다.
 // - 막 자신을 탐색하기 시작한 트랜스젠더·젠더퀴어가 읽는다는 전제로 썼다.
-// - 테스트 전에 팀이 읽고 승인한다(prd.md 6장). 고칠 때는 이 파일만 바꾸면 된다.
-// - 이 데이터는 DB가 아니라 앱 코드에 들어가 빌드된다. 페이지를 열 때마다 메모리로 읽혀
-//   새로고침하면 처음 상태로 돌아온다. 실제 DB 모드에서는 supabase/seed.sql로 옮긴다.
-// 날짜는 '오늘로부터 며칠 전'으로 적는다(열 때마다 오늘 기준으로 계산).
+// - 변경은 팀이 읽고 승인한다. render-demo-seed.mjs와 render-rehearsal-data.mjs가 이 원본을 읽는다.
+// 날짜는 시드 생성기가 기준일로부터 며칠 전인지 계산한다.
 
 /**
- * 예시 우주선의 가상 위치(prd.md 6장: "예시 우주선의 위치는 가상으로 설정되어 있어요").
+ * 예시 우주선의 가상 위치. 특정 가능한 디테일은 쓰지 않는다.
  * 서울 관악구·경기 구리시를 고르면 세 궤도가 모두 채워진다. visible=false 인 둘은 주변 탐색에 안 나온다.
  */
 export const exampleLocations: Record<string, MyLocation> = {

@@ -61,7 +61,7 @@ function getRandomDraw(entry: string): RandomDraw {
 }
 
 /**
- * S05~S08 탐색. 토글은 주소의 mode만 바꾸고 가운데 내용만 바뀐다(prd.md 기능 C).
+ * 탐색 토글은 주소의 mode를 바꾸고 가운데 내용만 갱신한다.
  * 기본: 위치가 있으면 주변, 없으면 랜덤.
  */
 export function Explore() {

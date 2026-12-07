@@ -17,7 +17,7 @@ interface LocationDialogProps {
 
 /**
  * S07 내 위치 등록 (Figma 47:7231 「Modal / 내 위치 등록」).
- * 시·도 → 시·군·구만 고른다. 주소·좌표·위치 권한은 쓰지 않는다(prd.md 기능 D).
+ * 시·도 → 시·군·구만 고른다. 주소·좌표·위치 권한은 쓰지 않는다.
  * "현재 위치로 찾기"는 이번 MVP에서 뺐다.
  */
 export function LocationDialog({

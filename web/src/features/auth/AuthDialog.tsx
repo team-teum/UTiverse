@@ -28,7 +28,7 @@ interface AuthDialogProps {
 }
 
 /**
- * 회원가입·로그인 창 하나 (prd.md 기능 A). 가입하면 바로 로그인 상태.
+ * 회원가입·로그인 창 하나. 가입하면 바로 로그인 상태.
  */
 export function AuthDialog({
 	initialMode = "signup",

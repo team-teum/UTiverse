@@ -10,7 +10,7 @@ interface ModalDialogProps {
 	children: ReactNode;
 }
 
-/** 앱 프레임 안(#overlay-root)에 그린다. 검은 여백까지 덮지 않는다(SPECIFICATION 4장). */
+/** 앱 프레임 안(#overlay-root)에 그린다. 검은 여백까지 덮지 않는다. */
 export function ModalDialog({
 	variant,
 	labelledBy,

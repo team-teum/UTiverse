@@ -1,45 +1,40 @@
-# 운영·인수인계 원칙
-
-새 운영자가 이전 담당자의 개인 계정, 로컬 환경, 구두 설명 없이 배포·장애 확인·권한 인계를 할 수 있어야 한다. 아래는 Supabase 전환 시 적용할 운영 기준이다. 현재 배포 설정과 전환 단계는 [Supabase 공개 전환 체크리스트](./SUPABASE_RELEASE.md)를 따른다.
+# 운영·인수인계
 
 ## 소유권
 
-- GitHub 저장소, Cloudflare 계정·Worker·도메인, Supabase 조직·프로젝트, 지원 메일은 팀이 관리한다. 결제·도메인 갱신도 팀이 맡는다. 개인 계정을 공유하지 않고 각 담당자에게 필요한 권한을 부여한다. 가능하면 관리자 권한을 가진 팀원이 두 명 이상 있도록 한다.
-- 인수인계 시 새 담당자가 각 서비스, 결제, 도메인 DNS, 지원 메일함에 접근할 수 있는지 확인한다. 새 담당자가 배포 기록을 읽고, 로컬 DB를 다시 만들고, 배포된 앱을 확인한 뒤 이전 담당자의 접근 권한을 회수한다. 이전 담당자에게 묶인 자동화 자격 증명은 교체하고 이전 값을 폐기한다.
+GitHub, Cloudflare, Supabase, 지원 메일과 결제·도메인 갱신은 팀이 관리한다. 현재 Cloudflare Worker는 초기 운영자의 계정에 있다. 인수인계 시 새 담당자가 각 서비스와 지원 메일함에 접근해 배포 기록을 읽고 앱을 확인한 뒤, 이전 담당자 권한을 회수하고 그 사람에게 묶인 자격 증명을 교체한다. 개인 계정을 공유하지 않는다. 가능하면 관리자 두 명을 둔다.
 
-## 배포 경로는 하나
+## 배포와 롤백
 
-- 운영 배포는 GitHub Actions가 담당한다. 같은 워크플로에서 **로컬 DB 계약 테스트 → 호스팅 DB 마이그레이션 → Cloudflare 배포** 순서로 실행한다. 앞 단계가 실패하면 뒤 단계는 실행하지 않는다. 동일한 DB에 Supabase의 별도 GitHub 자동 배포를 함께 켜지 않는다.
-- 운영 마이그레이션 연결은 실행 환경에서 검증한 한 가지 방법만 설정한다. IPv6 직접 연결과 IPv4 세션 풀러를 자동으로 오가지 않는다. 앱은 개발·운영 모두 Supabase를 사용한다. Supabase 장애나 설정 누락은 별도 저장소로 전환하지 않고 오류로 드러낸다.
-- 장애 때는 Actions 로그와 서비스 상태를 먼저 확인한다. 롤백은 담당자가 DB와 이전 웹 버전의 호환성을 확인한 뒤 결정한다. DB 초기화는 롤백이 아니다. 테스트 데이터 초기화는 배포와 분리하고, 실제 사용자 데이터를 받기 전에 호스팅 초기화 정책을 끝낸다.
+- [CI / Deploy](../.github/workflows/ci.yml)가 유일한 운영 배포 경로다. `main` push에서 로컬 DB 계약 테스트와 웹 검사·빌드 후 **호스팅 DB 마이그레이션 → Cloudflare Worker 배포**를 실행한다. 실패하면 다음 단계로 진행하지 않는다. Actions에서 `main`의 **Run workflow**는 DB 계약·웹 검사와 마이그레이션 드라이런만 수행한다(운영 쓰기나 Worker 배포 없음). Supabase의 별도 GitHub 배포는 켜지 않는다.
+- 장애 때는 Actions 로그와 서비스 상태부터 확인한다. 웹을 롤백하기 전에 현재 DB/API와 이전 웹의 호환성을 확인한다. 예를 들어 댓글 알림의 `star_owner_id`를 제거한 DB에서는 해당 컬럼을 읽던 웹으로 되돌리지 않는다. 운영 DB 초기화는 롤백이 아니다. 앱은 로컬·운영 모두 Supabase만 사용하며 연결 실패 시 다른 저장소로 전환하지 않는다.
+- 배포는 로컬 리허설 데이터를 복사하지 않는다. 예시 이웃 재등록이 필요하면 DB 담당자가 내용을 확인한 [`sandbox-neighbors.sql`](../supabase/fixtures/sandbox-neighbors.sql)만 운영 SQL Editor에서 실행한다. 이 시드는 Auth 계정을 만들지 않는다.
 
-## Data API 권한
+## 설정과 비밀
 
-- Data API에는 `public`만 노출하고 브라우저 역할에 `private` 스키마의 `USAGE`를 주지 않는다. RLS를 우회해야 하는 구현은 `private`에 두고, 공개 RPC는 호출자 권한으로 정의한다. 익명 조회수와 공개 요약은 의도적으로 로그인 없이 호출할 수 있고, 계정 변경 함수는 로그인한 호출자의 권한을 서버에서 확인한다.
-- 보안 마이그레이션 배포 후 Security Advisor의 0028·0029와 공개 Data API를 확인한다. `rls_auto_enable()`은 브라우저 호출 권한만 제거하며 DDL 이벤트 트리거는 유지한다.
-- `public.reactions`와 `private.star_view_visits`의 RLS 정책이 비어 있는 것은 의도적이다. 브라우저에 원시 행을 허용하지 않고, 필요한 집계·쓰기만 전용 함수로 제공한다.
+| 위치 | 설정 |
+|---|---|
+| GitHub Actions Secrets | `SUPABASE_SESSION_DB_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
+| GitHub Actions Variables | `VITE_SUPABASE_URL`(Project URL), `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPPORT_EMAIL` |
+| Cloudflare 운영 Worker Secrets | 선택형 [Web Push 설정](WEB_PUSH.md). 운영 DB 접속 URI는 Worker에 전달하지 않는다. |
 
-## 인덱스 점검
+- Supabase Dashboard **Connect → Session pooler → URI**에서 운영 프로젝트의 IPv4 세션 풀러(`*.pooler.supabase.com:5432`, `postgres.<project-ref>`, `/postgres`)를 선택한다. DB 비밀번호를 URL 인코딩이 필요한 경우에만 인코딩해 넣고 별도 쿼리 매개변수는 붙이지 않는다. Dashboard에서 SSL을 강제한다. IPv6 직접 연결이나 Transaction pooler로 자동 전환하지 않는다.
+- 브라우저에는 `sb_publishable_…` 공개 키만 전달한다. 비밀 값(DB URI, 서비스 키 등)은 Git·브라우저 환경 변수·로그·채팅에 넣지 않는다. 운영자 복구 자료는 팀 비밀번호 관리자에 둔다.
 
-- `comment_notifications`의 `(star_id, comment_id)` 외래 키에는 별도 인덱스를 두지 않는다. 기존 기본 키는 `comment_id`로 시작하며, PostgreSQL은 이 열로 후보를 찾고 `star_id`를 확인한다. 실제 운영 지연이 관측될 때 실행 계획을 다시 확인한다.
-- 사용 횟수 0만으로 인덱스를 삭제하지 않는다. 계정·글·행사 삭제 연쇄 처리, 답글 재연결, 알림 조회, 조회수 중복 제한처럼 초기 운영에서 빈도가 낮은 경로가 사용한다.
+## Supabase 설정과 배포 후 확인
 
-## 캘린더 행사 자동 게시
-
-- [캘린더 자동 게시 안내](./CALENDAR_DISCOVERY.md)에 따라 지정한 세 단체의 로그인 없이 열리는 공식 공지에서 개최일과 주최가 명시된 행사만 자동 게시한다. 새 담당자는 Actions의 최근 실행과 공개 캘린더를 확인하고, 제외 요청이 오면 소스와 게시된 행사를 정리한다.
+- **Data API:** 노출 스키마는 `public`만 둔다. 브라우저 역할에 `private` 스키마 `USAGE`를 부여하지 않는다. 공개 RPC는 호출자 권한을 쓰고 RLS 우회 구현은 `private`에 둔다. 보안 변경 후 [Security Advisor](https://supabase.com/dashboard/project/_/advisors/security)의 0028·0029 및 공개 API를 확인한다. `rls_auto_enable()`의 DDL 트리거는 유지하되 브라우저 실행은 막는다.
+- **Authentication:** 이메일·비밀번호 로그인만 지원한다. 익명 Auth 가입·이메일 확인은 끄고 비밀번호 최소 길이는 8자 이상으로 둔다. Email 제공자의 **Require current password when changing password**를 켠다. **URL Configuration**의 Site URL은 운영 앱 HTTPS 주소로 설정하고 불필요한 localhost·와일드카드 리디렉션을 제거한다. 이메일 주소만으로 소유권을 판단하지 않는다.
+- **배포 확인:** 비로그인 창에서 우주와 공개 글을 연다. Auth·권한 변경 시 서로 다른 테스트 계정으로 가입·로그인, 글 작성·두 번째 계정의 댓글, 수신자만 보는 알림과 올바른 댓글 링크, 새로고침·로그아웃을 확인한다. 테스트 데이터는 확인 후 정리한다.
+- **비밀번호 확인:** 운영 테스트 계정으로 틀린 현재 비밀번호가 거절되는지, 정상 변경 후 이전 암호로는 로그인할 수 없는지 확인한다. 잊어버린 비밀번호 재설정은 별개이며 [운영 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)와 이메일 링크 흐름을 확인하기 전에는 재설정·이메일 확인을 확대하지 않는다. 기본 메일 발송은 프로젝트 팀 주소로 제한된다.
+- **DB 점검:** 자주 읽지 않는 인덱스라도 삭제 연쇄 처리에 필요할 수 있으므로 사용 횟수 0만으로 삭제하지 않는다. `comment_notifications`의 `(star_id, comment_id)` FK는 `comment_id`로 시작하는 기본 키로 후보를 찾을 수 있다. 실제 지연이 있으면 실행 계획을 먼저 확인한다.
 
 ## 신고 검토
 
-- 신고 사유는 검토의 출발점이다. 운영자는 메모와 신고 당시 본문을 함께 읽는다. ‘그루밍’, ‘차별’, ‘아웃팅’ 같은 단어만으로 위반을 판단하지 않는다. 정체성 표현, 성교육, 피해 경험 공유 자체는 위반이 아니다.
-- 메모와 신고 당시 본문은 검토에 필요한 운영자만 확인한다. 신고 내용을 다른 사람에게 전달할 때는 실명·연락처·타인의 정체성을 그대로 옮기지 않는다.
+- Supabase Dashboard의 `public.reports`에서 사유(`reason`), 선택 메모(`details`), 신고 당시 본문(`reported_body`)을 함께 확인한다. 메모와 스냅샷은 필요한 운영자만 읽는다. 다른 사람과 공유할 때 실명·연락처·타인의 정체성을 그대로 옮기지 않는다.
+- 신고 사유는 출발점이다. ‘그루밍’, ‘차별’, ‘아웃팅’ 같은 단어만으로 위반을 판단하지 않는다. 정체성 표현·성교육·피해 경험 공유 자체는 위반이 아니다. 계정 삭제 요청은 앱에 안내한 지원 메일에서 처리한다.
 
-## 배포 비밀은 한곳에
+## 예약 작업
 
-| 값 | 보관 위치와 기준 |
-|---|---|
-| Cloudflare 배포 토큰, Supabase 마이그레이션에 필요한 자격 증명 | GitHub Actions 저장소 Secrets에 모으고 각 단계에 필요한 값만 전달한다. 배포 워크플로는 `main`에서만 DB 접속 및 배포 단계를 실행한다. 저장소 Secrets 자체에 브랜치 제한이 있는 것은 아니다. 배포 승인이나 대상 분리가 필요해지면 GitHub 환경 사용을 검토한다. |
-| 프로젝트 ID·URL, Supabase publishable key, Cloudflare 계정 ID, 지원 메일 주소 | 공개 가능한 설정으로 관리한다. 브라우저에는 필요한 공개 설정만 넘긴다. |
-| 운영자 복구 자료 | 팀이 관리하는 비밀번호 관리자에 보관한다. 일상 배포가 개인 비밀번호에 의존하지 않도록 한다. |
-
-- 문서에는 **변수 이름, 저장 위치, 발급·교체 절차**만 적고 값은 적지 않는다. 관리자 키·DB 비밀번호·접속 URI를 저장소, 브라우저 환경 변수, 채팅에 넣지 않는다.
-- 워크플로 전환이 끝나면 [공개 전환 체크리스트](./SUPABASE_RELEASE.md)와 실제 GitHub 설정을 맞춘다. 새 담당자가 문서만 보고 설정과 배포 결과를 찾을 수 있는지 확인한다.
+- [캘린더 자동 게시](CALENDAR_DISCOVERY.md): 최근 Actions 실행, 공개 일정과 출처, 제외 요청 처리.
+- [Web Push 운영](WEB_PUSH.md): Worker 설정, 실제 iPhone에서의 연동 확인, 긴급 중지.

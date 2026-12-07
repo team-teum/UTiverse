@@ -10,7 +10,7 @@
 	cursor: pointer;
 }
 
-/* SPECIFICATION 6.1의 진입 안내. 모바일은 하단에 작게 표시한다. */
+/* 시작 화면의 예시 이웃 수 안내. 모바일은 하단에 작게 표시한다. */
 .notice {
 	position: absolute;
 	inset-inline: calc(24 * var(--dp));

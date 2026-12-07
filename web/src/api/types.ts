@@ -1,6 +1,3 @@
-// 화면은 이 인터페이스만 사용한다. 지금은 샌드박스(메모리) 구현만 있고,
-// 실제 DB 모드는 같은 인터페이스의 Supabase 구현으로 바꿔 끼운다(SPECIFICATION 6.1).
-
 import type { Identity, IdentityId } from "../lib/identity";
 import type { Look } from "../pixel/look";
 
@@ -158,7 +155,7 @@ export interface CommunityEvent {
 	link?: { label: string; url: string; organizerUrl?: string };
 	/** Publisher-generated image data; never an external URL. */
 	thumbnailUrl?: `data:image/webp;base64,${string}`;
-	/** 실제 일정이 확인되지 않은 행사 → '예시' 배지 (prd.md Q7) */
+	/** 실제 일정이 확인되지 않은 행사 → '예시' 배지 */
 	isExample: boolean;
 }
 

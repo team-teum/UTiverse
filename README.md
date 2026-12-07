@@ -1,55 +1,29 @@
 # 유T버스
 
+트랜스젠더·젠더퀴어와 성별을 탐색하는 사람이 별(짧은 글)을 남기고 서로의 별자리를 읽는 공간입니다. [제품 원칙](docs/PRODUCT.md)
+
 ## 개발 시작
 
-Docker를 켜고 저장소 루트에서 시작합니다.
+Docker를 실행하고 [.nvmrc](.nvmrc)의 Node.js 버전을 사용합니다. 저장소 루트에서 시작합니다.
 
-```bash
+```sh
 npx --yes supabase@3.5.0 start
 cd web
 npm ci
 npm run dev
 ```
 
-로컬 개발은 Docker의 Supabase를 사용합니다. 예시 이웃과 리허설 일정은 로컬 DB 시드에 포함됩니다. 로컬 DB를 초기화하려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요. 로컬 테스트 데이터가 지워집니다.
+개발 서버는 로컬 Supabase에 연결합니다. 예시 이웃·리허설 일정은 로컬 시드에 포함됩니다. 로컬 DB를 다시 만들려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요. **로컬 테스트 데이터가 지워집니다.**
 
-## 명령어
+## 확인과 배포
 
-`web/`에서 실행합니다.
+- `web/`에서 `npm run check`로 린트·포맷·타입을 확인하고 `npm test`로 웹 단위 테스트를 실행합니다.
+- `npm run build`의 공개 환경 변수는 [`web/.env.example`](web/.env.example)을 참고하세요.
+- [DB 계약 테스트](.github/workflows/supabase.yml)는 별도의 로컬 DB에서 실행합니다. 캘린더 테스트와 선택 진단은 [캘린더 안내](docs/CALENDAR_DISCOVERY.md)를 따릅니다.
+- `main`에 반영하면 [CI](.github/workflows/ci.yml)가 검사·빌드 → 호스팅 DB 마이그레이션 → Cloudflare 배포 순서로 실행됩니다. 환경 설정과 롤백은 [운영 안내](docs/OPERATIONS.md)를 따릅니다.
 
-| 명령 | 동작 |
-|---|---|
-| `npm run dev` | 로컬 Supabase 개발 서버 |
-| `npm run format` | 코드 포맷팅 |
-| `npm run check` | 린팅 + 포맷팅 + 타입 검사 |
-| `npm test` | Node.js 내장 러너로 단위 테스트 |
-| `npm run build` | 운영 Supabase 설정 필요(`web/.env.example`) → `dist/` |
+## 작업별 안내
 
-`main`에 push하면 검사·빌드와 호스팅 DB 마이그레이션을 거쳐 Cloudflare에 배포합니다. 운영 빌드는 호스팅 Supabase를 사용합니다.
-
-## 파일 구조
-
-```text
-web/
-  src/
-    app/           앱 프레임·라우트 정의
-    features/      onboarding · universe · ship · stars (화면·전용 UI·스타일)
-    components/    여러 기능이 함께 쓰는 UI
-    api/           저장소 인터페이스와 Supabase 구현
-    hooks/         공통 데이터 구독·초안 보호
-    lib/           날짜 표시·글자 수 검사
-    pixel/         우주선·캐릭터·방 픽셀 렌더러
-    assets/        에셋 경로 manifest
-    styles/        디자인 토큰·기본 스타일
-  vite.config.ts   개발·빌드 설정
-  wrangler.jsonc   Cloudflare 정적 SPA 배포 설정
-supabase/          로컬 Auth 설정·DB 마이그레이션·API 테스트
-biome.json         린팅·포맷팅 설정
-.github/workflows/ci.yml  main push 코드 검사·배포
-```
-
-## 관련 문서
-
-- [운영·인수인계](./docs/OPERATIONS.md)
-- [Supabase 전환 체크리스트](./docs/SUPABASE_RELEASE.md)
-- [Supabase 계약 테스트](./.github/workflows/supabase.yml)
+- [작업 규칙](AGENTS.md) · [디자인](docs/DESIGN.md) · [에셋 교체](docs/ASSETS.md)
+- [캘린더 자동 게시](docs/CALENDAR_DISCOVERY.md) · [Web Push 운영](docs/WEB_PUSH.md) · [독립 Web Push 기기 시험](docs/WEB_PUSH_DEVICE_CHECK.md)
+- 새 요청·버그는 [GitHub Issues](https://github.com/team-teum/UTiverse/issues)에 남깁니다.
