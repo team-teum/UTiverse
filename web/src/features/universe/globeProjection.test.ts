@@ -73,6 +73,19 @@ describe("globe projection", () => {
 		assertClose(halfway.y, shortPath.y);
 	});
 
+	it("moves near stars farther from the center than equally offset rear stars when zooming in", () => {
+		const near = { x: 0.8, y: 0, z: -0.6 };
+		const far = { ...near, z: 0.6 };
+		const nearBase = projectPoint(near, NO_ROTATION);
+		const farBase = projectPoint(far, NO_ROTATION);
+		const nearClose = projectPoint(near, NO_ROTATION, 1.3);
+		const farClose = projectPoint(far, NO_ROTATION, 1.3);
+		assert.ok(farClose.x > farBase.x);
+		assert.ok(nearClose.x / nearBase.x > farClose.x / farBase.x);
+		assertClose(nearClose.depth, nearBase.depth);
+		assertClose(farClose.depth, farBase.depth);
+	});
+
 	it("swaps a star's depth on a half turn and restores it on a full turn", () => {
 		const point = spherePoint(2, 10);
 		const initial = projectPoint(point, NO_ROTATION);

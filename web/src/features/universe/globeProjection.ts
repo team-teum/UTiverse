@@ -10,6 +10,7 @@ export interface Rotation {
 }
 
 export const GLOBE_RADIUS = 140;
+const CAMERA_DISTANCE = 600;
 export const NO_ROTATION: Rotation = { w: 1, x: 0, y: 0, z: 0 };
 
 function multiply(a: Rotation, b: Rotation): Rotation {
@@ -105,9 +106,12 @@ function rotatePoint(point: ReturnType<typeof spherePoint>, q: Rotation) {
 export function projectPoint(
 	point: ReturnType<typeof spherePoint>,
 	rotation: Rotation,
+	zoom = 1,
 ) {
 	const { x, y, z: depth } = rotatePoint(point, rotation);
-	const scale = 600 / (600 + depth * GLOBE_RADIUS);
+	// Moving the camera, rather than scaling the projection, gives near stars more parallax.
+	const scale =
+		CAMERA_DISTANCE / (CAMERA_DISTANCE / zoom + depth * GLOBE_RADIUS);
 	return {
 		x: x * GLOBE_RADIUS * scale,
 		y: -y * GLOBE_RADIUS * scale,

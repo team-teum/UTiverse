@@ -207,6 +207,7 @@
 			color-mix(in srgb, var(--universe-pink) 29%, transparent),
 			transparent
 		);
+	scale: calc(0.8 + var(--globe-zoom) * 0.2);
 	pointer-events: none;
 }
 
@@ -227,15 +228,11 @@
 	position: absolute;
 	left: 50%;
 	top: 50%;
-	transform: translate(-50%, -50%) scale(var(--globe-zoom));
+	transform: translate(-50%, -50%);
 	inline-size: calc(400 * var(--dp));
 	block-size: calc(400 * var(--dp));
 	pointer-events: none;
 	overflow: visible;
-}
-
-:where(:global(html:not([data-reduce-motion]))) .trail {
-	transition: opacity 140ms ease-out;
 }
 
 .hub {
@@ -351,7 +348,8 @@
 	block-size: 21px;
 	color: var(--universe-white);
 	filter: drop-shadow(0 0 5px var(--universe-pink));
-	transform: scale(var(--star-scale));
+	opacity: var(--star-light);
+	transform: scale(clamp(0.6, var(--star-scale), 1.7));
 }
 
 .dot::before {
@@ -369,45 +367,6 @@
 		0 50%,
 		36% 36%
 	);
-}
-
-:where(:global(html:not([data-reduce-motion]))) {
-	.pulse::after {
-		content: "";
-		position: absolute;
-		inset: -8px;
-		background: radial-gradient(
-			circle,
-			rgb(255 232 250 / 85%),
-			rgb(226 162 255 / 45%) 35%,
-			transparent 70%
-		);
-		opacity: 0;
-		pointer-events: none;
-		animation: star-pulse 1.25s ease-in-out;
-	}
-
-	.back .pulse {
-		--pulse-peak: 0.37;
-	}
-
-	:is(.dragging, .flightStage, .link:focus-visible, .link:active)
-		.pulse::after {
-		visibility: hidden;
-	}
-}
-
-@keyframes star-pulse {
-	0%,
-	100% {
-		opacity: 0;
-		transform: scale(0.9);
-	}
-
-	48% {
-		opacity: var(--pulse-peak, 0.72);
-		transform: scale(1.06);
-	}
 }
 
 .name {
@@ -505,7 +464,6 @@
 	inline-size: 17px;
 	block-size: 17px;
 	color: color-mix(in srgb, var(--universe-white) 70%, var(--universe-blue));
-	opacity: calc(0.84 - 0.17 * var(--rear-depth));
 	filter: drop-shadow(0 0 3px var(--universe-blue));
 }
 
@@ -514,7 +472,12 @@
 }
 
 .dot.revealStar {
+	opacity: 1;
 	filter: drop-shadow(0 0 8px #ffcee7);
+}
+
+.link:focus-visible .dot {
+	opacity: 1;
 }
 
 .back .name {
@@ -690,8 +653,8 @@
 }
 
 @media (forced-colors: active) {
-	.pulse::after {
-		animation: none;
+	.dot {
+		opacity: 1;
 	}
 
 	.telescope {
@@ -791,11 +754,5 @@
 @keyframes hint-in {
 	from {
 		opacity: 0;
-	}
-}
-
-:where(:global(html[data-reduce-motion])) {
-	.swipeFinger {
-		animation: none;
 	}
 }

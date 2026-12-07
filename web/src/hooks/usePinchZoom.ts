@@ -50,6 +50,7 @@ export function usePinchZoom(min: number, max: number, initial = 1) {
 
 	return {
 		scale,
+		zoomBy: (factor: number) => setScale((current) => clamp(current * factor)),
 		start,
 		move,
 		end,

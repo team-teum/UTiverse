@@ -7,6 +7,7 @@ import {
 	useEffectEvent,
 	useId,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -30,6 +31,7 @@ import { startIdleRotation } from "./idleRotation";
 import styles from "./UniverseGlobe.module.css";
 
 const STEP = Math.PI / 8;
+const KEYBOARD_ZOOM_STEP = 1.1;
 const FLIGHT_MS = 680;
 const TRAIL_FOCUS_MS = 800;
 const RECENTER_MS = 600;
@@ -124,7 +126,7 @@ export function UniverseGlobe({
 			historyViews.get(entryKey) ??
 			(resumeView ? latestViews.get(viewerId) : undefined),
 	);
-	const zoom = usePinchZoom(0.7, 1.2, origin?.scale);
+	const zoom = usePinchZoom(0.7, 1.32, origin?.scale);
 	const scale = zoom.scale;
 	const ownSlot = profiles.findIndex((p) => p.id === viewerId);
 	const [rotation, setRotation] = useState<Rotation>(() => {
@@ -140,9 +142,7 @@ export function UniverseGlobe({
 	const reframing = useRef<{ cancel: () => void; finish: () => void } | null>(
 		null,
 	);
-	const [pulseId, setPulseId] = useState<string | null>(null);
 	const reducedMotion = useReducedMotion();
-	const lastPulse = useRef<string | null>(null);
 	const [dragging, setDragging] = useState(false);
 	const [flight, setFlight] = useState<{
 		x: number;
@@ -204,6 +204,87 @@ export function UniverseGlobe({
 	}, [reducedMotion]);
 	// 손가락 안내(튜토리얼 격): 한 번 돌려 보면 다시 나오지 않는다 (샌드박스는 새로고침하면 처음부터)
 	const [showSwipeHint, setShowSwipeHint] = useState(!swipedOnce);
+	function hideSwipeHint() {
+		swipedOnce = true;
+		setShowSwipeHint(false);
+	}
+
+	function adjustCamera(factor: number) {
+		if (zoomRef.current || dragRef.current || zoom.isPinching()) return false;
+		reframing.current?.cancel();
+		hideSwipeHint();
+		zoom.zoomBy(factor);
+		return true;
+	}
+
+	const zoomFromTrackpad = useEffectEvent(adjustCamera);
+	useEffect(() => {
+		const globe = globeRef.current;
+		if (!globe) return;
+		const listeners = new AbortController();
+		const options = { passive: false, signal: listeners.signal };
+		const desktopPointer = window.matchMedia(
+			"(hover: hover) and (pointer: fine)",
+		);
+		let gestureScale: number | undefined;
+		// Chromium/Firefox expose trackpad pinch as a Ctrl-modified wheel event.
+		// Ordinary scrolling, and browser zoom outside this surface, still work.
+		globe.addEventListener(
+			"wheel",
+			(event) => {
+				if (!event.ctrlKey || !event.cancelable || gestureScale !== undefined)
+					return;
+				const deltaMode = event.deltaMode;
+				const unit =
+					deltaMode === WheelEvent.DOM_DELTA_LINE
+						? 16
+						: deltaMode === WheelEvent.DOM_DELTA_PAGE
+							? globe.clientHeight
+							: 1;
+				if (zoomFromTrackpad(Math.exp(-event.deltaY * unit * 0.004)))
+					event.preventDefault();
+			},
+			options,
+		);
+		// Desktop Safari emits GestureEvents instead. On touchscreens the pointer
+		// pinch handler owns the gesture, so we must not apply both streams.
+		globe.addEventListener(
+			"gesturestart",
+			(event) => {
+				if (
+					!desktopPointer.matches ||
+					!event.cancelable ||
+					!zoomFromTrackpad(1)
+				)
+					return;
+				gestureScale = 1;
+				event.preventDefault();
+			},
+			options,
+		);
+		globe.addEventListener(
+			"gesturechange",
+			(event) => {
+				if (gestureScale === undefined) return;
+				const next = "scale" in event ? event.scale : null;
+				if (typeof next !== "number" || !Number.isFinite(next) || next <= 0)
+					return;
+				zoomFromTrackpad(next / gestureScale);
+				gestureScale = next;
+				event.preventDefault();
+			},
+			options,
+		);
+		globe.addEventListener(
+			"gestureend",
+			() => {
+				gestureScale = undefined;
+			},
+			options,
+		);
+		return () => listeners.abort();
+	}, []);
+
 	useEffect(() => {
 		const globe = globeRef.current;
 		if (!globe || !autoRotate || reducedMotion || flight) return;
@@ -397,6 +478,7 @@ export function UniverseGlobe({
 		if (zoom.start(event)) {
 			dragRef.current = null;
 			reframing.current?.cancel();
+			hideSwipeHint();
 			setDragging(true);
 			setAnnouncement("");
 			return;
@@ -441,8 +523,7 @@ export function UniverseGlobe({
 			drag.moved = true;
 			suppressClick.current = true;
 			setDragging(true);
-			swipedOnce = true;
-			setShowSwipeHint(false);
+			hideSwipeHint();
 			reportTourAction("globe-drag");
 			// 뒤쪽으로 이동하는 링크에 초점이 남지 않게 한다.
 			handleRef.current?.focus({ preventScroll: true });
@@ -462,58 +543,21 @@ export function UniverseGlobe({
 		if (!dragRef.current && !zoom.isPinching()) setDragging(false);
 	}
 
+	const slots = useMemo(
+		() =>
+			Array.from({ length: profiles.length }, (_, index) =>
+				spherePoint(index, profiles.length),
+			),
+		[profiles.length],
+	);
 	const linked = new Set(linkedIds);
 	const stars = profiles.map((profile, index) => ({
 		profile,
-		point: projectPoint(spherePoint(index, profiles.length), rotation),
+		slot: slots[index],
+		point: projectPoint(slots[index], rotation, scale),
 	}));
-	const mine = stars[ownSlot]?.point;
+	const mine = stars[ownSlot];
 	const neighbors = stars.filter(({ profile }) => linked.has(profile.id));
-
-	const pulseNextStar = useEffectEvent(() => {
-		const candidates = stars.filter(
-			({ profile }) => profile.id !== lastPulse.current,
-		);
-		if (revealTrails) return;
-		const front = candidates.filter(({ point }) => point.depth <= 0);
-		const rear = candidates.filter(({ point }) => point.depth > 0);
-		const pool =
-			rear.length && (!front.length || Math.random() < 0.25) ? rear : front;
-		const next = pool[Math.floor(Math.random() * pool.length)];
-		if (next) lastPulse.current = next.profile.id;
-		setPulseId(next?.profile.id ?? null);
-	});
-
-	useEffect(() => {
-		if (reducedMotion || dragging || flight) {
-			setPulseId(null);
-			return;
-		}
-		const forcedColors = window.matchMedia("(forced-colors: active)");
-		let timer: number;
-		const tick = () => {
-			pulseNextStar();
-			// The glow lasts 1.25s; keep the sky still for the rest of the interval.
-			timer = window.setTimeout(tick, 3500);
-		};
-		const sync = () => {
-			window.clearTimeout(timer);
-			setPulseId(null);
-			if (!forcedColors.matches && !document.hidden)
-				timer = window.setTimeout(tick, 350);
-		};
-		sync();
-		forcedColors.addEventListener("change", sync);
-		document.addEventListener("visibilitychange", sync);
-		return () => {
-			window.clearTimeout(timer);
-			forcedColors.removeEventListener("change", sync);
-			document.removeEventListener("visibilitychange", sync);
-		};
-	}, [dragging, flight, reducedMotion]);
-	// One gradient per endpoint makes every strand read pink at me and blue at the other star.
-	const suffix = helpId.replace(/[^\w-]/g, "");
-	const gradientId = (id: string) => `globe-link-${id}-${suffix}`;
 
 	return (
 		<div
@@ -531,7 +575,7 @@ export function UniverseGlobe({
 				}}
 			/>
 			<p id={helpId} className="sr-only">
-				방향키를 눌러 우주를 돌릴 수 있어요.
+				방향키로 우주를 돌리고, 더하기와 빼기 키로 거리를 바꿀 수 있어요.
 			</p>
 			<div
 				className={`${styles.stage}${flight ? ` ${styles.flightStage}` : ""}`}
@@ -546,7 +590,7 @@ export function UniverseGlobe({
 					onPointerDown={startGlobeGesture}
 				>
 					{/* 처음 한 번: 구 위에서 손가락이 좌우로 밀어 보인다. 한 번 돌리면 다시 나오지 않는다 */}
-					{showRotationHint && showSwipeHint && !flight && (
+					{showRotationHint && showSwipeHint && !flight && !reducedMotion && (
 						<span className={styles.swipeHint} aria-hidden="true">
 							<span className={styles.swipeFinger}>
 								<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -566,6 +610,15 @@ export function UniverseGlobe({
 						aria-describedby={helpId}
 						onKeyDown={(event) => {
 							if (event.altKey || event.ctrlKey || event.metaKey) return;
+							if (event.key === "+" || event.key === "=" || event.key === "-") {
+								event.preventDefault();
+								adjustCamera(
+									event.key === "-"
+										? 1 / KEYBOARD_ZOOM_STEP
+										: KEYBOARD_ZOOM_STEP,
+								);
+								return;
+							}
 							const direction = DIRECTIONS.find(({ key }) => key === event.key);
 							if (!direction) return;
 							event.preventDefault();
@@ -578,22 +631,25 @@ export function UniverseGlobe({
 							viewBox="-200 -200 400 400"
 							aria-hidden="true"
 						>
-							{neighbors.map(({ profile, point }) => (
+							{neighbors.map(({ profile, slot, point }) => (
 								<GlobeTrail
 									key={profile.id}
 									id={profile.id}
-									gradientId={gradientId(profile.id)}
-									from={mine}
-									to={point}
-									reveal={visibleReveal?.some(({ id }) => id === profile.id)}
+									from={mine.slot}
+									to={slot}
+									rotation={rotation}
+									zoom={scale}
+									visible={mine.point.depth < 0 || point.depth < 0}
+									reveal={
+										!reducedMotion &&
+										visibleReveal?.some(({ id }) => id === profile.id)
+									}
 								/>
 							))}
 						</svg>
 					)}
 					<ul className={styles.stars} aria-label="우주선 목록">
 						{stars.map(({ profile, point }) => {
-							const pulsing =
-								!revealTrails && !dragging && !flight && profile.id === pulseId;
 							const self = profile.id === viewerId;
 							const revealed =
 								visibleReveal &&
@@ -602,7 +658,11 @@ export function UniverseGlobe({
 							const to = self ? "/me" : `/ship/${profile.id}`;
 							const latest = profile.latestStar;
 							// Depth is -1 at the center of the front hemisphere and 0 at its edge.
-							const previewOpacity = Math.min(1, (-0.25 - point.depth) / 0.35);
+							const previewFade = 0.35 - Math.max(0, scale - 1) * 0.4;
+							const previewOpacity = Math.min(
+								1,
+								(-0.25 - point.depth) / previewFade,
+							);
 							return (
 								<li
 									key={profile.id}
@@ -612,10 +672,12 @@ export function UniverseGlobe({
 									style={
 										{
 											"--star-layer": Math.round((1 - point.depth) * 100),
-											"--star-x": `calc(${point.x * scale} * var(--dp))`,
-											"--star-y": `calc(${point.y * scale} * var(--dp))`,
+											"--star-x": `calc(${point.x} * var(--dp))`,
+											"--star-y": `calc(${point.y} * var(--dp))`,
 											"--star-scale": point.scale,
-											"--rear-depth": Math.max(0, point.depth),
+											"--star-light": front
+												? 0.82 - 0.18 * point.depth
+												: 0.64 - 0.34 * point.depth,
 										} as CSSProperties
 									}
 								>
@@ -635,7 +697,7 @@ export function UniverseGlobe({
 										onClick={(event) => handleVisitClick(event, profile, front)}
 									>
 										<span
-											className={`${styles.dot} ${pulsing ? styles.pulse : ""} ${revealed ? styles.revealStar : ""}`}
+											className={`${styles.dot} ${revealed ? styles.revealStar : ""}`}
 											aria-hidden="true"
 										>
 											{self && <span className={styles.ownDust} />}
@@ -710,7 +772,7 @@ export function UniverseGlobe({
 			</div>
 			<div className={styles.controls}>
 				<p className={styles.help}>
-					드래그해서 둘러보세요.
+					끌어서 돌리고, 두 손가락으로 확대해요.
 					<br />
 					이름을 누르면 우주선으로 이동해요.
 				</p>

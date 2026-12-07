@@ -78,6 +78,9 @@ export function startIdleRotation(
 	for (const type of [
 		"pointermove",
 		"wheel",
+		"gesturestart",
+		"gesturechange",
+		"gestureend",
 		"keydown",
 		"focusin",
 		"focusout",
