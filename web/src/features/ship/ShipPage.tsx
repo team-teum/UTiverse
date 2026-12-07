@@ -32,8 +32,8 @@ interface ShipPageProps {
 	profile: Profile;
 	myProfileId: string;
 	profileAction?: ReactNode;
-	fromUniverse?: boolean;
-	fromExplore?: boolean;
+	focusHeadingOnMount?: boolean;
+	animateArrival?: boolean;
 	/**
 	 * MY에서만: 우주선 아래에 붙는 꾸미기 패널. 있으면 화면 전체가 위아래로 스크롤되며
 	 * 우주선이 가운데를 지키고, 위(별자리) ↔ 아래(꾸미기)로 넘어간다.
@@ -63,8 +63,8 @@ export function ShipPage({
 	profile,
 	myProfileId,
 	profileAction,
-	fromUniverse = false,
-	fromExplore = false,
+	focusHeadingOnMount = false,
+	animateArrival = false,
 	customize,
 	startAtCustomize,
 	onProgress,
@@ -326,7 +326,7 @@ export function ShipPage({
 	const headingId = `ship-heading-${profile.id}`;
 	const headingRef = useRef<HTMLHeadingElement>(null);
 
-	const [focusHeading] = useState(fromUniverse || fromExplore);
+	const [focusHeading] = useState(focusHeadingOnMount);
 	useEffect(() => {
 		if (focusHeading) headingRef.current?.focus();
 	}, [focusHeading]);
@@ -334,7 +334,7 @@ export function ShipPage({
 	return (
 		<section
 			ref={sectionRef}
-			className={`${styles.screen} ${customize ? styles.pager : ""} ${fromUniverse ? styles.arrival : ""}`}
+			className={`${styles.screen} ${customize ? styles.pager : ""} ${animateArrival ? styles.arrival : ""}`}
 			aria-labelledby={headingId}
 			data-customizing={customize && open ? "" : undefined}
 			onTouchStart={customize ? onTouchStart : undefined}

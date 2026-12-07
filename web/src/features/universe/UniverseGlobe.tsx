@@ -75,11 +75,17 @@ interface GlobeView {
  * 함께 저장한 방문 버튼이 있으면 그곳에 초점을 돌리고, 선택할 수 없으면 우주 조작 버튼에 둔다.
  * 복원한 시점은 시작 회전을 하지 않는다. 기록은 페이지를 새로고침하면 초기화한다.
  */
-const historyViews = new Map<string, GlobeView>();
+// A completed flight belongs to this history entry, not to the resumed camera view.
+type HistoryView = GlobeView & { completedFlight?: boolean };
+const historyViews = new Map<string, HistoryView>();
 const latestViews = new Map<string | null, GlobeView>();
 
-function rememberView(viewerId: string | null, key: string, view: GlobeView) {
-	historyViews.set(key, view);
+function rememberView(viewerId: string | null, key: string, view: HistoryView) {
+	historyViews.set(key, {
+		...view,
+		completedFlight:
+			view.completedFlight ?? historyViews.get(key)?.completedFlight,
+	});
 	latestViews.set(viewerId, view);
 }
 
@@ -413,7 +419,11 @@ export function UniverseGlobe({
 
 		reframing.current?.cancel();
 		const trigger = { profileId: profile.id, starId };
-		if (!starId && startVisitFlight(profile, event.currentTarget, trigger)) {
+		if (
+			!starId &&
+			!historyViews.get(entryKey)?.completedFlight &&
+			startVisitFlight(profile, event.currentTarget, trigger)
+		) {
 			event.preventDefault();
 		} else {
 			rememberView(viewerId, entryKey, {
@@ -437,13 +447,19 @@ export function UniverseGlobe({
 		navigate("/explore");
 	}
 
-	function goToShip(
+	function finishVisitFlight(
 		profile: GlobeSky["profiles"][number],
 		trigger: VisitTrigger,
 	) {
-		rememberView(viewerId, entryKey, { rotation, skyRotation, scale, trigger });
+		rememberView(viewerId, entryKey, {
+			rotation,
+			skyRotation,
+			scale,
+			trigger,
+			completedFlight: true,
+		});
 		navigate(profile.id === viewerId ? "/me" : `/ship/${profile.id}`, {
-			state: VISIT_STATE,
+			state: { ...VISIT_STATE, arrivedByFlight: true },
 		});
 	}
 
@@ -493,7 +509,7 @@ export function UniverseGlobe({
 		setFlight({ ...origin, profileId: profile.id });
 		setAnnouncement(`${profile.nickname}의 우주선으로 이동 중이에요.`);
 		void zoom.finished.then(
-			() => goToShip(profile, trigger),
+			() => finishVisitFlight(profile, trigger),
 			() => {
 				if (zoomRef.current !== zoom || !globe.isConnected) return;
 				zoomRef.current = null;

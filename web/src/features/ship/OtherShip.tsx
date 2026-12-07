@@ -18,6 +18,7 @@ export function OtherShip() {
 	const { state } = useLocation();
 	const arrival = state as {
 		fromUniverse?: boolean;
+		arrivedByFlight?: boolean;
 		fromExplore?: boolean;
 	} | null;
 	const fromUniverse =
@@ -61,8 +62,8 @@ export function OtherShip() {
 					)
 				) : undefined
 			}
-			fromUniverse={fromUniverse}
-			fromExplore={arrival?.fromExplore === true}
+			focusHeadingOnMount={fromUniverse || arrival?.fromExplore === true}
+			animateArrival={fromUniverse && arrival?.arrivedByFlight === true}
 			onBack={() => {
 				// 앱 안에서 왔으면 그 화면으로, 링크로 바로 들어왔으면 우주로
 				const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
