@@ -600,7 +600,9 @@ export function createSupabaseRepository(): Repository {
 			const client = await getSupabaseClient();
 			const { data, error } = await client
 				.from("comment_notifications")
-				.select("comment_id,star_id,star_owner_id,kind,created_at,is_read")
+				.select(
+					"comment_id,star_id,kind,created_at,is_read,comment:comments!inner(star:stars!inner(profile_id))",
+				)
 				.order("created_at", { ascending: false })
 				.order("comment_id", { ascending: false })
 				.limit(50);
@@ -611,7 +613,7 @@ export function createSupabaseRepository(): Repository {
 				return {
 					commentId: row.comment_id,
 					starId: row.star_id,
-					starOwnerId: row.star_owner_id,
+					starOwnerId: row.comment.star.profile_id,
 					kind: row.kind,
 					createdAt: row.created_at,
 					isRead: row.is_read,

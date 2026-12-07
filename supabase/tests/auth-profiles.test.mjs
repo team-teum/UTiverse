@@ -1098,12 +1098,18 @@ test("comment notifications go to the right accounts and are private", async () 
 		return comment.id;
 	};
 	const inbox = "/rest/v1/comment_notifications";
-	const list = (account) => expectStatus(200, inbox, { token: token(account) });
+	const params = new URLSearchParams({
+		select: "recipient_id,comment_id,star_id,kind,created_at,is_read,comment:comments!inner(star:stars!inner(profile_id))",
+		order: "created_at,comment_id",
+	});
+	const readInbox = `${inbox}?${params}`;
+	const list = (account) =>
+		expectStatus(200, readInbox, { token: token(account) });
 	const row = (account, commentId, kind) => ({
 		recipient_id: account.profileId,
 		comment_id: commentId,
 		star_id: star.id,
-		star_owner_id: owner.profileId,
+		comment: { star: { profile_id: owner.profileId } },
 		kind,
 		is_read: false,
 	});
@@ -1128,11 +1134,16 @@ test("comment notifications go to the right accounts and are private", async () 
 		row(guest, both, "reply"),
 	]);
 	assert.deepEqual(await list(other), []);
-	await expectPermissionDenied(inbox);
+	await expectPermissionDenied(readInbox);
 	await expectPermissionDenied(inbox, {
 		method: "POST",
 		token: token(owner),
-		body: row(owner, reply, "reply"),
+		body: {
+			recipient_id: owner.profileId,
+			comment_id: reply,
+			star_id: star.id,
+			kind: "reply",
+		},
 	});
 	const target = `${inbox}?comment_id=eq.${both}`;
 	const patch = (account, body) => ({
