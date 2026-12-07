@@ -190,7 +190,7 @@ export interface Repository {
 	listFriendships(): Promise<Friendship[]>;
 	changeFriendship(profileId: string, action: FriendAction): Promise<void>;
 	getMyProfile(): Promise<Profile | null>;
-	/** 없는 프로필은 null */
+	/** 기본 프로필만 읽는다. 정체성은 별도 조회하며 없는 프로필은 null이다. */
 	getProfile(profileId: string): Promise<Profile | null>;
 	/** 나를 뺀 우주선 목록. 우주의 점 하나가 프로필 하나에 대응한다. */
 	countExampleProfiles(): Promise<number>;

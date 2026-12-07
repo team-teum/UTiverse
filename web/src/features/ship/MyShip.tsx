@@ -62,6 +62,10 @@ function GuestShip({ onSignIn }: { onSignIn: () => void }) {
 }
 
 function OwnedShip({ me }: { me: Profile }) {
+	const { data: stars, error: starsError } = useRepositoryData(
+		`stars:${me.id}`,
+		() => repo.listStars(me.id),
+	);
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const startAtCustomize = pathname.startsWith("/me/customize");
@@ -161,6 +165,8 @@ function OwnedShip({ me }: { me: Profile }) {
 			<ShipPage
 				profile={preview}
 				myProfileId={me.id}
+				stars={stars}
+				starsError={starsError}
 				profileAction={
 					<Link className={`${ui.pill} ${styles.friends}`} to="/me/friends">
 						친구

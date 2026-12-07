@@ -16,6 +16,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type { GlobeSky } from "../../api/types";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useReducedMotion } from "../../lib/motion";
+import { prepareShipVisit } from "../ship/prepareShipVisit";
 import { reportTourAction } from "../tour/tourStore";
 import { DistantStarfield } from "./DistantStarfield";
 import { GlobeTrail } from "./GlobeTrail";
@@ -450,6 +451,7 @@ export function UniverseGlobe({
 	function finishVisitFlight(
 		profile: GlobeSky["profiles"][number],
 		trigger: VisitTrigger,
+		preparedVisitId: number | undefined,
 	) {
 		rememberView(viewerId, entryKey, {
 			rotation,
@@ -459,7 +461,7 @@ export function UniverseGlobe({
 			completedFlight: true,
 		});
 		navigate(profile.id === viewerId ? "/me" : `/ship/${profile.id}`, {
-			state: { ...VISIT_STATE, arrivedByFlight: true },
+			state: { ...VISIT_STATE, arrivedByFlight: true, preparedVisitId },
 		});
 	}
 
@@ -508,9 +510,12 @@ export function UniverseGlobe({
 		zoomRef.current = zoom;
 		setFlight({ ...origin, profileId: profile.id });
 		setAnnouncement(`${profile.nickname}의 우주선으로 이동 중이에요.`);
+		const prepared =
+			profile.id === viewerId ? undefined : prepareShipVisit(profile.id);
 		void zoom.finished.then(
-			() => finishVisitFlight(profile, trigger),
+			() => finishVisitFlight(profile, trigger, prepared?.id),
 			() => {
+				prepared?.discard();
 				if (zoomRef.current !== zoom || !globe.isConnected) return;
 				zoomRef.current = null;
 				setFlight(null);

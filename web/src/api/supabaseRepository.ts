@@ -240,10 +240,6 @@ export function createSupabaseRepository(): Repository {
 		if (error) throw new Error("프로필을 불러오지 못했어요.");
 		return data ? toProfile(data) : null;
 	}
-	async function getProfile(id: string) {
-		const profile = await readProfile(id);
-		return profile ? (await withIdentities([profile]))[0] : null;
-	}
 	async function getMyProfile() {
 		const id = await myId();
 		if (!id) return null;
@@ -367,7 +363,7 @@ export function createSupabaseRepository(): Repository {
 		signIn: signIn,
 		signOut: signOut,
 		getMyProfile,
-		getProfile,
+		getProfile: readProfile,
 		async countExampleProfiles() {
 			const client = await getSupabaseClient();
 			const { count, error } = await client
@@ -475,7 +471,9 @@ export function createSupabaseRepository(): Repository {
 			if (expectedId && id !== expectedId)
 				throw new Error("계정이 바뀌었어요. 다시 시도해 주세요.");
 			if (nickname === undefined && tagline === undefined) {
-				const current = await getProfile(id);
+				const current = await getMyProfile();
+				if (current && current.id !== id)
+					throw new Error("계정이 바뀌었어요. 다시 시도해 주세요.");
 				if (current) return current;
 				throw new Error("프로필을 찾지 못했어요.");
 			}

@@ -8,6 +8,7 @@ import {
 import { repo } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { FriendRequest } from "../friends/Friends";
+import { preparedShipVisit } from "./prepareShipVisit";
 import { ShipPage } from "./ShipPage";
 import styles from "./ShipPage.module.css";
 
@@ -20,16 +21,43 @@ export function OtherShip() {
 		fromUniverse?: boolean;
 		arrivedByFlight?: boolean;
 		fromExplore?: boolean;
+		preparedVisitId?: number;
 	} | null;
 	const fromUniverse =
 		useNavigationType() === "PUSH" && arrival?.fromUniverse === true;
-	const { data: me } = useRepositoryData("me", () => repo.getMyProfile());
-	const { data: profile, loading } = useRepositoryData(
+	const preparedId = fromUniverse ? arrival?.preparedVisitId : undefined;
+	const {
+		data: profile,
+		error: profileError,
+		loading,
+	} = useRepositoryData(
 		`profile:${profileId}`,
-		() => repo.getProfile(profileId),
+		() =>
+			preparedShipVisit(profileId, preparedId)?.profile.catch(() =>
+				repo.getProfile(profileId),
+			) ?? repo.getProfile(profileId),
+	);
+	const { data: stars, error: starsError } = useRepositoryData(
+		`stars:${profileId}`,
+		() =>
+			preparedShipVisit(profileId, preparedId)?.stars.catch(() =>
+				repo.listStars(profileId),
+			) ?? repo.listStars(profileId),
+	);
+	const { data: me } = useRepositoryData("me", () => repo.getMyProfile());
+	const showPublicIdentity = Boolean(profile && me?.id !== profile.id);
+	const { data: identity } = useRepositoryData(
+		`ship-public-identity:${showPublicIdentity ? profileId : ""}`,
+		async () =>
+			showPublicIdentity
+				? ((await repo.getPublicIdentities([profileId])).get(profileId) ?? null)
+				: null,
 	);
 
-	if (me === undefined || (loading && profile === undefined)) {
+	if (profileError !== undefined) {
+		return <p className="scaffold-screen">우주선을 불러오지 못했어요.</p>;
+	}
+	if (loading && profile === undefined) {
 		return <p className="scaffold-screen">불러오는 중…</p>;
 	}
 	if (!profile) {
@@ -45,8 +73,13 @@ export function OtherShip() {
 	return (
 		<ShipPage
 			key={profile.id}
-			profile={profile}
+			profile={{
+				...profile,
+				identity: me?.id === profile.id ? me.identity : (identity ?? null),
+			}}
 			myProfileId={me?.id ?? ""}
+			stars={stars}
+			starsError={starsError}
 			profileAction={
 				me && me.id !== profile.id ? (
 					profile.isExample ? (

@@ -13,12 +13,10 @@ import {
 const SWIPE = 45;
 
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { repo } from "../../api/repository";
 import type { Profile, Star } from "../../api/types";
 import { IdentityPills } from "../../components/IdentityTags";
 import { Toast } from "../../components/Toast";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
-import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { StarFeedDialog } from "../stars/StarFeedDialog";
 import { WriteStarDialog } from "../stars/WriteStarDialog";
 import { LUMI_ID, type TourScreen } from "../tour/tourSteps";
@@ -31,6 +29,8 @@ import { WriteStarButton } from "./WriteStarButton";
 interface ShipPageProps {
 	profile: Profile;
 	myProfileId: string;
+	stars?: Star[];
+	starsError?: unknown;
 	profileAction?: ReactNode;
 	focusHeadingOnMount?: boolean;
 	animateArrival?: boolean;
@@ -62,6 +62,8 @@ interface ShipPageProps {
 export function ShipPage({
 	profile,
 	myProfileId,
+	stars,
+	starsError,
 	profileAction,
 	focusHeadingOnMount = false,
 	animateArrival = false,
@@ -256,10 +258,6 @@ export function ShipPage({
 		});
 	}, [location.state, openStarId, searchParams, setSearchParams, visitId]);
 
-	const { data: stars, error } = useRepositoryData(`stars:${profile.id}`, () =>
-		repo.listStars(profile.id),
-	);
-
 	const [page, setPage] = useState(0);
 	const [writing, setWriting] = useState(false);
 	const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -389,7 +387,7 @@ export function ShipPage({
 				</header>
 
 				<div className={styles.sky} data-tour="constellation">
-					{error !== undefined ? (
+					{starsError !== undefined ? (
 						<p className={styles.notice}>별자리를 불러오지 못했어요.</p>
 					) : (
 						<Constellation
