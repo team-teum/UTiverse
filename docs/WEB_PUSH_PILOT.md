@@ -10,14 +10,14 @@
 
 ## 실행
 
-1. 저장소 루트에서 `npm --prefix scripts/web-push-pilot ci`를 실행한다.
+1. 저장소 루트에서 `npm --prefix scripts/web-push-device-check ci`를 실행한다.
 2. **실기기에는 공개적으로 신뢰되는 HTTPS 주소가 필요하다.** 테스트 전용 HTTPS 프록시를 `127.0.0.1:4363`에 연결한다. 예를 들어 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)을 쓸 수 있다면 별도 터미널에서 `cloudflared tunnel --url http://127.0.0.1:4363`을 실행한다. 발급된 실제 HTTPS 주소를 아래 `PILOT_ORIGIN`에 넣는다. 운영 도메인을 사용하지 않고 터널 주소와 테스트 코드를 공개하지 않는다.
 3. 다른 터미널에서 팀이 관리하는 연락 이메일을 넣고 실행한다. Mac의 로컬 확인만 할 때는 `PILOT_ORIGIN`을 생략하고 `http://127.0.0.1:4363`을 연다.
 
    ```sh
    PILOT_ORIGIN=https://YOUR-TEST-HOST \
    PILOT_CONTACT=mailto:YOUR-TEAM-CONTACT \
-     npm --prefix scripts/web-push-pilot start
+     npm --prefix scripts/web-push-device-check start
    ```
 
 4. 아래 기기 표에 따라 테스트 주소를 연다. 화면에 표시된 구독 경로를 기록한다.

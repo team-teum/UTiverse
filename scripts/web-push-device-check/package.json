@@ -1,5 +1,5 @@
 {
-	"name": "utiverse-web-push-pilot",
+	"name": "utiverse-web-push-device-check",
 	"private": true,
 	"type": "module",
 	"scripts": {

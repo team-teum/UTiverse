@@ -3,10 +3,10 @@ import { generateRequestDetails } from "web-push";
 function pushConfig(env) {
 	try {
 		const { origin, publicKey, privateKey, subject } = JSON.parse(
-			env.COMMENT_PUSH_VAPID,
+			env.WEB_PUSH_VAPID,
 		);
 		if (
-			!env.COMMENT_PUSH_SUPABASE_KEY ||
+			!env.WEB_PUSH_SUPABASE_KEY ||
 			!URL.canParse(env.SUPABASE_URL) ||
 			new URL(origin).protocol !== "https:" ||
 			new URL(origin).origin !== origin ||
@@ -25,7 +25,7 @@ async function rpc(env, name, args) {
 	const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
 		method: "POST",
 		headers: {
-			apikey: env.COMMENT_PUSH_SUPABASE_KEY,
+			apikey: env.WEB_PUSH_SUPABASE_KEY,
 			"Content-Type": "application/json",
 		},
 		body: JSON.stringify(args),
