@@ -12,7 +12,7 @@ import {
 
 const SWIPE = 45;
 
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Profile, Star } from "../../api/types";
 import { IdentityPills } from "../../components/IdentityTags";
 import { Toast } from "../../components/Toast";

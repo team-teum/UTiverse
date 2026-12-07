@@ -7,7 +7,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { repo } from "../../api/repository";
 import { AuthDialog } from "./AuthDialog";
 

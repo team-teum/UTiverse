@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { repo } from "../../api/repository";
 import { AssetImage } from "../../components/AssetImage";
 import ui from "../../components/Cosmic.module.css";

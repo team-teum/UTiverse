@@ -6,7 +6,7 @@ import {
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { AssetImage } from "../../components/AssetImage";
 import { useFinishTutorial } from "../onboarding/useFinishTutorial";
 import styles from "./TourGuide.module.css";

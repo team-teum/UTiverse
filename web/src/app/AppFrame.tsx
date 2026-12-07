@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router";
 import { TopBar } from "../components/TopBar";
 import { ParticipationGate } from "../features/auth/ParticipationGate";
 import { TourGuide } from "../features/tour/TourGuide";

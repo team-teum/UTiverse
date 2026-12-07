@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router";
 import { repo } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import glass from "./OnboardingGlass.module.css";

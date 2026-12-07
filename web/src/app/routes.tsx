@@ -3,7 +3,7 @@ import {
 	createRoutesFromElements,
 	Navigate,
 	Route,
-} from "react-router-dom";
+} from "react-router";
 import { Bookmarks } from "../features/calendar/Bookmarks";
 import { Calendar } from "../features/calendar/Calendar";
 import { EventDetail } from "../features/calendar/EventDetail";

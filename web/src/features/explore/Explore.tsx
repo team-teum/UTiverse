@@ -10,7 +10,7 @@ import {
 	useLocation,
 	useNavigationType,
 	useSearchParams,
-} from "react-router-dom";
+} from "react-router";
 import { repo } from "../../api/repository";
 import type {
 	DistanceTier,

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { repo } from "../../api/repository";
 import type { Profile } from "../../api/types";
 import { AssetImage } from "../../components/AssetImage";

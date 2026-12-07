@@ -4,7 +4,7 @@ import {
 	useNavigate,
 	useNavigationType,
 	useParams,
-} from "react-router-dom";
+} from "react-router";
 import { repo } from "../../api/repository";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { FriendRequest } from "../friends/Friends";

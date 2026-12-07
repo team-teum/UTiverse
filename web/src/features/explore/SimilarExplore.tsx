@@ -1,5 +1,5 @@
 import { type CSSProperties, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { repo } from "../../api/repository";
 import type { SimilarShip } from "../../api/types";
 import { FlagMark, IdentityDots } from "../../components/IdentityTags";

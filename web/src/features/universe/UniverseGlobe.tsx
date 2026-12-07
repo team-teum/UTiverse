@@ -12,7 +12,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import type { GlobeSky } from "../../api/types";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useReducedMotion } from "../../lib/motion";

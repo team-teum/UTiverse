@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { useBlocker } from "react-router-dom";
+import { useBlocker } from "react-router";
 
 /**
  * 쓰는 중인 글이 있을 때 뒤로가기·링크 이동을 막고 확인을 받는다.

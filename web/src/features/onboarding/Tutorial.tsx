@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { AssetImage } from "../../components/AssetImage";
 import { TopBar } from "../../components/TopBar";
 import { startTour } from "../tour/tourStore";

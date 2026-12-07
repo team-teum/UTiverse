@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { useFinishTutorial } from "../features/onboarding/useFinishTutorial";
 import { useTour, useTourScreen } from "../features/tour/tourStore";
 import { AssetImage } from "./AssetImage";

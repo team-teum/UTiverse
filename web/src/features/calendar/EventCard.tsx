@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { CommunityEvent } from "../../api/types";
 import ui from "../../components/Cosmic.module.css";
 import styles from "./Calendar.module.css";

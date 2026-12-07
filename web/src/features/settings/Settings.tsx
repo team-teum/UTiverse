@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { repo } from "../../api/repository";
 import { AssetImage } from "../../components/AssetImage";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
