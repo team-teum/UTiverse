@@ -94,7 +94,8 @@ async function deliver(env, { origin, ...vapidDetails }) {
 export default {
 	fetch(request, env) {
 		const url = new URL(request.url);
-		if (url.pathname !== "/api/comment-push") return env.ASSETS.fetch(request);
+		if (url.pathname !== "/api/web-push/config")
+			return env.ASSETS.fetch(request);
 		const config = pushConfig(env);
 		return Response.json(
 			{ publicKey: config?.origin === url.origin ? config.publicKey : null },

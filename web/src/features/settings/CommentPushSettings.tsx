@@ -22,7 +22,7 @@ export function CommentPushSettings() {
 		const controller = new AbortController();
 		void (async () => {
 			try {
-				const response = await fetch("/api/comment-push", {
+				const response = await fetch("/api/web-push/config", {
 					signal: controller.signal,
 				});
 				if (!response.ok) return;

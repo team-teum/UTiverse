@@ -7,7 +7,8 @@
 1. [기기 시험](WEB_PUSH_PILOT.md)의 일회용 키가 아닌 운영 VAPID 키를 한 번 만든다. `cd web && npx --no-install web-push generate-vapid-keys`를 개인 터미널에서 실행하고 팀 비밀 관리 위치에 보관한다. 배포마다 키를 바꾸지 않는다.
 2. 일반 CI 배포로 먼저 마이그레이션과 Worker를 반영한다. Worker의 `SUPABASE_URL`은 CI가 기존 공개 URL로 설정한다. 아래 두 Worker Secret이 없으면 설정과 발송이 모두 꺼져 있다.
 3. Cloudflare의 **운영 Worker Secrets**에만 `WEB_PUSH_SUPABASE_KEY`(같은 프로젝트의 전용 `sb_secret_…` 키)와 `WEB_PUSH_VAPID`를 등록한다. 후자는 `origin`(운영 앱 HTTPS 출처, 끝에 `/` 없이), `publicKey`, `privateKey`, `subject`(운영팀 `mailto:` 주소)를 담은 JSON이다. 비밀 값은 Git, 채팅, `VITE_*` 설정, 로그에 남기지 않는다. 등록 순서는 Supabase 키, VAPID 설정 순이다.
-4. 실제 iPhone의 **운영 홈 화면 앱**에서 두 테스트 계정으로 확인한다. 두 번째 계정이 남긴 댓글과 답글이 각각 첫 계정 또는 해당 답글 수신자의 앱 내 알림함과 앱 밖 알림에 나타나는지 확인한다. 그 뒤 알림 끄기와 로그아웃을 각각 시험하고, 다른 계정으로 들어와도 이전 계정의 새 알림을 받지 않는지 확인한다. 기존 독립 시험 통과는 운영 연동 시험을 대신하지 않는다.
+4. 운영 앱의 `/api/web-push/config`에서 `publicKey`가 `null`이 아닌지 확인한다. 이 주소는 공개 키만 반환한다.
+5. 실제 iPhone의 **운영 홈 화면 앱**에서 두 테스트 계정으로 확인한다. 두 번째 계정이 남긴 댓글과 답글이 각각 첫 계정 또는 해당 답글 수신자의 앱 내 알림함과 앱 밖 알림에 나타나는지 확인한다. 그 뒤 알림 끄기와 로그아웃을 각각 시험하고, 다른 계정으로 들어와도 이전 계정의 새 알림을 받지 않는지 확인한다. 기존 독립 시험 통과는 운영 연동 시험을 대신하지 않는다.
 
 ## 동작과 중지
 

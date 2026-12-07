@@ -7,7 +7,7 @@
 	"triggers": { "crons": ["* * * * *"] },
 	"assets": {
 		"binding": "ASSETS",
-		"run_worker_first": ["/api/comment-push"],
+		"run_worker_first": ["/api/web-push/config"],
 		"directory": "./dist",
 		"not_found_handling": "single-page-application"
 	}
