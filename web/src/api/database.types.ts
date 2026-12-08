@@ -365,7 +365,10 @@ export type Database = {
 					created_at: string;
 					edited_at: string | null;
 					id: string;
+					photo_description: string | null;
+					photo_height: number | null;
 					photo_path: string | null;
+					photo_width: number | null;
 					profile_id: string;
 					view_count: number;
 				};
@@ -375,7 +378,10 @@ export type Database = {
 					created_at?: string;
 					edited_at?: string | null;
 					id?: string;
+					photo_description?: string | null;
+					photo_height?: number | null;
 					photo_path?: string | null;
+					photo_width?: number | null;
 					profile_id: string;
 					view_count?: number;
 				};
@@ -384,7 +390,10 @@ export type Database = {
 					created_at?: string;
 					edited_at?: string | null;
 					id?: string;
+					photo_description?: string | null;
+					photo_height?: number | null;
 					photo_path?: string | null;
+					photo_width?: number | null;
 					profile_id?: string;
 					view_count?: number;
 				};

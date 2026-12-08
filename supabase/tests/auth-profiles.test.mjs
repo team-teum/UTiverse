@@ -358,6 +358,46 @@ test("shared content has stable demo links and enforces ownership under two sess
 		),
 	);
 	assert.match(withPhoto.photo_path, new RegExp(`^${a.profileId}/`));
+	assert.equal(withPhoto.photo_width, null);
+	assert.equal(withPhoto.photo_height, null);
+	const photoStar = {
+		profile_id: a.profileId,
+		body: "크기를 저장한 사진",
+		photo_path: photo(a.profileId).replace(/\.webp$/, ".jpeg"),
+		photo_description: "밤하늘에 뜬 별 세 개",
+		photo_width: 640,
+		photo_height: 1600,
+	};
+	for (const invalid of [
+		{ photo_width: null },
+		{ photo_height: 0 },
+		{ photo_width: 1601 },
+		{ photo_path: null },
+		{ photo_path: null, photo_width: null, photo_height: null },
+		{ photo_description: "가".repeat(201) },
+		{ photo_path: photo(a.profileId).replace(/\.webp$/, ".png") },
+	]) {
+		const error = await expectStatus(
+			400,
+			stars,
+			post({ ...photoStar, ...invalid }, ta),
+		);
+		assert.equal(error.code, "23514");
+	}
+	const [sizedPhoto] = await expectStatus(201, stars, post(photoStar, ta));
+	assert.deepEqual(
+		await expectStatus(
+			200,
+			`${stars}?id=eq.${sizedPhoto.id}&select=photo_width,photo_height,photo_description`,
+		),
+		[
+			{
+				photo_width: photoStar.photo_width,
+				photo_height: photoStar.photo_height,
+				photo_description: photoStar.photo_description,
+			},
+		],
+	);
 	assert.deepEqual(await expectStatus(200, `${stars}?id=eq.${first.id}`), [
 		first,
 	]);

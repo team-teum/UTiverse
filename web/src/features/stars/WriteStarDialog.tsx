@@ -9,8 +9,10 @@ import { ModerationDialog } from "../../components/ModerationDialog";
 import { useDiscardGuard } from "../../hooks/useDiscardGuard";
 import { countChars, lengthError } from "../../lib/postText";
 import {
+	type PreparedStarPhoto,
 	prepareStarPhoto,
 	STAR_PHOTO_ACCEPT,
+	STAR_PHOTO_DESCRIPTION_MAX,
 	StarPhotoError,
 } from "../../lib/starPhoto";
 import { pickWritingPrompt } from "../../lib/writingPrompts";
@@ -39,14 +41,29 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
 	// 창을 열 때 한 번 고른다. 닫았다 다시 열면 새 글감.
 	const [prompt] = useState(() => (editing ? null : pickWritingPrompt()));
-	const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+	const [photo, setPhoto] = useState<
+		(PreparedStarPhoto & { url: string }) | null
+	>(null);
 	const [photoBusy, setPhotoBusy] = useState(false);
 	const [photoError, setPhotoError] = useState<string | null>(null);
+	const [photoDescription, setPhotoDescription] = useState("");
+	const [describingPhoto, setDescribingPhoto] = useState(false);
 	const photoInputId = useId();
+	const photoDescriptionId = useId();
+	const photoInputRef = useRef<HTMLInputElement>(null);
+	const photoButtonRef = useRef<HTMLButtonElement>(null);
+	const photoDescriptionRef = useRef<HTMLTextAreaElement>(null);
+	const restorePhotoFocus = useRef(false);
 	useEffect(() => {
-		if (!photo) return;
-		return () => URL.revokeObjectURL(photo.url);
+		if (restorePhotoFocus.current) {
+			restorePhotoFocus.current = false;
+			(photo ? photoButtonRef : photoInputRef).current?.focus();
+		}
+		if (photo) return () => URL.revokeObjectURL(photo.url);
 	}, [photo]);
+	useEffect(() => {
+		if (describingPhoto) photoDescriptionRef.current?.focus();
+	}, [describingPhoto]);
 
 	const length = countChars(body);
 	const dirty = body.trim() !== original || photo !== null;
@@ -56,8 +73,11 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 		setPhotoBusy(true);
 		setPhotoError(null);
 		try {
-			const blob = await prepareStarPhoto(file);
-			setPhoto({ blob, url: URL.createObjectURL(blob) });
+			const prepared = await prepareStarPhoto(file);
+			restorePhotoFocus.current =
+				document.activeElement === photoInputRef.current ||
+				document.activeElement === document.body;
+			setPhoto({ ...prepared, url: URL.createObjectURL(prepared.blob) });
 		} catch (cause) {
 			setPhotoError(
 				cause instanceof StarPhotoError
@@ -95,7 +115,13 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 		try {
 			if ("star" in props)
 				props.onSaved(await repo.updateStar(props.star.id, body));
-			else props.onCreated(await repo.createStar(body, photo?.blob));
+			else
+				props.onCreated(
+					await repo.createStar(
+						body,
+						photo ? { ...photo, description: photoDescription } : undefined,
+					),
+				);
 		} catch (cause) {
 			if (
 				cause instanceof ModerationError &&
@@ -198,21 +224,75 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 					{!editing && (
 						<div className={styles.photoRow}>
 							{photo ? (
-								<div className={styles.photoPreview}>
-									<img src={photo.url} alt="붙인 사진 미리보기" />
-									<button
-										type="button"
-										className={`icon-button ${styles.photoRemove}`}
-										aria-label="사진 빼기"
-										disabled={submitting}
-										onClick={() => setPhoto(null)}
+								<>
+									<div className={styles.photoPreview}>
+										<button
+											ref={photoButtonRef}
+											type="button"
+											className={styles.photoEdit}
+											aria-label={
+												photoDescription.trim()
+													? "ALT: 사진 설명 수정"
+													: "ALT: 사진 설명 추가"
+											}
+											aria-expanded={describingPhoto}
+											aria-controls={`${photoDescriptionId}-editor`}
+											disabled={submitting}
+											onClick={() => setDescribingPhoto(!describingPhoto)}
+										>
+											<img src={photo.url} alt="" />
+											<span>ALT</span>
+										</button>
+										<button
+											type="button"
+											className={`icon-button ${styles.photoRemove}`}
+											aria-label="사진 빼기"
+											disabled={submitting}
+											onClick={() => {
+												restorePhotoFocus.current = true;
+												setDescribingPhoto(false);
+												setPhotoDescription("");
+												setPhoto(null);
+											}}
+										>
+											<FigmaCloseIcon />
+										</button>
+									</div>
+									<div
+										id={`${photoDescriptionId}-editor`}
+										className={styles.photoEditor}
+										hidden={!describingPhoto}
 									>
-										<FigmaCloseIcon />
-									</button>
-								</div>
+										<label htmlFor={photoDescriptionId}>사진 설명 (선택)</label>
+										<textarea
+											ref={photoDescriptionRef}
+											id={photoDescriptionId}
+											rows={2}
+											maxLength={STAR_PHOTO_DESCRIPTION_MAX}
+											readOnly={submitting}
+											value={photoDescription}
+											placeholder="사진에서 중요한 내용을 알려 주세요."
+											onChange={(event) =>
+												setPhotoDescription(event.target.value)
+											}
+										/>
+										<button
+											type="button"
+											className={`button-plain ${styles.photoDone}`}
+											disabled={submitting}
+											onClick={() => {
+												photoButtonRef.current?.focus();
+												setDescribingPhoto(false);
+											}}
+										>
+											완료
+										</button>
+									</div>
+								</>
 							) : (
 								<>
 									<input
+										ref={photoInputRef}
 										id={photoInputId}
 										type="file"
 										accept={STAR_PHOTO_ACCEPT}
@@ -224,7 +304,7 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 										}}
 									/>
 									<label htmlFor={photoInputId} className={styles.photoAdd}>
-										{photoBusy ? "사진 준비하는 중…" : "+ 사진 1장 붙이기"}
+										{photoBusy ? "사진 준비하는 중…" : "사진 붙이기"}
 									</label>
 								</>
 							)}

@@ -1,4 +1,5 @@
 import type { Identity, IdentityId } from "../lib/identity";
+import type { PreparedStarPhoto } from "../lib/starPhoto";
 import type { Look } from "../pixel/look";
 
 export const STAR_MAX_CHARS = 500;
@@ -42,8 +43,13 @@ export interface Star {
 	id: string;
 	profileId: string;
 	body: string;
-	/** 붙인 사진의 공개 주소. 없으면 null */
-	photoUrl: string | null;
+	/** 기존 사진에는 크기 정보가 없을 수 있다. */
+	photo: {
+		url: string;
+		width: number | null;
+		height: number | null;
+		description: string | null;
+	} | null;
 	createdAt: string;
 	editedAt: string | null;
 }
@@ -212,9 +218,12 @@ export interface Repository {
 	): Promise<number>;
 	/**
 	 * 앞뒤 공백을 빼고 1~500자(코드 포인트)가 아니면 거절한다.
-	 * photo는 prepareStarPhoto로 만든 WebP. 별 저장에 실패하면 올린 사진도 지운다.
+	 * photo는 prepareStarPhoto로 다시 인코딩한 사진. 별 저장에 실패하면 올린 사진도 지운다.
 	 */
-	createStar(body: string, photo?: Blob | null): Promise<Star>;
+	createStar(
+		body: string,
+		photo?: PreparedStarPhoto & { description: string },
+	): Promise<Star>;
 	updateStar(starId: string, body: string): Promise<BodyEdit>;
 	/** 없거나 내 별이 아니면 거절한다. 삭제하면 댓글과 반응도 함께 지운다. */
 	deleteStar(starId: string): Promise<void>;
