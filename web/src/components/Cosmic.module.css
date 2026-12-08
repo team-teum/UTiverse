@@ -42,6 +42,16 @@
 	align-items: center;
 }
 
+/* 제목줄 오른쪽 ? 도움말 */
+.head:has(.help) {
+	grid-template-columns: auto 1fr auto;
+}
+
+.help {
+	grid-column: 3;
+	grid-row: 1 / span 2;
+}
+
 .headIcon {
 	grid-row: span 2;
 	inline-size: calc(46 * var(--dp));

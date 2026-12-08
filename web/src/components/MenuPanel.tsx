@@ -44,7 +44,7 @@ const ITEMS = [
  * 바깥을 누르거나 Esc로 닫힌다.
  */
 export function MenuPanel({ onClose, onNavigate }: MenuPanelProps) {
-	useTourScreen("menu");
+	useTourScreen(null);
 	const tour = useTour();
 	const { finish, saving, error } = useFinishTutorial(onClose);
 	const dialogRef = useRef<HTMLDialogElement>(null);

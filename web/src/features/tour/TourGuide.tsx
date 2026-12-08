@@ -11,8 +11,8 @@ import { AssetImage } from "../../components/AssetImage";
 import { useFinishTutorial } from "../onboarding/useFinishTutorial";
 import styles from "./TourGuide.module.css";
 import { layoutTour, type Rect, type TourLayout } from "./tourLayout";
-import type { TourStep } from "./tourSteps";
-import { closeTourStep, useTour } from "./tourStore";
+import { LUMI_ID } from "./tourSteps";
+import { useTour } from "./tourStore";
 
 /** 장갑 그림(ui.pointer)에서 손목 → 손끝 방향. 손끝이 오른쪽 위를 가리킨다 */
 const GLOVE_ANGLE = Math.atan2(-40, 27.75);
@@ -21,8 +21,6 @@ interface Frame {
 	container: HTMLElement;
 	box: { width: number; height: number };
 	target: Rect | null;
-	/** 첫째 후보를 찾았는지. 못 찾으면 textWithoutTarget을 쓴다 */
-	primary: boolean;
 }
 
 /**
@@ -60,7 +58,6 @@ export function TourGuide() {
 						container,
 						box: { width: box.width, height: box.height },
 						target,
-						primary: found?.index === 0,
 					});
 				}
 			}
@@ -76,33 +73,11 @@ export function TourGuide() {
 		if (height && height !== bubbleHeight) setBubbleHeight(height);
 	});
 
-	useEffect(() => {
-		if (!step?.autoMs) return;
-		const timer = window.setTimeout(closeTourStep, step.autoMs);
-		return () => window.clearTimeout(timer);
-	}, [step]);
-
 	if (!step || !frame) return null;
 	const layout: TourLayout = layoutTour(frame.box, frame.target, bubbleHeight);
-	const text =
-		!frame.primary && step.target && step.textWithoutTarget
-			? step.textWithoutTarget
-			: step.text;
 
 	return createPortal(
 		<div className={styles.layer}>
-			{frame.target && step.glow && (
-				<span
-					className={styles.glow}
-					aria-hidden="true"
-					style={{
-						left: frame.target.x + frame.target.width / 2,
-						top: frame.target.y + frame.target.height / 2,
-						width: Math.max(frame.target.width, frame.target.height) + 16,
-						height: Math.max(frame.target.width, frame.target.height) + 16,
-					}}
-				/>
-			)}
 			<div
 				ref={bubbleRef}
 				className={styles.bubble}
@@ -115,34 +90,51 @@ export function TourGuide() {
 			>
 				<p className={styles.text}>
 					<span className="sr-only">티니: </span>
-					{text}
+					{step.text}
 				</p>
+				{step.starLegend && (
+					<ul className={styles.legend}>
+						<li>
+							<span className={styles.pinkDot} aria-hidden="true" />
+							<span>
+								<strong className={styles.pink}>분홍 별은 루미가 쓴 글</strong>
+								이야. 누르면 읽고 공감을 남길 수 있어.
+							</span>
+						</li>
+						<li>
+							<span className={styles.blueDot} aria-hidden="true" />
+							<span>
+								<strong className={styles.blue}>
+									파란 별은 글에 달린 댓글
+								</strong>
+								이야. 「댓글 보기」로 읽고 남길 수 있어.
+							</span>
+						</li>
+					</ul>
+				)}
 				{error && <p role="alert">{error}</p>}
 				<div className={styles.actions}>
-					{!step.screens.includes("menu") && (
-						<button
-							type="button"
-							className={styles.close}
-							onClick={finish}
-							disabled={saving}
-						>
-							튜토리얼 건너뛰기
-						</button>
-					)}
 					<button
 						type="button"
 						className={styles.close}
+						onClick={finish}
+						disabled={saving}
+					>
+						튜토리얼 건너뛰기
+					</button>
+					{step.progress && (
+						<span className={styles.progress}>{step.progress}</span>
+					)}
+					<button
+						type="button"
+						className={styles.primary}
 						disabled={saving}
 						onClick={() => {
-							if (step.kind === "do") {
-								focusAfterHide(step, frame.container);
-							}
-							closeTourStep();
-							if (step.id === "calendar")
-								navigate("/tutorial/outro", { replace: true });
+							if (step.action === "visit") navigate(`/ship/${LUMI_ID}`);
+							else finish();
 						}}
 					>
-						{step.kind === "info" ? "다음" : "안내 숨기기"}
+						{step.action === "visit" ? "루미네 놀러 가기" : "알겠어!"}
 					</button>
 				</div>
 			</div>
@@ -188,31 +180,6 @@ export function TourGuide() {
 		</div>,
 		frame.container,
 	);
-}
-
-function focusAfterHide(step: TourStep, container: HTMLElement) {
-	const dialog = container instanceof HTMLDialogElement ? container : null;
-	const scope = dialog ?? document;
-	const selectors =
-		step.until === "globe-drag"
-			? ['[data-tour="globe-rotate"]']
-			: (step.target ?? []);
-	const controlSelector = "button:not(:disabled), a[href]";
-	for (const selector of selectors) {
-		for (const target of scope.querySelectorAll<HTMLElement>(selector)) {
-			const control =
-				target.closest<HTMLElement>(controlSelector) ??
-				target.querySelector<HTMLElement>(controlSelector);
-			if (control && control.tabIndex >= 0 && control.getClientRects().length) {
-				control.focus({ preventScroll: true });
-				if (document.activeElement === control) return;
-			}
-		}
-	}
-	const fallback = dialog
-		? dialog.querySelector<HTMLElement>(controlSelector)
-		: document.getElementById("main-content");
-	fallback?.focus({ preventScroll: true });
 }
 
 /** 맨 위에 열린 대화상자(showModal은 나머지를 가린다), 없으면 앱 프레임의 안내 층(#tour-root) */

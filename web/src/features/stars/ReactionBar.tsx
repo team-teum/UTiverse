@@ -6,7 +6,6 @@ import {
 	type ReactionType,
 } from "../../api/types";
 import { useParticipation } from "../auth/ParticipationGate";
-import { reportTourAction } from "../tour/tourStore";
 import styles from "./ReactionBar.module.css";
 
 // 알록달록한 이모지와 선택된 반응의 배경색.
@@ -68,7 +67,6 @@ export function ReactionBar({
 			if (!(await authorize())) return;
 			await repo.toggleReaction(starId, type);
 			setRevision((value) => value + 1);
-			reportTourAction("reaction");
 		} catch {
 			setFailed(true);
 		} finally {

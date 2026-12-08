@@ -22,12 +22,6 @@
 	filter: drop-shadow(0 0 10px rgb(0 0 0 / 60%));
 }
 
-.greeting .tini {
-	inset-inline-start: calc(50% + 12 * var(--dp));
-	inset-block-start: calc(var(--dialog-y) - 100 * var(--dp));
-	inline-size: calc(215 * var(--dp));
-}
-
 /* 대사와 다음 행동을 같은 상자에 둔다. */
 .dialog {
 	position: absolute;
@@ -112,37 +106,8 @@
 	pointer-events: auto;
 }
 
-@container app-frame (width < 64rem) {
-	.greeting .dialog {
-		inset-block-start: calc(var(--dialog-y) - 150 * var(--dp));
-		justify-items: center;
-		border: 0;
-		background: none;
-		box-shadow: none;
-		backdrop-filter: none;
-		pointer-events: none;
-	}
-
-	.greeting .dialogText {
-		display: grid;
-		place-items: center;
-		min-inline-size: 6rem;
-		min-block-size: 5.5rem;
-		border-radius: 50%;
-		background: #fff;
-		color: #000;
-		font-size: var(--text-subheading);
-	}
-
-	.greeting .advance {
-		justify-self: start;
-		pointer-events: auto;
-	}
-}
-
 @container app-frame (width >= 64rem) {
-	.tini,
-	.greeting .tini {
+	.tini {
 		inset-inline-start: 50%;
 		inset-block: auto min(28cqb, 16rem);
 		inline-size: min(48cqb, 38cqi, 29rem);

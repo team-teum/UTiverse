@@ -52,7 +52,7 @@ export function Universe() {
 	// 안내가 루미를 가리킬 때는 루미가 앞쪽에 오게 돌려 둔다.
 	const tour = useTour();
 	const focusProfileId =
-		tour?.visible && tour.step.id === "visitLumi" ? LUMI_ID : undefined;
+		tour?.visible && tour.step.id === "people" ? LUMI_ID : undefined;
 	const { key, state } = useLocation();
 	const resumeView =
 		(state as { resumeUniverse?: boolean } | null)?.resumeUniverse === true;
@@ -103,7 +103,7 @@ export function Universe() {
 			sky &&
 			!sky.profiles.some((profile) => profile.id === LUMI_ID)
 		) {
-			skipUnavailableLumi(sky.profiles.length === 0);
+			skipUnavailableLumi();
 		}
 	}, [sky, tourStep]);
 

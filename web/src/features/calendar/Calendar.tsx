@@ -3,10 +3,10 @@ import { repo } from "../../api/repository";
 import type { CommunityEvent } from "../../api/types";
 import { AssetImage } from "../../components/AssetImage";
 import ui from "../../components/Cosmic.module.css";
+import { HelpButton, Mark } from "../../components/HelpButton";
 import { Toast } from "../../components/Toast";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { preferredScrollBehavior } from "../../lib/motion";
-import { useTourScreen } from "../tour/tourStore";
 import styles from "./Calendar.module.css";
 import {
 	addMonths,
@@ -26,7 +26,6 @@ const SWIPE = 50;
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function Calendar() {
-	useTourScreen("calendar");
 	const today = todayKst();
 	const [selection, setSelection] = useState<CalendarSelection>({
 		month: monthOf(today),
@@ -96,6 +95,40 @@ export function Calendar() {
 				<h1 id="calendar-heading" className={ui.title}>
 					행사 캘린더
 				</h1>
+				<HelpButton
+					className={ui.help}
+					label="캘린더"
+					heading="캘린더는 이렇게 써!"
+					items={[
+						{
+							title: "날짜별 행사",
+							body: (
+								<>
+									날짜를 누르면 그날 열리는 퀴어 행사와 기념일을 볼 수 있어.
+									주요 단체 공지에서 <Mark>매일 자동으로</Mark> 모아 와.
+								</>
+							),
+						},
+						{
+							title: "여는 곳",
+							body: (
+								<>
+									행사를 여는 단체 옆 아이콘을 누르면{" "}
+									<Mark>인스타그램이나 X</Mark>로 바로 갈 수 있어.
+								</>
+							),
+						},
+						{
+							title: "책갈피",
+							body: (
+								<>
+									마음에 드는 행사는 책갈피해 두면 메뉴의{" "}
+									<Mark>「내 책갈피」</Mark>에서 다시 모아 볼 수 있어.
+								</>
+							),
+						},
+					]}
+				/>
 			</header>
 
 			<div className={ui.panel}>

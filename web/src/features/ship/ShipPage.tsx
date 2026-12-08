@@ -19,8 +19,8 @@ import { Toast } from "../../components/Toast";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { StarFeedDialog } from "../stars/StarFeedDialog";
 import { WriteStarDialog } from "../stars/WriteStarDialog";
-import { LUMI_ID, type TourScreen } from "../tour/tourSteps";
-import { reportTourAction, useTourScreen } from "../tour/tourStore";
+import { LUMI_ID } from "../tour/tourSteps";
+import { useTourScreen } from "../tour/tourStore";
 import { Constellation, STARS_PER_PAGE } from "./Constellation";
 import styles from "./ShipPage.module.css";
 import { ShipView } from "./ShipView";
@@ -314,12 +314,10 @@ export function ShipPage({
 	// 남의 우주선은 누를 때마다 열리고 닫힌다
 	const [peek, setPeek] = useState(false);
 
-	// 튜토리얼 v2: MY(별자리·꾸미기)와 예시 우주선 「루미」에서만 안내한다.
-	let tourScreen: TourScreen | null = null;
-	if (customize) tourScreen = openStarId ? null : open ? "customize" : "me";
-	else if (profile.id === LUMI_ID)
-		tourScreen = openStarId ? "lumiStar" : "lumiShip";
-	useTourScreen(tourScreen);
+	// 튜토리얼: 예시 우주선 「루미」에서 별 색 안내를 한다.
+	useTourScreen(
+		!customize && profile.id === LUMI_ID && !openStarId ? "lumiShip" : null,
+	);
 
 	const headingId = `ship-heading-${profile.id}`;
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -450,7 +448,6 @@ export function ShipPage({
 								if (event.detail > 0 && zoom.suppressClick()) return;
 								if (customize) turn(!open);
 								else {
-									if (!peek) reportTourAction("ship-knock");
 									setPeek(!peek);
 								}
 							}}

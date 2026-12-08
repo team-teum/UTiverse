@@ -62,8 +62,79 @@
 	cursor: pointer;
 }
 
-.close:last-child {
+.actions {
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+}
+
+.progress {
 	margin-inline-start: auto;
+	font-size: var(--text-caption);
+	color: rgb(255 255 255 / 70%);
+}
+
+/* 줄이 바뀌어도 오른쪽 끝에 둔다 */
+.primary {
+	margin: -0.25rem 0 0.75rem auto;
+	min-block-size: 44px;
+	padding: 0 1.25rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--color-lavender-light);
+	color: var(--color-panel);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.primary:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+
+.legend {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0.5rem 0 0.25rem;
+	padding: 0;
+	list-style: none;
+	font-size: var(--text-small);
+	line-height: 1.45;
+	word-break: keep-all;
+}
+
+.legend li {
+	display: flex;
+	gap: 0.625rem;
+	align-items: flex-start;
+}
+
+.pinkDot,
+.blueDot {
+	flex: none;
+	inline-size: 0.75rem;
+	block-size: 0.75rem;
+	margin-block-start: 0.25rem;
+	border-radius: 50%;
+}
+
+.pinkDot {
+	background: #ffb3cf;
+	box-shadow: 0 0 8px #ffb3cf;
+}
+
+.blueDot {
+	background: #9cc8ff;
+	box-shadow: 0 0 8px #9cc8ff;
+}
+
+.pink {
+	color: #ffb3cf;
+}
+
+.blue {
+	color: #9cc8ff;
 }
 
 .close:focus-visible {
@@ -104,17 +175,6 @@
 }
 
 /* 눌러야 할 버튼 둘레 빛 (Figma 「튜토 11」 Ellipse 52) */
-.glow {
-	position: absolute;
-	translate: -50% -50%;
-	border-radius: 50%;
-	box-shadow:
-		0 0 0 3px rgb(255 240 170 / 85%),
-		0 0 18px 6px rgb(255 226 120 / 55%),
-		0 0 48px 14px rgb(190 154 250 / 45%);
-	animation: breathe 1.6s ease-in-out infinite;
-}
-
 @keyframes pop {
 	from {
 		opacity: 0;
@@ -122,15 +182,8 @@
 	}
 }
 
-@keyframes breathe {
-	50% {
-		opacity: 0.55;
-	}
-}
-
 :where(:global(html[data-reduce-motion])) {
-	.bubble,
-	.glow {
+	.bubble {
 		animation: none;
 	}
 }

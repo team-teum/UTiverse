@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { repo } from "../../api/repository";
 import { AssetImage } from "../../components/AssetImage";
 import ui from "../../components/Cosmic.module.css";
+import { HelpButton, Mark } from "../../components/HelpButton";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import styles from "./Calendar.module.css";
 import { EventCard } from "./EventCard";
@@ -28,6 +29,30 @@ export function Bookmarks() {
 					내 책갈피
 				</h1>
 				<p className={ui.subtitle}>가 보고 싶은 행사를 모아 둬요</p>
+				<HelpButton
+					className={ui.help}
+					label="책갈피"
+					heading="책갈피는 이렇게 써!"
+					items={[
+						{
+							title: "모아 보기",
+							body: (
+								<>
+									캘린더에서 책갈피한 행사가 <Mark>날짜순으로</Mark> 모여 있어.
+								</>
+							),
+						},
+						{
+							title: "빼기",
+							body: (
+								<>
+									행사를 열어 책갈피를 다시 누르면 목록에서 빠져. 지난 행사도
+									직접 빼기 전까지 남아 있어.
+								</>
+							),
+						},
+					]}
+				/>
 			</header>
 			<div className={styles.dayPanel}>
 				{error ? (

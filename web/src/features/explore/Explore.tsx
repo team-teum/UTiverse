@@ -20,13 +20,13 @@ import type {
 	Profile,
 } from "../../api/types";
 import { AssetImage } from "../../components/AssetImage";
+import { HelpButton, Mark } from "../../components/HelpButton";
 import { IdentityDots } from "../../components/IdentityTags";
 import ui from "../../components/SpaceUi.module.css";
 import { Toast } from "../../components/Toast";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { shortSido } from "../../lib/regions";
 import { PixelCanvas } from "../../pixel/PixelCanvas";
-import { useTourScreen } from "../tour/tourStore";
 import styles from "./Explore.module.css";
 import { LocationDialog } from "./LocationDialog";
 import { SimilarExplore } from "./SimilarExplore";
@@ -65,7 +65,6 @@ function getRandomDraw(entry: string): RandomDraw {
  * 기본: 위치가 있으면 주변, 없으면 랜덤.
  */
 export function Explore() {
-	useTourScreen("explore");
 	const [params, setParams] = useSearchParams();
 	const { key, state } = useLocation();
 	const entry =
@@ -97,45 +96,80 @@ export function Explore() {
 				탐색하기
 			</h1>
 			{/* Figma 52:12888 「Toggle / 탐색 방식」 */}
-			<fieldset className={styles.toggle}>
-				<legend className="sr-only">탐색 방식</legend>
-				<button
-					type="button"
-					className={styles.option}
-					aria-pressed={mode === "random"}
-					data-tour="explore-random"
-					onClick={() => setMode("random")}
-				>
-					<AssetImage assetKey="icon.dice" alt="" className={styles.icon} />
-					랜덤 별
-				</button>
-				<button
-					type="button"
-					className={styles.option}
-					aria-pressed={mode === "nearby"}
-					data-tour="explore-nearby"
-					onClick={() => setMode("nearby")}
-				>
-					<AssetImage assetKey="icon.pin" alt="" className={styles.icon} />
-					주변 별
-				</button>
-				<button
-					type="button"
-					className={styles.option}
-					aria-pressed={mode === "similar"}
-					data-tour="explore-similar"
-					onClick={() => setMode("similar")}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						className={styles.sparkle}
-						aria-hidden="true"
+			<div className={styles.toggleRow}>
+				<fieldset className={styles.toggle}>
+					<legend className="sr-only">탐색 방식</legend>
+					<button
+						type="button"
+						className={styles.option}
+						aria-pressed={mode === "random"}
+						data-tour="explore-random"
+						onClick={() => setMode("random")}
 					>
-						<path d="M12 2.5 14.2 9.8 21.5 12 14.2 14.2 12 21.5 9.8 14.2 2.5 12 9.8 9.8Z" />
-					</svg>
-					닮은 별
-				</button>
-			</fieldset>
+						<AssetImage assetKey="icon.dice" alt="" className={styles.icon} />
+						랜덤 별
+					</button>
+					<button
+						type="button"
+						className={styles.option}
+						aria-pressed={mode === "nearby"}
+						data-tour="explore-nearby"
+						onClick={() => setMode("nearby")}
+					>
+						<AssetImage assetKey="icon.pin" alt="" className={styles.icon} />
+						주변 별
+					</button>
+					<button
+						type="button"
+						className={styles.option}
+						aria-pressed={mode === "similar"}
+						data-tour="explore-similar"
+						onClick={() => setMode("similar")}
+					>
+						<svg
+							viewBox="0 0 24 24"
+							className={styles.sparkle}
+							aria-hidden="true"
+						>
+							<path d="M12 2.5 14.2 9.8 21.5 12 14.2 14.2 12 21.5 9.8 14.2 2.5 12 9.8 9.8Z" />
+						</svg>
+						닮은 별
+					</button>
+				</fieldset>
+				<HelpButton
+					label="탐색"
+					heading="탐색하기는 이렇게 써!"
+					items={[
+						{
+							title: "랜덤 별",
+							body: (
+								<>
+									유T버스에 있는 별들을 <Mark>랜덤하게 4개씩</Mark> 보여 줘.
+								</>
+							),
+						},
+						{
+							title: "주변 별",
+							body: (
+								<>
+									내 위치를 기준으로 가까운 별들을 보여 줘. 위치는{" "}
+									<Mark>구 단위까지만</Mark> 쓰고, 다른 사람에겐 거리 단계만
+									보여.
+								</>
+							),
+						},
+						{
+							title: "닮은 별",
+							body: (
+								<>
+									너와 <Mark>정체성이 닮은 사람들</Mark>을 볼 수 있어. 정체성은
+									설정에서 언제든 바꿀 수 있어.
+								</>
+							),
+						},
+					]}
+				/>
+			</div>
 
 			<div key={mode} className={styles.body}>
 				{mode === "random" ? (

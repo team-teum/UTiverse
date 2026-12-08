@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { useNavigate } from "react-router";
 import { AssetImage } from "../../components/AssetImage";
 import { TopBar } from "../../components/TopBar";
@@ -8,60 +8,31 @@ import { TitleScene } from "./TitleScene";
 import styles from "./Tutorial.module.css";
 import { useFinishTutorial } from "./useFinishTutorial";
 
-// Figma 「튜토리얼 v2_인트로」: 153:7190 → 153:7238 → 152:6810 → 153:6810 → 153:6857.
-const INTRO = [
-	"안녕!",
-	"나는 너의 uTiverse 탐험을 도와줄 티니라고 해!",
-	"유T버스는 트랜스젠더를 비롯한 젠더퀴어들이 자신을 애써 숨길 필요 없이 편안하게 있을 수 있는 곳이야!",
+// 튜토리얼 v3: 인트로는 한 장. 이어서 홈과 루미네 우주선에서 말풍선 두 개로 끝난다.
+const INTRO = (
 	<>
-		말 그대로 <strong>‘우리가 우리일 수 있는 공간’</strong>이지~!
-	</>,
-	<>
-		각자의 우주선을 꾸미고, 예쁜 별에다 내 일상을 기록하면서 선입견과 위협에서
-		벗어나 <strong>우리만의 우주</strong>에서 놀 수 있어!
-	</>,
-];
-
-const OUTRO =
-	"좋아, 나의 안내는 여기까지야!\n이제 자유롭게 너의 우주를 유영해 봐!\n난 언제나 널 지지한다는 것 잊지 말구.\n안녕!";
+		안녕! 나는 티니야.
+		<br />
+		유T버스는 트랜스젠더와 젠더퀴어가{" "}
+		<strong>안전하고 자유롭게 나를 표현할 수 있는 우주</strong>야. 여기선 애써
+		숨기지 않아도 괜찮아!
+	</>
+);
 
 export function Tutorial() {
 	const navigate = useNavigate();
-	const [index, setIndex] = useState(0);
 	const { finish, saving, error } = useFinishTutorial();
-	const last = index === INTRO.length - 1;
-
-	function advance() {
-		if (!last) {
-			setIndex(index + 1);
-			return;
-		}
-		startTour();
-		navigate("/universe", { replace: true });
-	}
 
 	return (
 		<TutorialScene
 			heading="튜토리얼: 티니의 인사"
-			greeting={index === 0}
-			text={INTRO[index]}
-			action={last ? "우주 둘러보기" : "다음"}
-			onAdvance={advance}
+			text={INTRO}
+			action="우주 둘러보기"
+			onAdvance={() => {
+				startTour();
+				navigate("/universe", { replace: true });
+			}}
 			onSkip={finish}
-			saving={saving}
-			error={error}
-		/>
-	);
-}
-
-export function TutorialOutro() {
-	const { finish, saving, error } = useFinishTutorial();
-	return (
-		<TutorialScene
-			heading="튜토리얼: 티니의 작별 인사"
-			text={OUTRO}
-			action="우주로 돌아가기"
-			onAdvance={finish}
 			saving={saving}
 			error={error}
 		/>
@@ -70,7 +41,6 @@ export function TutorialOutro() {
 
 function TutorialScene({
 	heading,
-	greeting = false,
 	text,
 	action,
 	onAdvance,
@@ -79,7 +49,6 @@ function TutorialScene({
 	error,
 }: {
 	heading: string;
-	greeting?: boolean;
 	text: ReactNode;
 	action: string;
 	onAdvance: () => void;
@@ -91,7 +60,7 @@ function TutorialScene({
 	const advanceId = useId();
 	useEffect(() => title.current?.focus(), []);
 	return (
-		<section className={`${styles.screen} ${greeting ? styles.greeting : ""}`}>
+		<section className={styles.screen}>
 			<TitleScene dimmed />
 			{/* 배경 탭도 같은 버튼을 작동시켜 키보드 초점은 한 곳만 둔다. */}
 			{onSkip && !saving && (
@@ -119,7 +88,7 @@ function TutorialScene({
 				</button>
 			)}
 			<AssetImage
-				assetKey={greeting ? "character.tini" : "character.tiniTalk"}
+				assetKey="character.tiniTalk"
 				alt=""
 				className={styles.tini}
 			/>

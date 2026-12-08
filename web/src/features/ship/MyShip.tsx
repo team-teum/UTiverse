@@ -11,7 +11,7 @@ import { useDiscardGuard } from "../../hooks/useDiscardGuard";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import type { Look } from "../../pixel/look";
 import { AuthDialog } from "../auth/AuthDialog";
-import { isTourActive, useTourScreen } from "../tour/tourStore";
+import { isTourActive } from "../tour/tourStore";
 import { type CustomizeMode, CustomizeView } from "./CustomizeView";
 import styles from "./MyShip.module.css";
 import { ShipPage } from "./ShipPage";
@@ -53,7 +53,6 @@ export function MyShip() {
 }
 
 function GuestShip({ onSignIn }: { onSignIn: () => void }) {
-	useTourScreen("guestMy");
 	return (
 		<section className="scaffold-screen">
 			<h1>내 우주선</h1>

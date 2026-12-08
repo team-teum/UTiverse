@@ -9,6 +9,14 @@
 	box-sizing: border-box;
 }
 
+.toggleRow {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	align-items: center;
+}
+
 /* 토글: #070811, 테두리 rgba(129,126,196,.7), 안쪽 6, 둥글기 999 */
 .toggle {
 	display: flex;

@@ -17,7 +17,6 @@ import type { GlobeSky } from "../../api/types";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
 import { useReducedMotion } from "../../lib/motion";
 import { prepareShipVisit } from "../ship/prepareShipVisit";
-import { reportTourAction } from "../tour/tourStore";
 import { DistantStarfield } from "./DistantStarfield";
 import { GlobeTrail } from "./GlobeTrail";
 import {
@@ -546,7 +545,6 @@ export function UniverseGlobe({
 		reframing.current?.cancel();
 		turnManually(direction.yaw, direction.pitch);
 		setAnnouncement(`우주를 ${direction.name} 돌렸어요.`);
-		reportTourAction("globe-drag");
 	}
 
 	function startGlobeGesture(event: PointerEvent<HTMLDivElement>) {
@@ -607,7 +605,6 @@ export function UniverseGlobe({
 			suppressClick.current = true;
 			setDragging(true);
 			hideSwipeHint();
-			reportTourAction("globe-drag");
 			// 뒤쪽으로 이동하는 링크에 초점이 남지 않게 한다.
 			handleRef.current?.focus({ preventScroll: true });
 		}

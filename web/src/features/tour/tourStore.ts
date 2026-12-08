@@ -1,18 +1,15 @@
 import { useEffect, useId, useSyncExternalStore } from "react";
 import {
-	closeStep,
 	enterScreen,
-	performAction,
 	skipLumiChapter,
 	TOUR_START,
 	TOUR_STEPS,
-	type TourAction,
 	type TourScreen,
 	type TourState,
 	type TourStep,
 } from "./tourSteps";
 
-// 튜토리얼 v2 진행 상태. 메모리에만 두어 새로고침하면 사라진다(첫 튜토리얼 본 여부와 같은 규칙).
+// 튜토리얼 진행 상태. 메모리에만 두어 새로고침하면 사라진다(첫 튜토리얼 본 여부와 같은 규칙).
 let state: TourState = null;
 /** 지금 떠 있는 화면들. 나중에 연 것(메뉴·별 상세 등)이 위. null은 안내가 없는 화면 */
 let screens: { key: string; screen: TourScreen | null }[] = [];
@@ -34,9 +31,7 @@ function set(next: TourState) {
 	snapshot = state
 		? {
 				step: TOUR_STEPS[state.index],
-				visible:
-					!state.hidden &&
-					TOUR_STEPS[state.index].screens.includes(topScreen() as TourScreen),
+				visible: TOUR_STEPS[state.index].screen === topScreen(),
 			}
 		: null;
 	for (const listener of listeners) listener();
@@ -47,8 +42,8 @@ export function startTour() {
 	set(TOUR_START);
 }
 
-export function skipUnavailableLumi(emptyRoster: boolean) {
-	const next = skipLumiChapter(state, emptyRoster);
+export function skipUnavailableLumi() {
+	const next = skipLumiChapter(state);
 	if (next !== state) set(next);
 }
 
@@ -58,14 +53,6 @@ export function stopTour() {
 
 export function isTourActive() {
 	return state !== null;
-}
-
-export function reportTourAction(action: TourAction) {
-	if (state) set(performAction(state, action));
-}
-
-export function closeTourStep() {
-	if (state) set(closeStep(state));
 }
 
 /** 화면이 떠 있는 동안 어떤 안내 화면인지 알린다. 안내가 없는 화면은 null. */

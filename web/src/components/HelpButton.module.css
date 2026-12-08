@@ -1,0 +1,74 @@
+.button {
+	display: inline-grid;
+	place-items: center;
+	inline-size: 44px;
+	block-size: 44px;
+	flex: none;
+	padding: 0;
+	border: 1px solid var(--color-stroke);
+	border-radius: 50%;
+	background: var(--color-panel);
+	color: var(--color-lavender-light);
+	font: inherit;
+	font-size: 1.125rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--color-accent-yellow);
+	outline-offset: 2px;
+}
+
+.heading {
+	display: flex;
+	gap: 0.625rem;
+	align-items: center;
+}
+
+.tini {
+	flex: none;
+	inline-size: 3rem;
+	block-size: 3rem;
+}
+
+.list {
+	display: grid;
+	margin: 0;
+}
+
+.item {
+	display: grid;
+	gap: 0.125rem;
+	padding-block: 0.75rem;
+	border-block-start: 1px solid rgb(255 255 255 / 12%);
+}
+
+.itemTitle {
+	color: var(--color-accent-yellow);
+	font-weight: 700;
+}
+
+.itemBody {
+	margin: 0;
+	color: rgb(255 255 255 / 88%);
+	font-size: var(--text-small);
+	line-height: 1.5;
+	word-break: keep-all;
+}
+
+.mark {
+	color: var(--color-accent-yellow);
+}
+
+.done {
+	justify-self: end;
+	align-self: flex-end;
+}
+
+@media (forced-colors: active) {
+	.itemTitle,
+	.mark {
+		color: CanvasText;
+	}
+}

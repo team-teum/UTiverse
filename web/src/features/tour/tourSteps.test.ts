@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { layoutTour } from "./tourLayout.ts";
 import {
-	closeStep,
 	enterScreen,
-	performAction,
 	skipLumiChapter,
 	TOUR_START,
 	TOUR_STEPS,
@@ -13,66 +11,30 @@ import {
 
 const at = (id: string): TourState => ({
 	index: TOUR_STEPS.findIndex((step) => step.id === id),
-	hidden: false,
 });
 const idOf = (state: TourState) => (state ? TOUR_STEPS[state.index].id : null);
 
-describe("tutorial v2 steps", () => {
-	it("starts on the home drag step and advances only on the awaited action", () => {
-		assert.equal(idOf(TOUR_START), "drag");
-		assert.equal(idOf(performAction(TOUR_START, "reaction")), "drag");
-		assert.equal(idOf(performAction(TOUR_START, "globe-drag")), "nice");
+describe("tutorial steps", () => {
+	it("starts on the home step and moves to the star legend on Lumi's ship", () => {
+		assert.equal(idOf(TOUR_START), "people");
+		assert.deepEqual(enterScreen(TOUR_START, "lumiShip"), at("stars"));
 	});
 
-	it("closing an info step moves on, closing a do step only hides it", () => {
-		assert.equal(idOf(closeStep(at("nice"))), "visitLumi");
-		assert.deepEqual(closeStep(at("visitLumi")), {
-			...at("visitLumi"),
-			hidden: true,
-		});
-		assert.equal(closeStep(at("calendar")), null);
+	it("waits on other screens instead of skipping ahead", () => {
+		assert.deepEqual(enterScreen(TOUR_START, null), TOUR_START);
+		assert.deepEqual(enterScreen(at("stars"), "universe"), at("stars"));
+		assert.equal(enterScreen(null, "lumiShip"), null);
 	});
 
-	it("follows navigation to the next screen and shows a hidden bubble again", () => {
-		const hidden = closeStep(at("visitLumi"));
-		assert.deepEqual(enterScreen(hidden, "lumiShip"), at("knock"));
-		assert.equal(idOf(enterScreen(at("home"), "universe")), "explore");
-		assert.equal(idOf(enterScreen(at("goMy"), "me")), "identity");
-		assert.equal(idOf(enterScreen(at("menu"), "menu")), "calendarLink");
-	});
-
-	it("guides guests past the signed-in MY steps without requiring an account", () => {
-		const guest = enterScreen(at("goMy"), "guestMy");
-		assert.equal(idOf(guest), "guestMy");
-		assert.equal(idOf(enterScreen(guest, "menu")), "calendarLink");
-		assert.equal(idOf(enterScreen(at("calendarLink"), "calendar")), "calendar");
-	});
-
-	it("skips the Lumi chapter only at the visit step if the example profile is unavailable", () => {
-		const next = skipLumiChapter(closeStep(at("visitLumi")));
-		assert.deepEqual(next, at("explore"));
-		assert.equal(idOf(enterScreen(next, "explore")), "random");
-		assert.equal(skipLumiChapter(TOUR_START), TOUR_START);
-		assert.deepEqual(skipLumiChapter(TOUR_START, true), at("explore"));
+	it("ends at home when the example ship is unavailable", () => {
+		assert.deepEqual(skipLumiChapter(TOUR_START), at("peopleOnly"));
+		assert.deepEqual(skipLumiChapter(at("stars")), at("stars"));
 		assert.equal(skipLumiChapter(null), null);
 	});
 
-	it("lets people skip ahead within a chapter", () => {
-		// 노크 없이 별을 바로 열거나, 반응 없이 별 상세를 닫아도 이어진다.
-		assert.equal(idOf(enterScreen(at("knock"), "lumiStar")), "react");
-		assert.equal(idOf(enterScreen(at("react"), "lumiShip")), "colors");
-	});
-
-	it("waits instead of jumping far ahead or back", () => {
-		assert.deepEqual(enterScreen(at("drag"), "menu"), at("drag"));
-		assert.deepEqual(enterScreen(at("visitLumi"), "explore"), at("visitLumi"));
-		assert.deepEqual(enterScreen(at("colors"), "lumiStar"), at("colors"));
-		assert.deepEqual(enterScreen(at("drag"), null), at("drag"));
-	});
-
-	it("stays off once finished", () => {
-		assert.equal(enterScreen(null, "universe"), null);
-		assert.equal(performAction(null, "globe-drag"), null);
+	it("finishes from the star legend or the home-only step", () => {
+		assert.equal(TOUR_STEPS[at("stars")?.index ?? -1].action, "finish");
+		assert.equal(TOUR_STEPS[at("peopleOnly")?.index ?? -1].action, "finish");
 	});
 });
 
