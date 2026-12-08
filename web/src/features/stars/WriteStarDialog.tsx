@@ -39,6 +39,8 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
 	// 창을 열 때 한 번 고른다. 닫았다 다시 열면 새 글감.
 	const [prompt] = useState(() => (editing ? null : pickWritingPrompt()));
+	const [promptClosed, setPromptClosed] = useState(false);
+	const question = promptClosed ? null : prompt?.question;
 	const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
 	const [photoBusy, setPhotoBusy] = useState(false);
 	const [photoError, setPhotoError] = useState<string | null>(null);
@@ -139,21 +141,33 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 							<FigmaCloseIcon />
 						</button>
 					</header>
-					{prompt?.question && (
-						<div className={styles.prompt}>
-							<span
-								className={`${styles.promptKind} ${prompt.kind === "queer" ? styles.promptQueer : ""}`}
-							>
-								{prompt.kind === "queer" ? "젠더퀴어 글감" : "일상 글감"}
-							</span>
-							<p className={styles.promptQuestion}>{prompt.question}</p>
-						</div>
+					{question && (
+						<section className={styles.prompt} aria-label="오늘의 주제 추천">
+							<span className={styles.promptKind}>오늘의 주제 추천</span>
+							<p className={styles.promptQuestion}>{question}</p>
+							<div className={styles.promptFoot}>
+								<span className={styles.promptNote}>
+									추천은 추천일 뿐, 다른 얘기 하고 싶으면 그래도 돼요.
+								</span>
+								<button
+									type="button"
+									className={styles.promptClose}
+									aria-label="주제 추천 닫기"
+									onClick={() => {
+										setPromptClosed(true);
+										inputRef.current?.focus();
+									}}
+								>
+									닫기
+								</button>
+							</div>
+						</section>
 					)}
 					<textarea
 						ref={inputRef}
 						name="body"
 						required
-						className={`${styles.input} ${prompt?.question || photo ? styles.inputShort : ""}`}
+						className={`${styles.input} ${question || photo ? styles.inputShort : ""}`}
 						value={body}
 						readOnly={submitting}
 						onChange={(event) => {
@@ -168,11 +182,7 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 						onBlur={() => {
 							if (body !== "") validate();
 						}}
-						placeholder={
-							prompt?.question
-								? "글감에 답해도 좋고, 다른 이야기를 써도 괜찮아요."
-								: "무엇이든 자유롭게 써보세요."
-						}
+						placeholder="무엇이든 자유롭게 써보세요."
 						aria-label="별에 남길 이야기"
 						aria-invalid={validationError ? true : undefined}
 						aria-describedby={`${showAudienceCue ? `${audienceId} ` : ""}${counterId}${validationError ? ` ${validationId}` : ""}`}

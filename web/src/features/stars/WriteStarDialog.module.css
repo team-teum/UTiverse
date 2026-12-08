@@ -94,9 +94,36 @@
 	font-weight: 700;
 }
 
-.promptQueer {
-	border-color: var(--color-accent-yellow);
-	color: var(--color-accent-yellow);
+.promptFoot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-block-end: -0.5rem;
+}
+
+.promptNote {
+	font-size: var(--text-caption);
+	line-height: 1.4;
+	color: rgb(255 255 255 / 0.78);
+	word-break: keep-all;
+}
+
+.promptClose {
+	flex: none;
+	min-inline-size: 44px;
+	min-block-size: 44px;
+	margin-inline-end: -0.5rem;
+	padding: 0 0.5rem;
+	border: 0;
+	background: none;
+	color: #fff;
+	font: inherit;
+	font-size: var(--text-caption);
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
 }
 
 .promptQuestion {
