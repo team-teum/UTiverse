@@ -28,6 +28,13 @@ const origin = hosted
 	: "http://127.0.0.1:54321";
 let pendingClient: Promise<SupabaseClient<Database>> | undefined;
 
+/** 별 사진 버킷. 공개 버킷이라 주소만으로 읽는다. */
+export const STAR_PHOTO_BUCKET = "star-photos";
+
+export function starPhotoUrl(path: string) {
+	return `${origin}/storage/v1/object/public/${STAR_PHOTO_BUCKET}/${path}`;
+}
+
 export function getSupabaseClient() {
 	const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 	if (!key?.startsWith("sb_publishable_")) {

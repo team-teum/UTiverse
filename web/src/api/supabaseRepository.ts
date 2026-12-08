@@ -9,9 +9,11 @@ import {
 import type { Json, Tables } from "./database.types";
 import {
 	getSupabaseClient,
+	STAR_PHOTO_BUCKET,
 	signIn,
 	signOut,
 	signUp,
+	starPhotoUrl,
 	watchSupabaseUser,
 } from "./supabaseClient";
 import { createSupabasePreferences } from "./supabasePreferences";
@@ -32,7 +34,7 @@ import {
 } from "./types";
 
 const profileFields = "id,nickname,tagline,is_example,look";
-const starFields = "id,profile_id,body,created_at,edited_at";
+const starFields = "id,profile_id,body,photo_path,created_at,edited_at";
 const starFeedFields = `${starFields},view_count,comments(count)`;
 const commentFields =
 	"id,star_id,parent_id,body,created_at,edited_at,author:profiles!comments_profile_id_fkey(id,nickname)";
@@ -70,7 +72,7 @@ type ProfileRow = Pick<
 > & { look: Json };
 type StarRow = Pick<
 	Tables<"stars">,
-	"id" | "profile_id" | "body" | "created_at" | "edited_at"
+	"id" | "profile_id" | "body" | "photo_path" | "created_at" | "edited_at"
 >;
 type CommentRow = Pick<
 	Tables<"comments">,
@@ -112,6 +114,7 @@ function toStar(row: StarRow): Star {
 		id: row.id,
 		profileId: row.profile_id,
 		body: row.body,
+		photoUrl: row.photo_path ? starPhotoUrl(row.photo_path) : null,
 		createdAt: row.created_at,
 		editedAt: row.edited_at,
 	};
@@ -519,15 +522,28 @@ export function createSupabaseRepository(): Repository {
 			}));
 		},
 		getPublicIdentities,
-		async createStar(body) {
+		async createStar(body, photo) {
 			const id = await requireId();
 			const client = await getSupabaseClient();
+			const photos = client.storage.from(STAR_PHOTO_BUCKET);
+			let photoPath: string | null = null;
+			if (photo) {
+				photoPath = `${id}/${crypto.randomUUID()}.webp`;
+				const { error } = await photos.upload(photoPath, photo, {
+					contentType: "image/webp",
+					upsert: false,
+				});
+				if (error) throw new Error("사진을 올리지 못했어요.");
+			}
 			const { data, error } = await client
 				.from("stars")
-				.insert({ profile_id: id, body: body.trim() })
+				.insert({ profile_id: id, body: body.trim(), photo_path: photoPath })
 				.select(starFields)
 				.single();
-			if (error) throw new Error("별을 저장하지 못했어요.");
+			if (error) {
+				if (photoPath) await photos.remove([photoPath]);
+				throw new Error("별을 저장하지 못했어요.");
+			}
 			notify();
 			return toStar(data);
 		},
@@ -549,9 +565,15 @@ export function createSupabaseRepository(): Repository {
 				.from("stars")
 				.delete()
 				.eq("id", id)
-				.select("id")
+				.select("id,photo_path")
 				.maybeSingle();
 			if (error || !data) throw new Error("별을 지우지 못했어요.");
+			// 별은 이미 지워졌다. 사진 정리에 실패해도 사용자에게는 성공으로 둔다.
+			if (data.photo_path)
+				await client.storage
+					.from(STAR_PHOTO_BUCKET)
+					.remove([data.photo_path])
+					.catch(() => undefined);
 			notify();
 		},
 		listComments: (starId) => listCommentsForStars([starId]),

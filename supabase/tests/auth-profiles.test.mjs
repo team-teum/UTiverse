@@ -331,6 +331,33 @@ test("shared content has stable demo links and enforces ownership under two sess
 	await expectPermissionDenied(stars, createStar(a.profileId, tb));
 	const [first] = await expectStatus(201, stars, createStar(a.profileId, ta));
 	const [second] = await expectStatus(201, stars, createStar(b.profileId, tb));
+	// 사진 경로는 자기 폴더(<profile_id>/<uuid>.webp)만 붙일 수 있다.
+	const photo = (folder) => `${folder}/${crypto.randomUUID()}.webp`;
+	await expectStatus(
+		400,
+		stars,
+		post(
+			{ profile_id: a.profileId, body: "사진", photo_path: photo(b.profileId) },
+			ta,
+		),
+	);
+	await expectStatus(
+		400,
+		stars,
+		post(
+			{ profile_id: a.profileId, body: "사진", photo_path: "../x.png" },
+			ta,
+		),
+	);
+	const [withPhoto] = await expectStatus(
+		201,
+		stars,
+		post(
+			{ profile_id: a.profileId, body: "사진", photo_path: photo(a.profileId) },
+			ta,
+		),
+	);
+	assert.match(withPhoto.photo_path, new RegExp(`^${a.profileId}/`));
 	assert.deepEqual(await expectStatus(200, `${stars}?id=eq.${first.id}`), [
 		first,
 	]);

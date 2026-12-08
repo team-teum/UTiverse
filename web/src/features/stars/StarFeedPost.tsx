@@ -98,6 +98,15 @@ export function StarFeedPost({
 					)}
 				</div>
 			</header>
+			{star.photoUrl && (
+				<img
+					className={styles.photo}
+					src={star.photoUrl}
+					alt="별에 붙인 사진"
+					loading="lazy"
+					decoding="async"
+				/>
+			)}
 			<p className={styles.body}>{star.body}</p>
 			<ReactionBar starId={star.id} tourTarget={isEntry} />
 			<button

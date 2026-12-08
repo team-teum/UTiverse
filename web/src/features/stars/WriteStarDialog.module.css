@@ -71,3 +71,90 @@
 	min-inline-size: calc(90 * var(--dp));
 	min-block-size: max(36px, calc(32 * var(--dp)));
 }
+
+/* 글감: 별 만들기 창을 열 때마다 하나. 어두운 띠 위에 질문 */
+.prompt {
+	display: grid;
+	gap: 0.375rem;
+	inline-size: 100%;
+	box-sizing: border-box;
+	padding: 0.75rem 0.875rem;
+	border-radius: 12px;
+	background: var(--color-panel);
+	color: #fff;
+}
+
+.promptKind {
+	justify-self: start;
+	padding: 0.125rem 0.625rem;
+	border: 1px solid var(--color-lavender);
+	border-radius: 999px;
+	color: var(--color-lavender);
+	font-size: var(--text-caption);
+	font-weight: 700;
+}
+
+.promptQueer {
+	border-color: var(--color-accent-yellow);
+	color: var(--color-accent-yellow);
+}
+
+.promptQuestion {
+	margin: 0;
+	font-size: var(--text-small);
+	font-weight: 700;
+	line-height: 1.5;
+	word-break: keep-all;
+}
+
+.inputShort {
+	block-size: calc(260 * var(--dp));
+	max-block-size: 36vh;
+}
+
+.photoRow {
+	align-self: stretch;
+}
+
+.photoAdd {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 44px;
+	padding: 0 0.875rem;
+	border: 1px dashed #8a8a8a;
+	border-radius: 8px;
+	color: #333;
+	font-size: var(--text-small);
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.photoInput:focus-visible + .photoAdd {
+	outline: 2px solid var(--color-ink);
+	outline-offset: 2px;
+}
+
+.photoInput:disabled + .photoAdd {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.photoPreview {
+	position: relative;
+	inline-size: fit-content;
+}
+
+.photoPreview img {
+	display: block;
+	max-inline-size: 100%;
+	max-block-size: 9rem;
+	border-radius: 8px;
+	object-fit: cover;
+}
+
+.photoRemove {
+	position: absolute;
+	inset-block-start: 2px;
+	inset-inline-end: 2px;
+	background: rgb(255 255 255 / 85%);
+}

@@ -365,6 +365,7 @@ export type Database = {
 					created_at: string;
 					edited_at: string | null;
 					id: string;
+					photo_path: string | null;
 					profile_id: string;
 					view_count: number;
 				};
@@ -374,6 +375,7 @@ export type Database = {
 					created_at?: string;
 					edited_at?: string | null;
 					id?: string;
+					photo_path?: string | null;
 					profile_id: string;
 					view_count?: number;
 				};
@@ -382,6 +384,7 @@ export type Database = {
 					created_at?: string;
 					edited_at?: string | null;
 					id?: string;
+					photo_path?: string | null;
 					profile_id?: string;
 					view_count?: number;
 				};

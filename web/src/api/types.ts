@@ -42,6 +42,8 @@ export interface Star {
 	id: string;
 	profileId: string;
 	body: string;
+	/** 붙인 사진의 공개 주소. 없으면 null */
+	photoUrl: string | null;
 	createdAt: string;
 	editedAt: string | null;
 }
@@ -208,8 +210,11 @@ export interface Repository {
 		visitId: string,
 		sessionId: string,
 	): Promise<number>;
-	/** 앞뒤 공백을 빼고 1~500자(코드 포인트)가 아니면 거절한다. */
-	createStar(body: string): Promise<Star>;
+	/**
+	 * 앞뒤 공백을 빼고 1~500자(코드 포인트)가 아니면 거절한다.
+	 * photo는 prepareStarPhoto로 만든 WebP. 별 저장에 실패하면 올린 사진도 지운다.
+	 */
+	createStar(body: string, photo?: Blob | null): Promise<Star>;
 	updateStar(starId: string, body: string): Promise<BodyEdit>;
 	/** 없거나 내 별이 아니면 거절한다. 삭제하면 댓글과 반응도 함께 지운다. */
 	deleteStar(starId: string): Promise<void>;

@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ModerationError } from "../../api/moderation";
 import { repo } from "../../api/repository";
 import { type BodyEdit, STAR_MAX_CHARS, type Star } from "../../api/types";
@@ -8,6 +8,12 @@ import { ModalDialog } from "../../components/ModalDialog";
 import { ModerationDialog } from "../../components/ModerationDialog";
 import { useDiscardGuard } from "../../hooks/useDiscardGuard";
 import { countChars, lengthError } from "../../lib/postText";
+import {
+	prepareStarPhoto,
+	STAR_PHOTO_ACCEPT,
+	StarPhotoError,
+} from "../../lib/starPhoto";
+import { pickWritingPrompt } from "../../lib/writingPrompts";
 import styles from "./WriteStarDialog.module.css";
 
 type WriteStarDialogProps = { onClose: () => void } & (
@@ -31,9 +37,37 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 	const [error, setError] = useState<string | null>(null);
 	const [confirmClose, setConfirmClose] = useState(false);
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
+	// 창을 열 때 한 번 고른다. 닫았다 다시 열면 새 글감.
+	const [prompt] = useState(() => (editing ? null : pickWritingPrompt()));
+	const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+	const [photoBusy, setPhotoBusy] = useState(false);
+	const [photoError, setPhotoError] = useState<string | null>(null);
+	const photoInputId = useId();
+	useEffect(() => {
+		if (!photo) return;
+		return () => URL.revokeObjectURL(photo.url);
+	}, [photo]);
 
 	const length = countChars(body);
-	const dirty = body.trim() !== original;
+	const dirty = body.trim() !== original || photo !== null;
+
+	async function choosePhoto(file: File | undefined) {
+		if (!file) return;
+		setPhotoBusy(true);
+		setPhotoError(null);
+		try {
+			const blob = await prepareStarPhoto(file);
+			setPhoto({ blob, url: URL.createObjectURL(blob) });
+		} catch (cause) {
+			setPhotoError(
+				cause instanceof StarPhotoError
+					? cause.message
+					: "사진을 준비하지 못했어요. 다시 골라 주세요.",
+			);
+		} finally {
+			setPhotoBusy(false);
+		}
+	}
 	const { blocker } = useDiscardGuard(dirty);
 
 	function requestClose() {
@@ -61,7 +95,7 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 		try {
 			if ("star" in props)
 				props.onSaved(await repo.updateStar(props.star.id, body));
-			else props.onCreated(await repo.createStar(body));
+			else props.onCreated(await repo.createStar(body, photo?.blob));
 		} catch (cause) {
 			if (
 				cause instanceof ModerationError &&
@@ -105,11 +139,21 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 							<FigmaCloseIcon />
 						</button>
 					</header>
+					{prompt?.question && (
+						<div className={styles.prompt}>
+							<span
+								className={`${styles.promptKind} ${prompt.kind === "queer" ? styles.promptQueer : ""}`}
+							>
+								{prompt.kind === "queer" ? "젠더퀴어 글감" : "일상 글감"}
+							</span>
+							<p className={styles.promptQuestion}>{prompt.question}</p>
+						</div>
+					)}
 					<textarea
 						ref={inputRef}
 						name="body"
 						required
-						className={styles.input}
+						className={`${styles.input} ${prompt?.question || photo ? styles.inputShort : ""}`}
 						value={body}
 						readOnly={submitting}
 						onChange={(event) => {
@@ -124,7 +168,11 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 						onBlur={() => {
 							if (body !== "") validate();
 						}}
-						placeholder="무엇이든 자유롭게 써보세요."
+						placeholder={
+							prompt?.question
+								? "글감에 답해도 좋고, 다른 이야기를 써도 괜찮아요."
+								: "무엇이든 자유롭게 써보세요."
+						}
 						aria-label="별에 남길 이야기"
 						aria-invalid={validationError ? true : undefined}
 						aria-describedby={`${showAudienceCue ? `${audienceId} ` : ""}${counterId}${validationError ? ` ${validationId}` : ""}`}
@@ -147,6 +195,46 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 							{error}
 						</p>
 					)}
+					{!editing && (
+						<div className={styles.photoRow}>
+							{photo ? (
+								<div className={styles.photoPreview}>
+									<img src={photo.url} alt="붙인 사진 미리보기" />
+									<button
+										type="button"
+										className={`icon-button ${styles.photoRemove}`}
+										aria-label="사진 빼기"
+										disabled={submitting}
+										onClick={() => setPhoto(null)}
+									>
+										<FigmaCloseIcon />
+									</button>
+								</div>
+							) : (
+								<>
+									<input
+										id={photoInputId}
+										type="file"
+										accept={STAR_PHOTO_ACCEPT}
+										className={`sr-only ${styles.photoInput}`}
+										disabled={submitting || photoBusy}
+										onChange={(event) => {
+											void choosePhoto(event.target.files?.[0]);
+											event.target.value = "";
+										}}
+									/>
+									<label htmlFor={photoInputId} className={styles.photoAdd}>
+										{photoBusy ? "사진 준비하는 중…" : "+ 사진 1장 붙이기"}
+									</label>
+								</>
+							)}
+						</div>
+					)}
+					{photoError && (
+						<p className={styles.error} role="alert">
+							{photoError}
+						</p>
+					)}
 					{showAudienceCue && (
 						<p id={audienceId} className={styles.hint}>
 							이 별은 로그인하지 않은 사람도 읽을 수 있어요. 나누고 싶은 만큼만
@@ -156,7 +244,7 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 					<button
 						type="submit"
 						className={`button-plain ${styles.submit}`}
-						disabled={submitting || (editing && !dirty)}
+						disabled={submitting || photoBusy || (editing && !dirty)}
 					>
 						{editing
 							? submitting
