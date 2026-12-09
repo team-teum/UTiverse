@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from publish_calendar_events import candidate_from, candidates_from, main, read_post
+from publish_calendar_events import candidate_from, candidates_from, main, read_post, without_schedule_duplicates
 
 HOST = "한국레즈비언상담소"
 LISTING = "https://lsangdam.org/notice/feed/"
@@ -64,8 +64,18 @@ class CandidateTest(unittest.TestCase):
         ]}
         found = candidates_from(answer, HOST, URL, TODAY, None)
         self.assertEqual([(c.source_url, c.title) for c in found],
-                         [(URL, "풋살 소모임"), (URL + "#event-2", "연말 낭독회")])
+                         [(URL + "#event-1", "풋살 소모임"), (URL + "#event-2", "연말 낭독회")])
         self.assertEqual(candidates_from({"events": []}, HOST, URL, TODAY, None), [])
+        self.assertEqual(candidates_from({"events": [ANSWER]}, HOST, URL, TODAY, None)[0].source_url, URL)
+
+    def test_a_dedicated_notice_wins_over_the_same_day_schedule_entry(self):
+        schedule = candidates_from({"events": [
+            {**ANSWER, "title": "[우물가] 낭독회"},
+            {**ANSWER, "title": "풋살 소모임", "start_date": "2026-12-19"},
+        ]}, HOST, URL, TODAY, None)
+        dedicated = candidates_from({"events": [ANSWER]}, HOST, URL + "reading/", TODAY, None)
+        kept = without_schedule_duplicates([schedule, dedicated])
+        self.assertEqual([[c.title for c in post] for post in kept], [["풋살 소모임"], ["연말 낭독회"]])
 
     def test_omits_contact_details_and_unbounded_fields(self):
         candidate = candidate_from({**ANSWER, "summary": "문의: 010-1234-5678", "place": None, "time": "x" * 41},

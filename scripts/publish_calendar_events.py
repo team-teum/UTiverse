@@ -174,7 +174,8 @@ INSTRUCTIONS = """너는 한국 퀴어 단체의 공지 글을 읽고 캘린더�
 오늘은 {today}이고, 글을 올린 단체는 「{host}」야.
 
 - 글이 알리는 행사(모임, 상영회, 낭독회, 강연, 교육, 집회, 축제, 전시, 온라인 행사 등 사람들이 특정 날짜에 모이거나 참여하는 일)를 events에 하나씩 넣어.
-- 월간 일정표처럼 행사가 여러 개면 오늘 이후 열리는 행사를 모두 따로 넣어(최대 10개). 이미 끝난 행사는 빼.
+- 월간 일정표처럼 행사가 여러 개면 오늘 이후 열리는 행사를 모두 따로 넣어(최대 30개). 이미 끝난 행사는 빼.
+- 외부 사람이나 회원이 참여할 수 있는 행사만 넣어. 사무국·상담팀·운영위원회 회의, 내부 워크숍처럼 활동가끼리 하는 일정은 빼.
 - 활동 보고, 후기, 성명, 채용, 후원 요청처럼 행사를 알리는 글이 아니면 events는 빈 배열이야.
 - 날짜는 글이나 이미지에 적힌 개최일만 써. 신청 마감일, 글 작성일은 개최일이 아니야. 연도가 빠졌으면 오늘 이후 가장 가까운 날짜로 해석해. 개최일을 알 수 없으면 start_date=null.
 - 제목은 글에 적힌 행사 이름을 그대로 짧게 써. 장소는 글에 적힌 대로(온라인이면 "온라인"). 없는 정보는 지어내지 말고 null.
@@ -256,19 +257,32 @@ def candidate_from(answer, host, url, today, thumbnail):
 
 def candidates_from(answer, host, url, today, thumbnail):
     """All upcoming events of one notice. A monthly schedule lists several, and the
-    notice is read only once, so each gets its own source_url: the notice URL for
-    the first and a fragment for the rest (the link still opens the notice)."""
+    notice is read only once, so each gets its own source_url: the notice URL plus
+    a fragment (the link still opens the notice)."""
     events = answer.get("events") if isinstance(answer, dict) else None
     if not isinstance(events, list):
         return []
     found = []
     seen = set()
-    for event in events[:10]:
+    for event in events[:30]:
         candidate = candidate_from(event, host, url, today, thumbnail)
         if candidate and (candidate.title, candidate.date) not in seen:
             seen.add((candidate.title, candidate.date))
             found.append(candidate)
-    return [c._replace(source_url=url if i == 0 else f"{url}#event-{i + 1}") for i, c in enumerate(found)]
+    if len(found) == 1:
+        return found
+    return [c._replace(source_url=f"{url}#event-{i + 1}") for i, c in enumerate(found)]
+
+
+def without_schedule_duplicates(posts):
+    """Drop schedule entries that an organizer's own notice for the event already covers.
+
+    A monthly schedule repeats events that also have their own, more detailed notice,
+    under a shorter name. Same organizer and same day is the signal; the dedicated
+    notice (a post with one event) wins.
+    """
+    dedicated = {c.date for post in posts if len(post) == 1 for c in post}
+    return [post if len(post) == 1 else [c for c in post if c.date not in dedicated] for post in posts]
 
 
 def write_batch(path, candidates, checked):
@@ -300,6 +314,17 @@ with checked as (
   from candidate_batch as batch
   where not exists (
     select 1 from public.events as event where event.link ->> 'url' = batch.source_url
+  ) and not (
+    -- A schedule entry whose day already has a candidate or event from another notice.
+    batch.source_url like '%#event-%' and (exists (
+      select 1 from private.event_candidates as other
+      where other.host = batch.host and other.date = batch.date
+        and split_part(other.source_url, '#', 1) <> split_part(batch.source_url, '#', 1)
+    ) or exists (
+      select 1 from public.events as event
+      where event.host = batch.host and event.date = batch.date
+        and split_part(event.link ->> 'url', '#', 1) <> split_part(batch.source_url, '#', 1)
+    ))
   ) and not exists (
     select 1 from private.removed_events as removed where removed.source_url = batch.source_url
   )
@@ -351,6 +376,7 @@ def main():
             continue
         fresh = [(url, title) for url, title in posts.items() if url not in known][:MAX_POSTS_PER_SOURCE]
         found = read = 0
+        host_candidates = []
         for url, listing_title in fresh:
             if robots is not None and not robots.can_fetch(USER_AGENT, url):
                 continue
@@ -390,9 +416,11 @@ def main():
                 continue
             read += 1
             checked.append(url)
-            for candidate in candidates_from(answer, host, url, today, thumbnail):
-                candidates.append(candidate)
-                found += 1
+            from_post = candidates_from(answer, host, url, today, thumbnail)
+            host_candidates.append(from_post)
+        host_candidates = without_schedule_duplicates(host_candidates)
+        candidates += [candidate for post in host_candidates for candidate in post]
+        found = sum(map(len, host_candidates))
         print(f"{host}: {read} new notices read; {found} upcoming events suggested")
     if checked:
         write_batch(args.batch, candidates, checked)
