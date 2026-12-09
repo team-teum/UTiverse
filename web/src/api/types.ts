@@ -167,6 +167,18 @@ export interface CommunityEvent {
 	isExample: boolean;
 }
 
+/** 참가자가 알리는 행사. 관리자가 확인한 뒤에 캘린더에 올라간다. */
+export interface EventSubmission {
+	title: string;
+	/** YYYY-MM-DD (한국 시간) */
+	date: string;
+	time: string | null;
+	place: string;
+	host: string;
+	/** http(s) 안내 링크 */
+	url: string | null;
+}
+
 /** 샌드박스 계정: 메모리에만 있고 새로고침하면 사라진다. 실제 DB 모드는 Supabase Auth */
 export interface Session {
 	email: string;
@@ -294,6 +306,8 @@ export interface Repository {
 	isBookmarked(eventId: string): Promise<boolean>;
 	/** 없는 행사는 거절한다. */
 	toggleBookmark(eventId: string): Promise<void>;
+	/** 관리자 확인 목록으로 보낸다. 같은 안내 링크가 이미 있으면 조용히 넘어간다. */
+	submitEvent(input: EventSubmission): Promise<void>;
 	/** 화면 데이터 변경이 반영된 뒤 listener를 부른다. 반환값은 구독 해제 함수다. */
 	subscribe(listener: () => void): () => void;
 	/** 계정 전환 시 이전 계정의 조회 결과를 재사용하지 않는다. */

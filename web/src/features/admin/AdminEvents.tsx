@@ -256,7 +256,7 @@ export function AdminEvents() {
 			</h1>
 			<p className={styles.lead}>
 				{list === "pending"
-					? "매일 오전 8시에 단체 공지를 살펴보고, 새로 찾은 행사를 여기 넣어 둬요. 「올리기」를 눌러야 앱 캘린더에 보여요."
+					? "매주 월요일 오전 8시에 단체 공지를 살펴보고, 새로 찾은 행사를 여기 넣어 둬요. 「올리기」를 눌러야 앱 캘린더에 보여요."
 					: "지금 앱 캘린더에 보이는 행사예요."}
 			</p>
 			<div className={styles.toolbar}>

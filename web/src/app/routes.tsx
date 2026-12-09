@@ -7,6 +7,7 @@ import {
 import { Bookmarks } from "../features/calendar/Bookmarks";
 import { Calendar } from "../features/calendar/Calendar";
 import { EventDetail } from "../features/calendar/EventDetail";
+import { EventSubmit } from "../features/calendar/EventSubmit";
 import { Explore } from "../features/explore/Explore";
 import { Friends } from "../features/friends/Friends";
 import { Notifications } from "../features/notifications/Notifications";
@@ -29,6 +30,7 @@ export const router = createBrowserRouter(
 				<Route path="universe" element={<Universe />} />
 				<Route path="explore" element={<Explore />} />
 				<Route path="calendar" element={<Calendar />} />
+				<Route path="calendar/new" element={<EventSubmit />} />
 				<Route path="calendar/:eventId" element={<EventDetail />} />
 				<Route path="bookmarks" element={<Bookmarks />} />
 				<Route path="notifications" element={<Notifications />} />

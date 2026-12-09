@@ -217,16 +217,23 @@ test("local email Auth persists profiles and enforces profile grants and ownersh
 	await expectStatus(
 		200,
 		"/auth/v1/user",
-		updatePassword({ password: newPassword, current_password: a.credentials.password }),
+		updatePassword({
+			password: newPassword,
+			current_password: a.credentials.password,
+		}),
 	);
 	await expectStatus(400, "/auth/v1/token?grant_type=password", {
 		method: "POST",
 		body: a.credentials,
 	});
-	const afterPasswordChange = await expectStatus(200, "/auth/v1/token?grant_type=password", {
-		method: "POST",
-		body: { ...a.credentials, password: newPassword },
-	});
+	const afterPasswordChange = await expectStatus(
+		200,
+		"/auth/v1/token?grant_type=password",
+		{
+			method: "POST",
+			body: { ...a.credentials, password: newPassword },
+		},
+	);
 	assert.equal(await ownId(afterPasswordChange.access_token), a.profileId);
 });
 
@@ -261,12 +268,22 @@ test("friendships are private and only accepted requests connect both skies", as
 	const rowsPath = "/rest/v1/friendships";
 	const listPath = "/rest/v1/rpc/my_friendships";
 	const change = (user, other, action, status = 204) =>
-		expectStatus(status, changePath, post(user, { other_id: other.profileId, action }));
+		expectStatus(
+			status,
+			changePath,
+			post(user, { other_id: other.profileId, action }),
+		);
 	const list = (user) => expectStatus(200, listPath, post(user, {}));
 	await expectPermissionDenied(path, { method: "POST", body: {} });
-	await expectPermissionDenied(changePath, { method: "POST", body: { other_id: b.profileId, action: "request" } });
+	await expectPermissionDenied(changePath, {
+		method: "POST",
+		body: { other_id: b.profileId, action: "request" },
+	});
 	await expectPermissionDenied(rowsPath);
-	await expectPermissionDenied(rowsPath, post(a, { requester_id: a.profileId, recipient_id: b.profileId }));
+	await expectPermissionDenied(
+		rowsPath,
+		post(a, { requester_id: a.profileId, recipient_id: b.profileId }),
+	);
 	await change(a, a, "request", 400);
 	await comment(a, await star(b));
 	assert.deepEqual(await links(a), []);
@@ -278,10 +295,17 @@ test("friendships are private and only accepted requests connect both skies", as
 		body: { accepted_at: new Date().toISOString() },
 	});
 	await change(b, a, "request"); // A crossed request does not accept.
-	assert.deepEqual(await list(a), [{ profile_id: b.profileId, nickname: "별 B", state: "outgoing" }]);
-	assert.deepEqual(await list(b), [{ profile_id: a.profileId, nickname: "별 A", state: "incoming" }]);
+	assert.deepEqual(await list(a), [
+		{ profile_id: b.profileId, nickname: "별 B", state: "outgoing" },
+	]);
+	assert.deepEqual(await list(b), [
+		{ profile_id: a.profileId, nickname: "별 A", state: "incoming" },
+	]);
 	assert.deepEqual(await list(c), []);
-	assert.deepEqual(await expectStatus(200, rowsPath, { token: c.session.access_token }), []);
+	assert.deepEqual(
+		await expectStatus(200, rowsPath, { token: c.session.access_token }),
+		[],
+	);
 	assert.deepEqual(await links(a), []);
 	assert.deepEqual(await links(b), []);
 	await change(a, b, "accept", 400);
@@ -344,10 +368,7 @@ test("shared content has stable demo links and enforces ownership under two sess
 	await expectStatus(
 		400,
 		stars,
-		post(
-			{ profile_id: a.profileId, body: "사진", photo_path: "../x.png" },
-			ta,
-		),
+		post({ profile_id: a.profileId, body: "사진", photo_path: "../x.png" }, ta),
 	);
 	const [withPhoto] = await expectStatus(
 		201,
@@ -1480,5 +1501,56 @@ test("only registered admins review event candidates and reports", async (t) => 
 			`select count(*) from private.moderation_removals where profile_id = '${member.profileId}'`,
 		),
 		"1",
+	);
+});
+
+test("members can suggest events that wait for an admin", async (t) => {
+	const member = await signUp("행사 알리기 검사");
+	t.after(() =>
+		localOperator(
+			`delete from private.event_candidates where submitted_by = '${member.profileId}';
+			delete from auth.users where id = '${member.session.user.id}'`,
+		),
+	);
+	const rpc = "/rest/v1/rpc/submit_event";
+	const event = (n) => ({
+		new_title: `알리기 검사 ${n}`,
+		new_date: "2099-03-04",
+		new_place: "서울",
+		new_host: "검사 모임",
+		new_url: `https://example.com/suggest/${randomUUID()}`,
+	});
+	const post = (body, token) => ({ method: "POST", body, token });
+	await expectPermissionDenied(rpc, post(event(0)));
+	await expectStatus(
+		400,
+		rpc,
+		post({ ...event(0), new_date: "2000-01-01" }, member.session.access_token),
+	);
+	await expectStatus(
+		400,
+		rpc,
+		post(
+			{ ...event(0), new_url: "javascript:alert(1)" },
+			member.session.access_token,
+		),
+	);
+	for (const n of [1, 2, 3, 4, 5])
+		await expectStatus(204, rpc, post(event(n), member.session.access_token));
+	await expectStatus(400, rpc, post(event(6), member.session.access_token));
+	assert.equal(
+		localOperator(
+			`select count(*) from private.event_candidates
+			where submitted_by = '${member.profileId}' and source = 'community' and status = 'pending'`,
+		),
+		"5",
+	);
+	// 확인 전에는 공개 캘린더에 보이지 않는다.
+	assert.deepEqual(
+		await expectStatus(
+			200,
+			"/rest/v1/events?title=like.알리기 검사*&select=id",
+		),
+		[],
 	);
 });

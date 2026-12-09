@@ -25,6 +25,9 @@ const organizerSocials = new Map<string, { instagram: string; x: string }>([
 	],
 ]);
 
+/** 행사 알리기에서 고를 수 있는 단체. 고르면 캘린더에 SNS 아이콘이 같이 붙는다. */
+export const KNOWN_ORGANIZERS = [...organizerSocials.keys()];
+
 export function OrganizerSocialLinks({ host }: { host: string }) {
 	const links = organizerSocials.get(host);
 	if (!links) return null;

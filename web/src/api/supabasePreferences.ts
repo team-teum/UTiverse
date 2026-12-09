@@ -79,6 +79,7 @@ export function createSupabasePreferences({
 	| "listBookmarkedEvents"
 	| "isBookmarked"
 	| "toggleBookmark"
+	| "submitEvent"
 	| "report"
 > {
 	let guestDone = false;
@@ -93,6 +94,10 @@ export function createSupabasePreferences({
 		const { error } = await client.rpc(functionName, args);
 		if (error?.message === "ACCOUNT_SUSPENDED")
 			throw new Error("이 계정은 지금 변경할 수 없어요.");
+		if (error?.message === "TOO_MANY_PENDING")
+			throw new Error(
+				"확인을 기다리는 신청이 많아요. 관리자가 확인한 뒤 다시 보내 주세요.",
+			);
 		if (error?.message === "INVALID_REGION")
 			throw new Error("시·도와 시·군·구를 다시 골라 주세요.");
 		if (error) throw new Error(fallback);
@@ -205,6 +210,19 @@ export function createSupabasePreferences({
 				"toggle_my_bookmark",
 				{ target_id: id },
 				"책갈피를 바꾸지 못했어요.",
+			),
+		submitEvent: ({ title, date, time, place, host, url }) =>
+			write(
+				"submit_event",
+				{
+					new_title: title,
+					new_date: date,
+					new_place: place,
+					new_host: host,
+					...(time && { new_time: time }),
+					...(url && { new_url: url }),
+				},
+				"보내지 못했어요. 입력을 확인하고 다시 보내 주세요.",
 			),
 		report: (target, { reason, details }) =>
 			write(
