@@ -1,146 +1,132 @@
 import io
-import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 from urllib.error import HTTPError
 
-from publish_calendar_events import CANCELLED, event_change, main
+from publish_calendar_events import candidate_from, main, read_post
 
-HOST = "친구사이"
-LISTING = "https://chingusai.net/xe/subscription"
-URL = f"{LISTING}/123"
-TODAY = date(2026, 12, 6)
-EVENT = {
-    "@type": "Event",
-    "name": '공개 행사, "상영"',
-    "startDate": "2030-04-01T15:00:00Z",
-    "organizer": {"name": HOST},
-    "location": {"name": "not imported"},
+HOST = "한국레즈비언상담소"
+LISTING = "https://lsangdam.org/notice/feed/"
+URL = "https://lsangdam.org/notice/reading/"
+TODAY = date(2026, 12, 9)
+ANSWER = {
+    "is_event": True,
+    "title": "연말 낭독회",
+    "start_date": "2026-12-20",
+    "end_date": None,
+    "time": "오후 7시",
+    "place": "상담소 교육장",
+    "summary": "올해를 함께 돌아보는 낭독회예요.",
 }
 
 
-def page(*events):
-    return f'<script type="application/ld+json">{json.dumps({"@graph": events})}</script>'
+def feed(*items):
+    entries = "".join(f"<item><title>{title}</title><link>{link}</link></item>" for link, title in items)
+    return f"<rss><channel>{entries}</channel></rss>"
 
 
-class CalendarPublicationTest(unittest.TestCase):
-    def test_uses_only_public_fields_and_keeps_id_when_date_changes(self):
-        first = event_change(HOST, URL, page(EVENT), TODAY)
-        updated = event_change(HOST, URL, page({**EVENT, "startDate": "2030-04-03"}), TODAY)
-        self.assertEqual(first[0], updated[0])
-        self.assertEqual(first[1:], (EVENT["name"], "2030-04-02", HOST, URL, "https://chingusai.net/xe/", False, None, None))
+class CandidateTest(unittest.TestCase):
+    def test_keeps_an_upcoming_event_read_from_the_notice_body(self):
+        candidate = candidate_from(ANSWER, HOST, URL, TODAY, "thumb")
+        self.assertEqual(candidate, (URL, "연말 낭독회", "2026-12-20", None, "오후 7시", "상담소 교육장", HOST,
+                                     "올해를 함께 돌아보는 낭독회예요.", "https://lsangdam.org/", "thumb"))
 
-    def test_can_list_a_public_notice_for_a_members_only_event(self):
-        notice = page({**EVENT, "audience": {"audienceType": "회원만"}})
-        self.assertEqual(event_change(HOST, URL, notice, TODAY), event_change(HOST, URL, page(EVENT), TODAY))
-        self.assertIsNotNone(event_change(HOST, URL, notice, TODAY))
-
-    def test_skips_notices_with_no_unambiguous_event_date(self):
-        for body in (
-            '<p>신청 마감: 2030년 4월 1일</p>',
-            page({**EVENT, "@type": "Article"}),
-            page({**EVENT, "organizer": {"name": "another organization"}}),
-            page({**EVENT, "eventStatus": "https://schema.org/EventCancelled"}),
-            page({**EVENT, "startDate": "2030-04"}),
-            page({**EVENT, "startDate": "2030-02-30"}),
-            page({**EVENT, "startDate": "2026-12-05"}),
-            page(EVENT, {**EVENT, "startDate": "2030-04-03"}),
+    def test_rejects_non_events_and_answers_without_a_usable_upcoming_date(self):
+        for answer in (
+            {**ANSWER, "is_event": False},
+            {**ANSWER, "start_date": None},
+            {**ANSWER, "start_date": "2026-12-08"},
+            {**ANSWER, "start_date": "2026-02-30"},
+            {**ANSWER, "start_date": "12월 20일"},
+            {**ANSWER, "start_date": "2028-12-20"},
+            {**ANSWER, "title": None},
+            {**ANSWER, "title": "  "},
+            {**ANSWER, "title": "낭독회" * 50},
+            "not an object",
         ):
-            with self.subTest(body=body):
-                self.assertIsNone(event_change(HOST, URL, body, TODAY))
+            with self.subTest(answer=answer):
+                self.assertIsNone(candidate_from(answer, HOST, URL, TODAY, None))
 
-    def test_requires_explicit_unambiguous_cancellation_of_a_tracked_event(self):
-        cancelled = {**EVENT, "eventStatus": CANCELLED}
-        self.assertIsNone(event_change(HOST, URL, page(cancelled), TODAY))
-        self.assertIsNone(event_change(HOST, URL, page(cancelled, EVENT), TODAY, tracked=True))
-        self.assertIsNone(event_change(HOST, URL, page({**cancelled, "organizer": {"name": "another organization"}}), TODAY, tracked=True))
-        change = event_change(HOST, URL, page(cancelled), TODAY, tracked=True)
-        self.assertEqual(change[0], event_change(HOST, URL, page(EVENT), TODAY)[0])
-        self.assertTrue(change.cancelled)
+    def test_keeps_a_running_multi_day_event_and_drops_implausible_end_dates(self):
+        running = candidate_from({**ANSWER, "start_date": "2026-12-01", "end_date": "2026-12-31"}, HOST, URL, TODAY, None)
+        self.assertEqual((running.date, running.end_date), ("2026-12-01", "2026-12-31"))
+        backwards = candidate_from({**ANSWER, "end_date": "2026-12-19"}, HOST, URL, TODAY, None)
+        self.assertIsNone(backwards.end_date)
 
-    def test_processes_the_official_listing_without_an_approval_step(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "batch.sql"
-            with (
-                patch("sys.argv", ["publish", str(path)]),
-                patch("publish_calendar_events.SOURCES", {HOST: LISTING}),
-                patch("publish_calendar_events.read_robots", return_value=None),
-                patch("publish_calendar_events.sleep"),
-                patch("publish_calendar_events.fetch", side_effect=[f'<a href="{URL}">공지</a>', (page(EVENT), "")]),
-                redirect_stdout(io.StringIO()),
-            ):
-                main()
-            self.assertIn('"공개 행사, ""상영"""', path.read_text())
-            self.assertNotIn("not imported", path.read_text())
+    def test_omits_contact_details_and_unbounded_fields(self):
+        candidate = candidate_from({**ANSWER, "summary": "문의: 010-1234-5678", "place": None, "time": "x" * 41},
+                                   HOST, URL, TODAY, None)
+        self.assertEqual((candidate.description, candidate.place, candidate.time), ("", "", None))
 
-    def test_communit_newsletter_requires_a_named_event_and_one_adjacent_full_date(self):
-        host = "커뮤니T"
-        url = "https://communit.stibee.com/p/8/"
-        head = f"""<head><meta property="og:url" content="{url}">
-          <meta property="og:title" content="T나는 뉴스레터 #008 커뮤니T &lt;보증금 나이트&gt;">
-          <meta property="og:description" content="소식지 전체 소개"></head>"""
-        format_issue = '<div class="stb-container-full">{}</div>'
-        event = '<div>커뮤니T &lt;보증금 나이트&gt;</div>'
-        date_line = '<div><span>일시: 2030년 </span><span>4월 2일 화요일 오후 6시</span></div>'
-        body = head + "<body>" + format_issue.format(event + date_line)
-        change = event_change(host, url, body, TODAY)
-        self.assertEqual((change.title, change.day, change.description, change.image),
-                         ("보증금 나이트", "2030-04-02", None, None))
-        self.assertIsNone(event_change(host, url, body, date(2030, 4, 3)))
-        self.assertIsNone(event_change(host, url, body, TODAY, robots_header="noindex"))
-        self.assertIsNone(event_change(host, url + "extra", body, TODAY))
-        for content in (
-            date_line, event + date_line * 2, event + date_line.replace("2030년 ", ""),
-            event + date_line.replace("일시:", "신청 마감:"),
-            event + date_line.replace("화요일", "월요일"),
-            event + "<div>다른 행사</div>" + date_line,
-            event + date_line.replace("화요일", "~ 4월 3일"),
+
+class PostPageTest(unittest.TestCase):
+    def test_reads_visible_text_and_poster_images_only(self):
+        body = """<head><meta property="og:image" content="/poster.jpg"><script>var x = 1;</script></head>
+          <body><nav>메뉴</nav><h1>연말 낭독회</h1><p>일시: 12월 20일<br>장소: 교육장</p>
+          <img src="https://cdn.example.org/a/info.PNG"><img src="/icon.svg"><img src="data:image/png;base64,AA">
+          <img data-src="/poster.jpg#top"><footer>주소</footer></body>"""
+        text, images = read_post(URL, body)
+        self.assertEqual(text, "연말 낭독회\n일시: 12월 20일\n장소: 교육장")
+        self.assertEqual(images, ["https://lsangdam.org/poster.jpg", "https://cdn.example.org/a/info.PNG"])
+
+
+class SuggestionRunTest(unittest.TestCase):
+    def run_main(self, listing, pages, answers, *, known=()):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        batch = Path(directory.name) / "batch.sql"
+        known_path = Path(directory.name) / "known.csv"
+        known_path.write_text("".join(f"{url}\n" for url in known))
+        with (
+            patch("sys.argv", ["suggest", str(batch), "--known", str(known_path)]),
+            patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}),
+            patch("publish_calendar_events.SOURCES", {HOST: LISTING}),
+            patch("publish_calendar_events.read_robots", return_value=None),
+            patch("publish_calendar_events.sleep"),
+            patch("publish_calendar_events.fetch", side_effect=[listing, *pages]) as fetch,
+            patch("publish_calendar_events.fetch_image", return_value=None),
+            patch("publish_calendar_events.ask_model", side_effect=answers) as ask,
+            redirect_stdout(io.StringIO()) as out,
         ):
-            with self.subTest(content=content):
-                self.assertIsNone(event_change(host, url, head + format_issue.format(content), TODAY))
+            main()
+        return (batch.read_text() if batch.exists() else None), fetch, ask, out.getvalue()
 
-    def test_ddingdong_notice_still_needs_structured_date_and_matching_organizer(self):
-        host = "띵동"
-        url = "https://ddingdong.kr/notice/?bmode=view&idx=123"
-        self.assertIsNone(event_change(host, url, "<p>2030-04-02에 열려요.</p>", TODAY))
-        self.assertIsNone(event_change(host, url, page(EVENT), TODAY))
-        change = event_change(host, url, page({**EVENT, "organizer": {"name": host}}), TODAY)
-        self.assertEqual((change.host, change.day, change.organizer_url), (host, "2030-04-02", "https://ddingdong.kr/"))
+    def test_suggests_events_records_read_notices_and_skips_known_ones(self):
+        other = "https://lsangdam.org/notice/report/"
+        listing = feed((URL, "낭독회 안내"), (other, "활동 보고"), ("https://lsangdam.org/notice/old/", "이미 읽은 글"))
+        sql, fetch, ask, _ = self.run_main(listing, ["<p>낭독회</p>", "<p>보고</p>"],
+                                           [ANSWER, {**ANSWER, "is_event": False}],
+                                           known=["https://lsangdam.org/notice/old/"])
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(ask.call_count, 2)
+        candidates, checked = sql.split("\\copy checked_batch")
+        self.assertIn(f"{URL},연말 낭독회,2026-12-20", candidates)
+        self.assertNotIn(other + ",", candidates)
+        self.assertIn(URL, checked)
+        self.assertIn(other, checked)
+        self.assertIn("on conflict (source_url) do nothing", sql)
 
-    def test_uses_publisher_description_and_only_same_origin_image(self):
-        event = {**EVENT, "description": "함께 영화를 보는 행사입니다.", "image": "/a.jpg"}
-        change = event_change(HOST, URL, page(event), TODAY)
-        self.assertEqual(change.description, event["description"])
-        self.assertEqual(change.image, "https://chingusai.net/a.jpg")
-        long = {**event, "description": event["description"] + " " + "가" * 400}
-        self.assertEqual(event_change(HOST, URL, page(long), TODAY).description, event["description"] + " …")
-        for value in ("https://other.example/a.jpg", "/a.svg", "/a.jpg?q=1", "///other.example/a.jpg"):
-            with self.subTest(value=value):
-                self.assertIsNone(event_change(HOST, URL, page({**event, "image": value}), TODAY).image)
-        self.assertIsNone(event_change(HOST, URL, page({**event, "description": "문의: test@example.org"}), TODAY).description)
-        self.assertIsNone(event_change(HOST, URL, page({**event, "description": "<img src=x>"}), TODAY).description)
-        self.assertIsNone(event_change(HOST, URL, page(event, {**event, "description": "다른 소개"}), TODAY).description)
-        suppressed = event_change(HOST, URL, page(event), TODAY, robots_header="nosnippet, noimageindex")
-        self.assertIsNone(suppressed.description)
-        self.assertIsNone(suppressed.image)
+    def test_a_failed_ai_request_leaves_the_notice_for_the_next_run(self):
+        error = HTTPError(URL, 500, "server error", {}, None)
+        sql, _, _, out = self.run_main(feed((URL, "낭독회 안내")), ["<p>낭독회</p>"], [error])
+        self.assertIsNone(sql)
+        self.assertIn("will retry next run", out)
 
-    def test_legacy_preview_refresh_does_not_create_an_event_or_change_date(self):
-        url = f"{LISTING}/677012"
-        body = (f'<head><meta property="og:url" content="{url}">'
-                '<meta property="og:description" content="올해를 함께 돌아봐요.">'
-                '<meta property="og:image" content="/a.jpg"></head>')
-        self.assertIsNone(event_change(HOST, url, body, TODAY))
-        change = event_change(HOST, url, body, TODAY, tracked=True)
-        self.assertEqual(change.id, "chingusai-677012")
-        self.assertIsNone(change.title)
-        self.assertIsNone(change.day)
-        self.assertEqual(change.description, "올해를 함께 돌아봐요.")
-        self.assertIsNone(event_change(HOST, url, body, TODAY, tracked=True, robots_header="noindex").description)
+    def test_requires_an_api_key(self):
+        with (
+            patch("sys.argv", ["suggest", "/nonexistent/batch.sql"]),
+            patch.dict("os.environ", {"OPENAI_API_KEY": ""}),
+            redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
+            main()
 
+
+class ThumbnailTest(unittest.TestCase):
     def test_thumbnail_reencodes_only_a_valid_static_raster(self):
         try:
             from PIL import Image
@@ -161,64 +147,6 @@ class CalendarPublicationTest(unittest.TestCase):
             self.assertNotIn("exif", image.info)
         self.assertIsNone(raster_thumbnail(b"<svg xmlns='http://www.w3.org/2000/svg'/>"))
 
-    def test_failed_optional_image_does_not_block_publication(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "batch.sql"
-            event = {**EVENT, "description": "함께 보는 영화예요.", "image": "/cover.jpg"}
-            with (
-                patch("sys.argv", ["publish", str(path)]),
-                patch("publish_calendar_events.SOURCES", {HOST: LISTING}),
-                patch("publish_calendar_events.read_robots", return_value=None),
-                patch("publish_calendar_events.sleep"),
-                patch("publish_calendar_events.fetch", side_effect=[f'<a href="{URL}">공지</a>', (page(event), "")]),
-                patch("publish_calendar_events.fetch_thumbnail", side_effect=OSError),
-                redirect_stdout(io.StringIO()),
-            ):
-                main()
-            self.assertIn("함께 보는 영화예요.", path.read_text())
-            self.assertNotIn("cover.jpg", path.read_text())
 
-    def test_notice_requiring_login_is_not_published(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "batch.sql"
-            with (
-                patch("sys.argv", ["publish", str(path)]),
-                patch("publish_calendar_events.SOURCES", {HOST: LISTING}),
-                patch("publish_calendar_events.read_robots", return_value=None),
-                patch("publish_calendar_events.sleep"),
-                patch("publish_calendar_events.fetch", side_effect=[
-                    f'<a href="{URL}">공지</a>', HTTPError(URL, 401, "login required", None, None),
-                ]),
-                redirect_stderr(io.StringIO()),
-                self.assertRaises(SystemExit),
-            ):
-                main()
-            self.assertFalse(path.exists())
-
-    def test_limits_requests_and_rechecks_tracked_urls_off_the_listing(self):
-        links = [f"{LISTING}/{number}" for number in range(1, 5)]
-        tracked_links = [f"{LISTING}/{number}" for number in range(10, 14)]
-        listing = "".join(f'<a href="{url}">공지</a>' for url in links)
-        cancelled = page({**EVENT, "eventStatus": CANCELLED})
-        robots = Mock()
-        robots.can_fetch.side_effect = lambda _agent, url: url != links[1]
-        robots.crawl_delay.return_value = 5
-        robots.request_rate.return_value = None
-        missing = HTTPError(tracked_links[1], 404, "missing", None, None)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "batch.sql"
-            tracked = Path(directory) / "tracked.csv"
-            tracked.write_text("".join(f"{HOST},{url}\n" for url in tracked_links))
-            with (
-                patch("sys.argv", ["publish", str(path), "--tracked", str(tracked)]),
-                patch("publish_calendar_events.SOURCES", {HOST: LISTING}),
-                patch("publish_calendar_events.read_robots", return_value=robots),
-                patch("publish_calendar_events.sleep") as sleep,
-                patch("publish_calendar_events.fetch", side_effect=[listing, (cancelled, ""), missing, ("", ""), (page(EVENT), "")]) as fetch,
-                redirect_stdout(io.StringIO()),
-            ):
-                main()
-            self.assertEqual([call.args[0] for call in fetch.call_args_list], [LISTING, *tracked_links[:3], links[0]])
-            self.assertEqual([call.args[0] for call in sleep.call_args_list], [5] * 5)
-            self.assertIn(f"{tracked_links[0]},", path.read_text())
-            self.assertIn(f"{tracked_links[1]},https://chingusai.net/xe/,False,,", path.read_text())
+if __name__ == "__main__":
+    unittest.main()

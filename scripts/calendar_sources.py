@@ -2,7 +2,6 @@
 """Fetch and parse the fixed official announcement listings."""
 
 import re
-from datetime import date
 from html.parser import HTMLParser
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urljoin, urlsplit
@@ -134,81 +133,3 @@ def announcements(listing, body):
     if not posts and source.path != "/rss":
         raise ValueError("공지 링크를 찾지 못했어요. 원본이나 페이지 형식이 바뀌었는지 확인하세요.")
     return posts
-
-
-class NewsletterLines(HTMLParser):
-    """Read text lines in the Stibee issue, not the page UI or the signup form."""
-
-    BREAKS = {"div", "p", "br", "td", "h1", "h2", "h3", "li"}
-
-    def __init__(self):
-        super().__init__()
-        self.depth = 0
-        self.hidden = False
-        self.parts = []
-        self.lines = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "div":
-            if self.depth:
-                self.depth += 1
-            elif "stb-container-full" in (dict(attrs).get("class") or "").split():
-                self.depth = 1
-        if self.depth:
-            if tag in self.BREAKS:
-                self.end_line()
-            if tag in {"script", "style"}:
-                self.hidden = True
-
-    def handle_endtag(self, tag):
-        if self.depth:
-            if tag in self.BREAKS:
-                self.end_line()
-            if tag == "div":
-                self.depth -= 1
-            if tag in {"script", "style"}:
-                self.hidden = False
-
-    def handle_data(self, data):
-        if self.depth and not self.hidden:
-            self.parts.append(data)
-
-    def end_line(self):
-        line = " ".join("".join(self.parts).split())
-        if line:
-            self.lines.append(line)
-        self.parts.clear()
-
-
-def newsletter_event(body, issue_title):
-    # A named single-event issue plus one labeled date adjacent to that same event.
-    # Never use the mailing date, application deadlines, or unrelated dates in prose.
-    headline = re.fullmatch(r"T나는 뉴스레터 #[0-9]+ [^<>]*커뮤니T\s*<([^<>]{1,200})>", issue_title or "")
-    if not headline:
-        return None
-    title = headline[1].strip()
-    if not title or not title.isprintable():
-        return None
-    parser = NewsletterLines()
-    parser.feed(body)
-    parser.close()
-    dates = [(i, line) for i, line in enumerate(parser.lines) if re.match(r"일시\s*:", line)]
-    if len(dates) != 1:
-        return None
-    i, line = dates[0]
-    if i == 0 or f"<{title}>" not in parser.lines[i - 1]:
-        return None
-    day = re.fullmatch(
-        r"일시\s*:\s*([0-9]{4})년\s*([0-9]{1,2})월\s*([0-9]{1,2})일"
-        r"(?:\s*([월화수목금토일])요일)?(?:\s*(?:오전|오후)?\s*[0-9]{1,2}시(?:\s*[0-9]{1,2}분)?)?",
-        line,
-    )
-    if not day:
-        return None
-    try:
-        start = date(int(day[1]), int(day[2]), int(day[3]))
-    except ValueError:
-        return None
-    if day[4] and day[4] != "월화수목금토일"[start.weekday()]:
-        return None
-    return title, start

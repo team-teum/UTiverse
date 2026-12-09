@@ -1,11 +1,8 @@
-"""Bounded, optional preview metadata from an already qualified official notice."""
+"""Bounded excerpt and thumbnail for a suggested event."""
 
 import base64
 import io
 import re
-from urllib.parse import urljoin, urlsplit
-
-from calendar_sources import open_public
 
 MAX_IMAGE_BYTES = 1_250_000
 MAX_THUMBNAIL_BYTES = 8_000
@@ -29,21 +26,6 @@ def excerpt(value):
             return None
         text = text[:boundaries[-1].end()] + suffix
     return text if not CONTACT.search(text) else None
-
-
-def image_url(notice, value):
-    if (not isinstance(value, str) or not value or value.startswith("///")
-            or any(c.isspace() or c == "\\" for c in value)):
-        return None
-    try:
-        target = urlsplit(urljoin(notice, value))
-        if (target.scheme != "https" or target.netloc != urlsplit(notice).netloc
-                or target.query or target.fragment
-                or not re.search(r"\.(?:jpe?g|png|webp)$", target.path, re.I)):
-            return None
-    except ValueError:
-        return None
-    return target.geturl()
 
 
 def raster_thumbnail(data):
@@ -72,17 +54,3 @@ def raster_thumbnail(data):
     except (OSError, ValueError, Image.DecompressionBombError):
         return None
     return None
-
-
-def fetch_thumbnail(url):
-    with open_public(url) as response:
-        if response.headers.get_content_type() not in {"image/jpeg", "image/png", "image/webp"}:
-            return None
-        if any(flag in response.headers.get("X-Robots-Tag", "").lower()
-               for flag in ("noimageindex", "noarchive", "noindex", "none")):
-            return None
-        length = response.headers.get("Content-Length", "")
-        if length.isascii() and length.isdecimal() and int(length) > MAX_IMAGE_BYTES:
-            return None
-        data = response.read(MAX_IMAGE_BYTES + 1)
-    return raster_thumbnail(data) if len(data) <= MAX_IMAGE_BYTES else None

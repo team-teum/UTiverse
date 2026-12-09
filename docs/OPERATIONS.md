@@ -36,5 +36,5 @@ GitHub, Cloudflare, Supabase, 지원 메일과 결제·도메인 갱신은 팀�
 
 ## 예약 작업
 
-- [캘린더 자동 게시](CALENDAR_DISCOVERY.md): 최근 Actions 실행, 공개 일정과 출처, 제외 요청 처리.
+- [캘린더 행사 후보 수집](CALENDAR_DISCOVERY.md): 최근 Actions 실행, AI 키, 단체 출처, 제외 요청 처리.
 - [Web Push 운영](WEB_PUSH.md): Worker 설정, 실제 iPhone에서의 연동 확인, 긴급 중지.
