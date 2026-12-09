@@ -392,3 +392,12 @@
 		gap: 0.5rem;
 	}
 }
+
+.section {
+	margin: 0 0 2.5rem;
+}
+
+.sectionTitle {
+	margin: 0 0 0.25rem;
+	font-size: 1.35rem;
+}

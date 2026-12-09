@@ -64,6 +64,8 @@ export type Database = {
 					body: string;
 					created_at: string;
 					edited_at: string | null;
+					held: boolean;
+					held_category: string | null;
 					id: string;
 					parent_id: string | null;
 					profile_id: string;
@@ -74,6 +76,8 @@ export type Database = {
 					body: string;
 					created_at?: string;
 					edited_at?: string | null;
+					held?: boolean;
+					held_category?: string | null;
 					id?: string;
 					parent_id?: string | null;
 					profile_id: string;
@@ -83,6 +87,8 @@ export type Database = {
 					body?: string;
 					created_at?: string;
 					edited_at?: string | null;
+					held?: boolean;
+					held_category?: string | null;
 					id?: string;
 					parent_id?: string | null;
 					profile_id?: string;
@@ -415,6 +421,8 @@ export type Database = {
 					body: string;
 					created_at: string;
 					edited_at: string | null;
+					held: boolean;
+					held_category: string | null;
 					id: string;
 					photo_description: string | null;
 					photo_height: number | null;
@@ -428,6 +436,8 @@ export type Database = {
 					body: string;
 					created_at?: string;
 					edited_at?: string | null;
+					held?: boolean;
+					held_category?: string | null;
 					id?: string;
 					photo_description?: string | null;
 					photo_height?: number | null;
@@ -440,6 +450,8 @@ export type Database = {
 					body?: string;
 					created_at?: string;
 					edited_at?: string | null;
+					held?: boolean;
+					held_category?: string | null;
 					id?: string;
 					photo_description?: string | null;
 					photo_height?: number | null;
@@ -497,6 +509,19 @@ export type Database = {
 					title: string;
 				}[];
 			};
+			admin_held_posts: {
+				Args: Record<PropertyKey, never>;
+				Returns: {
+					author_id: string;
+					author_nickname: string;
+					author_removed_count: number;
+					body: string;
+					category: string;
+					comment_id: string;
+					created_at: string;
+					star_id: string;
+				}[];
+			};
 			admin_open_reports: {
 				Args: Record<PropertyKey, never>;
 				Returns: {
@@ -526,6 +551,14 @@ export type Database = {
 				Returns: string;
 			};
 			admin_remove_event: { Args: { target_id: string }; Returns: undefined };
+			admin_resolve_held: {
+				Args: {
+					publish: boolean;
+					target_comment?: string;
+					target_star?: string;
+				};
+				Returns: undefined;
+			};
 			admin_resolve_reports: {
 				Args: {
 					remove: boolean;

@@ -65,10 +65,38 @@ jobs:
             mode=--yes
           fi
           npx --yes supabase@3.5.0 db push --remote="$SUPABASE_SESSION_DB_URL" --skip-vault "$mode"
+      # AI 글 검사 서명 키는 배포마다 새로 만든다. Worker에 먼저 넣고 DB에 나중에 넣어서,
+      # 새 Worker가 서명한 토큰을 DB가 모르는 순간이 없게 한다. 예전 키는 하루 동안 받아 준다.
+      - name: Create moderation signing key
+        if: github.event_name == 'push'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo 'Set the OPENAI_API_KEY repository secret.'; exit 1; }
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          echo "MODERATION_SIGNING_KEY=$key" >> "$GITHUB_ENV"
+          umask 077
+          jq -n --arg openai "$OPENAI_API_KEY" --arg key "$key" \
+            '{OPENAI_API_KEY: $openai, MODERATION_SIGNING_KEY: $key}' > "$RUNNER_TEMP/worker-secrets.json"
       - name: Deploy to Cloudflare
         if: github.event_name == 'push'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-        run: npm exec -- wrangler deploy --var "SUPABASE_URL:$SUPABASE_URL"
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm exec -- wrangler deploy --var "SUPABASE_URL:$SUPABASE_URL" \
+            --var "SUPABASE_PUBLISHABLE_KEY:$SUPABASE_PUBLISHABLE_KEY" \
+            --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+          rm "$RUNNER_TEMP/worker-secrets.json"
+      - name: Turn on moderation with the new signing key
+        if: github.event_name == 'push'
+        env:
+          SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}
+        run: |
+          psql "$SUPABASE_SESSION_DB_URL" -v ON_ERROR_STOP=1 -v key="$MODERATION_SIGNING_KEY" -X -q <<'SQL'
+          insert into private.moderation_keys (key) values (:'key');
+          delete from private.moderation_keys where created_at < now() - interval '1 day';
+          SQL

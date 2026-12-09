@@ -1,4 +1,5 @@
 import { generateRequestDetails } from "web-push";
+import { moderate } from "./moderation.mjs";
 
 function pushConfig(env) {
 	try {
@@ -94,6 +95,7 @@ async function deliver(env, { origin, ...vapidDetails }) {
 export default {
 	fetch(request, env) {
 		const url = new URL(request.url);
+		if (url.pathname === "/api/moderate") return moderate(request, env);
 		if (url.pathname !== "/api/web-push/config")
 			return env.ASSETS.fetch(request);
 		const config = pushConfig(env);
