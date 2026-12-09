@@ -1379,7 +1379,6 @@ test("only registered admins review event candidates and reports", async (t) => 
 		candidate_id: candidateId,
 		new_title: "관리 검사 행사",
 		new_date: null,
-		new_end_date: null,
 		new_time: "오후 2:00",
 		new_place: "서울",
 		new_host: "검사 단체",

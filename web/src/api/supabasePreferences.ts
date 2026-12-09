@@ -7,7 +7,7 @@ const eventFields =
 	"id,title,date,end_date,time,place,host,description,tags,link,is_example";
 type EventRow = Tables<"events">;
 
-function httpsUrl(value: unknown) {
+export function httpsUrl(value: unknown) {
 	if (typeof value !== "string") return undefined;
 	try {
 		const url = new URL(value);
@@ -19,7 +19,7 @@ function httpsUrl(value: unknown) {
 	}
 }
 
-function thumbnailUrl(webp: unknown): CommunityEvent["thumbnailUrl"] {
+export function thumbnailUrl(webp: unknown): CommunityEvent["thumbnailUrl"] {
 	if (
 		typeof webp !== "string" ||
 		webp.length < 16 ||

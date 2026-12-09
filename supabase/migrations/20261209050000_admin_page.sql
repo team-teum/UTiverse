@@ -109,8 +109,8 @@ $$;
 
 -- 관리자가 고친 값으로 올린다. 그대로 올릴 때는 화면이 후보 값을 그대로 보낸다.
 create function private.admin_publish_candidate(
-  candidate_id uuid, new_title text, new_date date, new_end_date date, new_time text,
-  new_place text, new_host text, new_url text
+  candidate_id uuid, new_title text, new_date date, new_place text, new_host text,
+  new_end_date date default null, new_time text default null, new_url text default null
 )
 returns text language plpgsql security definer set search_path = '' as $$
 declare
@@ -155,8 +155,8 @@ $$;
 
 -- 「행사 직접 추가」와 올라가 있는 행사 「수정」.
 create function private.admin_save_event(
-  target_id text, new_title text, new_date date, new_end_date date, new_time text,
-  new_place text, new_host text, new_url text
+  new_title text, new_date date, new_place text, new_host text, target_id text default null,
+  new_end_date date default null, new_time text default null, new_url text default null
 )
 returns text language plpgsql security definer set search_path = '' as $$
 declare saved_id text;
@@ -254,7 +254,9 @@ $$;
 
 -- remove = true: 글(또는 댓글)을 지우고 근거를 남긴다. 신고 행은 대상과 함께 지워진다.
 -- remove = false: 「문제없음」으로 신고를 닫는다.
-create function private.admin_resolve_reports(target_star uuid, target_comment uuid, remove boolean)
+create function private.admin_resolve_reports(
+  remove boolean, target_star uuid default null, target_comment uuid default null
+)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   author uuid;
@@ -300,13 +302,13 @@ revoke all on function
   private.am_i_admin(), private.require_admin(),
   private.event_link(text, text, text),
   private.admin_event_candidates(),
-  private.admin_publish_candidate(uuid, text, date, date, text, text, text, text),
+  private.admin_publish_candidate(uuid, text, date, text, text, date, text, text),
   private.admin_set_candidate_dismissed(uuid, boolean),
-  private.admin_save_event(text, text, date, date, text, text, text, text),
+  private.admin_save_event(text, date, text, text, text, date, text, text),
   private.admin_remove_event(text),
   private.admin_restore_event(text),
   private.admin_open_reports(),
-  private.admin_resolve_reports(uuid, uuid, boolean)
+  private.admin_resolve_reports(boolean, uuid, uuid)
 from public, anon, authenticated;
 
 -- 브라우저용 입구는 invoker 함수다. 관리자 확인은 private 쪽이 한다.
@@ -328,13 +330,13 @@ begin atomic
 end;
 
 create function public.admin_publish_candidate(
-  candidate_id uuid, new_title text, new_date date, new_end_date date, new_time text,
-  new_place text, new_host text, new_url text
+  candidate_id uuid, new_title text, new_date date, new_place text, new_host text,
+  new_end_date date default null, new_time text default null, new_url text default null
 )
 returns text language sql security invoker set search_path = ''
 begin atomic
-  select private.admin_publish_candidate(candidate_id, new_title, new_date, new_end_date,
-    new_time, new_place, new_host, new_url);
+  select private.admin_publish_candidate(candidate_id, new_title, new_date, new_place, new_host,
+    new_end_date, new_time, new_url);
 end;
 
 create function public.admin_set_candidate_dismissed(candidate_id uuid, dismissed boolean)
@@ -344,13 +346,13 @@ begin atomic
 end;
 
 create function public.admin_save_event(
-  target_id text, new_title text, new_date date, new_end_date date, new_time text,
-  new_place text, new_host text, new_url text
+  new_title text, new_date date, new_place text, new_host text, target_id text default null,
+  new_end_date date default null, new_time text default null, new_url text default null
 )
 returns text language sql security invoker set search_path = ''
 begin atomic
-  select private.admin_save_event(target_id, new_title, new_date, new_end_date, new_time,
-    new_place, new_host, new_url);
+  select private.admin_save_event(new_title, new_date, new_place, new_host, target_id,
+    new_end_date, new_time, new_url);
 end;
 
 create function public.admin_remove_event(target_id text)
@@ -376,41 +378,43 @@ begin atomic
   select * from private.admin_open_reports();
 end;
 
-create function public.admin_resolve_reports(target_star uuid, target_comment uuid, remove boolean)
+create function public.admin_resolve_reports(
+  remove boolean, target_star uuid default null, target_comment uuid default null
+)
 returns void language sql security invoker set search_path = ''
 begin atomic
-  select private.admin_resolve_reports(target_star, target_comment, remove);
+  select private.admin_resolve_reports(remove, target_star, target_comment);
 end;
 
 revoke all on function
   public.am_i_admin(),
   public.admin_event_candidates(),
-  public.admin_publish_candidate(uuid, text, date, date, text, text, text, text),
+  public.admin_publish_candidate(uuid, text, date, text, text, date, text, text),
   public.admin_set_candidate_dismissed(uuid, boolean),
-  public.admin_save_event(text, text, date, date, text, text, text, text),
+  public.admin_save_event(text, date, text, text, text, date, text, text),
   public.admin_remove_event(text),
   public.admin_restore_event(text),
   public.admin_open_reports(),
-  public.admin_resolve_reports(uuid, uuid, boolean)
+  public.admin_resolve_reports(boolean, uuid, uuid)
 from public, anon, authenticated;
 
 grant execute on function
   private.am_i_admin(), private.require_admin(),
   private.admin_event_candidates(),
-  private.admin_publish_candidate(uuid, text, date, date, text, text, text, text),
+  private.admin_publish_candidate(uuid, text, date, text, text, date, text, text),
   private.admin_set_candidate_dismissed(uuid, boolean),
-  private.admin_save_event(text, text, date, date, text, text, text, text),
+  private.admin_save_event(text, date, text, text, text, date, text, text),
   private.admin_remove_event(text),
   private.admin_restore_event(text),
   private.admin_open_reports(),
-  private.admin_resolve_reports(uuid, uuid, boolean),
+  private.admin_resolve_reports(boolean, uuid, uuid),
   public.am_i_admin(),
   public.admin_event_candidates(),
-  public.admin_publish_candidate(uuid, text, date, date, text, text, text, text),
+  public.admin_publish_candidate(uuid, text, date, text, text, date, text, text),
   public.admin_set_candidate_dismissed(uuid, boolean),
-  public.admin_save_event(text, text, date, date, text, text, text, text),
+  public.admin_save_event(text, date, text, text, text, date, text, text),
   public.admin_remove_event(text),
   public.admin_restore_event(text),
   public.admin_open_reports(),
-  public.admin_resolve_reports(uuid, uuid, boolean)
+  public.admin_resolve_reports(boolean, uuid, uuid)
 to authenticated;
