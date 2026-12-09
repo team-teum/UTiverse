@@ -98,11 +98,13 @@ export function StarFeedPost({
 					)}
 				</div>
 			</header>
-			{star.photoUrl && (
+			{star.photo && (
 				<img
 					className={styles.photo}
-					src={star.photoUrl}
-					alt="별에 붙인 사진"
+					src={star.photo.url}
+					width={star.photo.width ?? undefined}
+					height={star.photo.height ?? undefined}
+					alt={star.photo.description ?? ""}
 					loading="lazy"
 					decoding="async"
 				/>

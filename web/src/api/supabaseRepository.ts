@@ -34,7 +34,8 @@ import {
 } from "./types";
 
 const profileFields = "id,nickname,tagline,is_example,look";
-const starFields = "id,profile_id,body,photo_path,created_at,edited_at";
+const starFields =
+	"id,profile_id,body,photo_path,photo_width,photo_height,photo_description,created_at,edited_at";
 const starFeedFields = `${starFields},view_count,comments(count)`;
 const commentFields =
 	"id,star_id,parent_id,body,created_at,edited_at,author:profiles!comments_profile_id_fkey(id,nickname)";
@@ -72,7 +73,15 @@ type ProfileRow = Pick<
 > & { look: Json };
 type StarRow = Pick<
 	Tables<"stars">,
-	"id" | "profile_id" | "body" | "photo_path" | "created_at" | "edited_at"
+	| "id"
+	| "profile_id"
+	| "body"
+	| "photo_path"
+	| "photo_width"
+	| "photo_height"
+	| "photo_description"
+	| "created_at"
+	| "edited_at"
 >;
 type CommentRow = Pick<
 	Tables<"comments">,
@@ -114,7 +123,14 @@ function toStar(row: StarRow): Star {
 		id: row.id,
 		profileId: row.profile_id,
 		body: row.body,
-		photoUrl: row.photo_path ? starPhotoUrl(row.photo_path) : null,
+		photo: row.photo_path
+			? {
+					url: starPhotoUrl(row.photo_path),
+					width: row.photo_width,
+					height: row.photo_height,
+					description: row.photo_description,
+				}
+			: null,
 		createdAt: row.created_at,
 		editedAt: row.edited_at,
 	};
@@ -528,16 +544,23 @@ export function createSupabaseRepository(): Repository {
 			const photos = client.storage.from(STAR_PHOTO_BUCKET);
 			let photoPath: string | null = null;
 			if (photo) {
-				photoPath = `${id}/${crypto.randomUUID()}.webp`;
-				const { error } = await photos.upload(photoPath, photo, {
-					contentType: "image/webp",
+				photoPath = `${id}/${crypto.randomUUID()}.${photo.format}`;
+				const { error } = await photos.upload(photoPath, photo.blob, {
+					contentType: `image/${photo.format}`,
 					upsert: false,
 				});
 				if (error) throw new Error("사진을 올리지 못했어요.");
 			}
 			const { data, error } = await client
 				.from("stars")
-				.insert({ profile_id: id, body: body.trim(), photo_path: photoPath })
+				.insert({
+					profile_id: id,
+					body: body.trim(),
+					photo_path: photoPath,
+					photo_width: photo?.width ?? null,
+					photo_height: photo?.height ?? null,
+					photo_description: photo?.description.trim() || null,
+				})
 				.select(starFields)
 				.single();
 			if (error) {

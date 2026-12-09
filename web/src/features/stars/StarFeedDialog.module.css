@@ -148,12 +148,13 @@
 	padding: 0.5rem 1rem;
 }
 
-/* 별에 붙인 사진: 본문 폭에 맞추고 너무 길면 잘라 보인다 */
+/* 사진 크기 속성으로 비율을 미리 잡고, 큰 사진도 자르지 않는다. */
 .photo {
 	display: block;
 	inline-size: 100%;
+	block-size: auto;
 	max-block-size: min(60vh, 32rem);
 	border-radius: 8px;
-	object-fit: cover;
+	object-fit: contain;
 	background: rgb(0 0 0 / 6%);
 }
