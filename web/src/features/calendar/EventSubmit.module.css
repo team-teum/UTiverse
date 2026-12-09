@@ -1,0 +1,140 @@
+/* 행사 알리기: 우주 배경 위 흰 종이 (별 쓰기 시트와 같은 결) */
+.sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 12px 0;
+	padding: 18px 16px;
+	background: var(--color-sheet);
+	color: #000;
+}
+
+.heading {
+	margin: 0;
+	font-family: var(--font-pixel);
+	font-size: var(--text-subheading);
+}
+
+.lead {
+	margin: 0;
+	font-size: var(--text-small);
+	color: #333;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	flex: 1;
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+.field small,
+.hosts small {
+	font-weight: 400;
+	color: #5c5c5c;
+}
+
+.field input {
+	width: 100%;
+	min-height: 44px;
+	padding: 0 12px;
+	border: 0;
+	background: var(--color-input);
+	box-shadow: inset 0 0 4px rgb(0 0 0 / 25%);
+	color: #000;
+	font-size: var(--text-body);
+	font-weight: 400;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.hosts {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.hosts legend {
+	padding: 0;
+	margin-bottom: 6px;
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+.hostGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: 8px;
+}
+
+.hostGrid button {
+	min-height: 44px;
+	padding: 4px 8px;
+	border: 1px solid #b9bec7;
+	border-radius: 8px;
+	background: #fff;
+	color: #1a1d21;
+	font-size: var(--text-small);
+	cursor: pointer;
+}
+
+.hostGrid button[aria-pressed="true"] {
+	border: 2px solid var(--color-panel);
+	background: #f1ecff;
+	color: var(--color-panel);
+	font-weight: 700;
+}
+
+.error {
+	margin: 0;
+	color: #a0201a;
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+.actions {
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+}
+
+.send,
+.cancel {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	align-self: center;
+	min-width: 120px;
+	min-height: 44px;
+	padding: 0 18px;
+	border: 0;
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.send {
+	background: var(--color-accent-yellow);
+	color: #000;
+	box-shadow: 0 4px 4px rgb(0 0 0 / 25%);
+}
+
+.cancel {
+	background: var(--color-button-plain);
+	color: #000;
+}
+
+.send:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}

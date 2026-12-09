@@ -1,5 +1,6 @@
 /* 관리자 화면: PC용, 밝고 큰 글씨·버튼 (40~50대 운영진 기준). 앱의 우주 화면 스타일은 쓰지 않는다. */
 .page {
+	display: flow-root;
 	color-scheme: light;
 	min-height: 100vh;
 	background: #f4f5f7;

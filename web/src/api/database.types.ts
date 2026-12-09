@@ -691,6 +691,18 @@ export type Database = {
 					total: number;
 				}[];
 			};
+			submit_event: {
+				Args: {
+					new_date: string;
+					new_end_date?: string;
+					new_host: string;
+					new_place: string;
+					new_time?: string;
+					new_title: string;
+					new_url?: string;
+				};
+				Returns: undefined;
+			};
 			submit_report: {
 				Args: {
 					report_details?: string;

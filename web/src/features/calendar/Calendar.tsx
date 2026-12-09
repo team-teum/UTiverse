@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { repo } from "../../api/repository";
 import type { CommunityEvent } from "../../api/types";
 import { AssetImage } from "../../components/AssetImage";
@@ -7,6 +8,7 @@ import { HelpButton, Mark } from "../../components/HelpButton";
 import { Toast } from "../../components/Toast";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { preferredScrollBehavior } from "../../lib/motion";
+import { useParticipation } from "../auth/ParticipationGate";
 import styles from "./Calendar.module.css";
 import {
 	addMonths,
@@ -32,6 +34,8 @@ export function Calendar() {
 	});
 	const month = selectedMonth(selection);
 	const [toast, setToast] = useState<string | null>(null);
+	const navigate = useNavigate();
+	const participate = useParticipation();
 	const [slide, setSlide] = useState<"next" | "prev" | null>(null);
 	const start = useRef<{ x: number; y: number } | null>(null);
 	const listRef = useRef<HTMLElement>(null);
@@ -308,7 +312,10 @@ export function Calendar() {
 					<button
 						type="button"
 						className={ui.pill}
-						onClick={() => setToast("일정 등록은 준비 중이에요")}
+						onClick={async () => {
+							// 신청은 관리자 확인 목록에 들어가므로 로그인한 참가자만 보낸다.
+							if (await participate()) navigate("/calendar/new");
+						}}
 					>
 						+ 일정 등록하기
 					</button>
