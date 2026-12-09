@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import {
+	moderationToken,
+	profileContent,
+} from "../../web/worker/moderation.mjs";
 
 // API calls and operator SQL must target the same disposable Docker stack.
 const projectId = process.env.SUPABASE_LOCAL_PROJECT_ID ?? "utiverse-auth-dev";
@@ -25,7 +29,10 @@ assert.ok(
 	"Set SUPABASE_LOCAL_PUBLISHABLE_KEY to the local publishable key (not an admin key).",
 );
 
-async function request(path, { method = "GET", body, token } = {}) {
+async function request(
+	path,
+	{ method = "GET", body, token, headers = {} } = {},
+) {
 	const response = await fetch(`${url}${path}`, {
 		method,
 		redirect: "error",
@@ -34,6 +41,7 @@ async function request(path, { method = "GET", body, token } = {}) {
 			"Content-Type": "application/json",
 			Prefer: "return=representation",
 			...(token && { Authorization: `Bearer ${token}` }),
+			...headers,
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
@@ -1553,4 +1561,220 @@ test("members can suggest events that wait for an admin", async (t) => {
 		),
 		[],
 	);
+});
+
+test("AI moderation tokens gate writes, hide held posts and let admins resolve them", async (t) => {
+	const author = await signUp("검사 작성자");
+	const reader = await signUp("검사 독자");
+	const admin = await signUp("검사 관리자");
+	const key = randomUUID() + randomUUID();
+	localOperator(
+		`insert into private.moderation_keys (key) values ('${key}');
+		insert into private.admins (user_id) values ('${admin.session.user.id}')`,
+	);
+	t.after(() =>
+		localOperator(
+			`delete from private.moderation_keys where key = '${key}';
+			delete from private.moderation_removals where profile_id = '${author.profileId}';
+			delete from auth.users where id in ('${author.session.user.id}',
+				'${reader.session.user.id}', '${admin.session.user.id}')`,
+		),
+	);
+	const ta = author.session.access_token;
+	const tr = reader.session.access_token;
+	const sign = (surface, content, verdict = "allow", options = {}) =>
+		moderationToken({
+			key,
+			userId: author.session.user.id,
+			surface,
+			content,
+			verdict,
+			category: verdict === "hold" ? "harassment" : null,
+			...options,
+		}).then((token) => ({ "x-utiverse-moderation": token }));
+	const insert = (table, row, headers) => ({
+		method: "POST",
+		body: { profile_id: author.profileId, ...row },
+		token: ta,
+		headers,
+	});
+	const rpc = (name) => `/rest/v1/rpc/${name}`;
+	const post = (body, token, headers) => ({
+		method: "POST",
+		body,
+		token,
+		headers,
+	});
+
+	// 토큰이 없거나, 다른 글·사람·용도·키의 토큰이거나, 만료되면 저장하지 않는다.
+	const body = "오늘 처음으로\n 이름을 불렸다";
+	for (const headers of [
+		undefined,
+		await sign("star", "다른 글"),
+		await sign("comment", body),
+		await sign("star", body, "allow", { userId: reader.session.user.id }),
+		await sign("star", body, "allow", { key: randomUUID() + randomUUID() }),
+		await sign("star", body, "allow", { now: Date.now() - 3_600_000 }),
+		await sign("star", body, "reject"),
+	])
+		await expectStatus(
+			400,
+			"/rest/v1/stars",
+			insert("stars", { body }, headers),
+		);
+
+	// 공백 차이는 같은 글로 본다(브라우저 trim과 DB btrim이 달라도 된다).
+	const [allowed] = await expectStatus(
+		201,
+		"/rest/v1/stars?select=id,held",
+		insert(
+			"stars",
+			{ body },
+			await sign("star", ` ${body.replace(" ", "")}\t`),
+		),
+	);
+	assert.equal(allowed.held, false);
+
+	const [held] = await expectStatus(
+		201,
+		"/rest/v1/stars?select=id,held,held_category",
+		insert("stars", { body: "걸릴 글" }, await sign("star", "걸릴 글", "hold")),
+	);
+	assert.deepEqual(
+		{ held: held.held, category: held.held_category },
+		{ held: true, category: "harassment" },
+	);
+	const visible = (token) =>
+		expectStatus(200, `/rest/v1/stars?id=eq.${held.id}&select=id`, { token });
+	assert.equal((await visible(ta)).length, 1);
+	assert.equal((await visible(tr)).length, 0);
+	assert.equal((await visible()).length, 0);
+
+	// 고친 글이 걸리면 저장하지 않는다.
+	const edit = async (verdict) =>
+		request(
+			rpc("update_own_star"),
+			post(
+				{ target_id: allowed.id, new_body: "고친 글" },
+				ta,
+				await sign("star", "고친 글", verdict),
+			),
+		);
+	assert.equal((await edit("hold")).data.code, "UT002");
+	assert.equal((await edit("allow")).status, 200);
+
+	// 보류 댓글은 알림을 만들지 않고, 공개할 때 만든다.
+	const reply = await signUp("검사 댓글 상대");
+	t.after(() =>
+		localOperator(
+			`delete from auth.users where id = '${reply.session.user.id}'`,
+		),
+	);
+	const [readerStar] = await expectStatus(201, "/rest/v1/stars?select=id", {
+		method: "POST",
+		body: { profile_id: reply.profileId, body: "댓글 받을 별" },
+		token: reply.session.access_token,
+		headers: await moderationToken({
+			key,
+			userId: reply.session.user.id,
+			surface: "star",
+			content: "댓글 받을 별",
+			verdict: "allow",
+			category: null,
+		}).then((token) => ({ "x-utiverse-moderation": token })),
+	});
+	const [comment] = await expectStatus(
+		201,
+		"/rest/v1/comments?select=id,held",
+		insert(
+			"comments",
+			{ star_id: readerStar.id, body: "걸릴 댓글" },
+			await sign("comment", "걸릴 댓글", "hold"),
+		),
+	);
+	assert.equal(comment.held, true);
+	const notifications = () =>
+		localOperator(
+			`select count(*) from public.comment_notifications where comment_id = '${comment.id}'`,
+		);
+	assert.equal(notifications(), "0");
+
+	// 관리자만 목록을 보고 공개하거나 지운다.
+	await expectPermissionDenied(rpc("admin_held_posts"), post({}, ta));
+	const list = await expectStatus(
+		200,
+		rpc("admin_held_posts"),
+		post({}, admin.session.access_token),
+	);
+	assert.deepEqual(
+		list
+			.filter((row) => row.author_id === author.profileId)
+			.map((row) => [row.star_id ?? row.comment_id, row.category]),
+		[
+			[held.id, "harassment"],
+			[comment.id, "harassment"],
+		],
+	);
+	await expectPermissionDenied(
+		rpc("admin_resolve_held"),
+		post({ publish: true, target_comment: comment.id }, ta),
+	);
+	await expectStatus(
+		204,
+		rpc("admin_resolve_held"),
+		post(
+			{ publish: true, target_comment: comment.id },
+			admin.session.access_token,
+		),
+	);
+	assert.equal(notifications(), "1");
+	assert.equal(
+		(
+			await expectStatus(
+				200,
+				`/rest/v1/comments?id=eq.${comment.id}&select=id`,
+				{
+					token: tr,
+				},
+			)
+		).length,
+		1,
+	);
+	await expectStatus(
+		204,
+		rpc("admin_resolve_held"),
+		post({ publish: false, target_star: held.id }, admin.session.access_token),
+	);
+	assert.equal((await visible(ta)).length, 0);
+	assert.equal(
+		localOperator(
+			`select reasons[1] from private.moderation_removals where profile_id = '${author.profileId}'`,
+		),
+		"AI: harassment",
+	);
+
+	// 닉네임·한 줄 소개는 허용 토큰이 있어야 바뀐다. 모양만 바꾸는 것은 검사하지 않는다.
+	const profile = profileById(author.profileId);
+	const patch = (headers) => ({
+		method: "PATCH",
+		body: { nickname: "새 이름", tagline: "안녕" },
+		token: ta,
+		headers,
+	});
+	await expectStatus(400, profile, patch());
+	await expectStatus(
+		400,
+		profile,
+		patch(await sign("profile", profileContent("새 이름", "안녕"), "hold")),
+	);
+	await expectStatus(
+		200,
+		profile,
+		patch(await sign("profile", profileContent("새 이름", "안녕"))),
+	);
+	await expectStatus(200, profile, {
+		method: "PATCH",
+		body: { look: {} },
+		token: ta,
+	});
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Database } from "../../api/database.types";
 import { getSupabaseClient } from "../../api/supabaseClient";
 import styles from "./Admin.module.css";
+import { AdminHeldPosts } from "./AdminHeldPosts";
 
 type ReportGroup =
 	Database["public"]["Functions"]["admin_open_reports"]["Returns"][number];
@@ -63,6 +64,8 @@ export function AdminReports() {
 				신고 사유만 보지 말고 원문을 함께 읽어 주세요. 정체성 표현이나 피해 경험
 				이야기 자체는 문제가 아니에요.
 			</p>
+			<AdminHeldPosts />
+			<h2 className={styles.sectionTitle}>신고된 글</h2>
 			{error && (
 				<p className={styles.error} role="alert">
 					{error}

@@ -8,6 +8,11 @@ import {
 } from "../pixel/look";
 import type { Json, Tables } from "./database.types";
 import {
+	checkModeration,
+	ModerationError,
+	type ModerationInput,
+} from "./moderation";
+import {
 	getSupabaseClient,
 	STAR_PHOTO_BUCKET,
 	signIn,
@@ -41,6 +46,16 @@ const commentFields =
 	"id,star_id,parent_id,body,created_at,edited_at,author:profiles!comments_profile_id_fkey(id,nickname)";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const READ_PAGE_SIZE = 500;
+
+/** AI 검사 토큰을 저장 요청 헤더에 붙인다. 검사 서버에 닿지 못했으면 그대로 보낸다. */
+function withModeration<
+	Builder extends { setHeader(name: string, value: string): Builder },
+>(builder: Builder, headers: Record<string, string>) {
+	let result = builder;
+	for (const [name, value] of Object.entries(headers))
+		result = result.setHeader(name, value);
+	return result;
+}
 
 // Pass the timestamp back verbatim: JavaScript dates lose sub-millisecond precision.
 function chronologicalFilter(op: "gt" | "lt", createdAt: string, id: string) {
@@ -193,6 +208,29 @@ export function createSupabaseRepository(): Repository {
 			throw new Error("내 프로필을 불러오지 못했어요.");
 		return data;
 	}
+	/** 저장 전에 AI 검사를 받는다. 토큰이 있으면 저장 요청 헤더에 붙인다. */
+	async function moderate(input: ModerationInput) {
+		const client = await getSupabaseClient();
+		const { data } = await client.auth.getSession();
+		const accessToken = data.session?.access_token;
+		const result = accessToken
+			? await checkModeration(input, accessToken)
+			: null;
+		return {
+			verdict: result?.verdict ?? "allow",
+			category: result?.category ?? null,
+			headers: result?.token
+				? { "x-utiverse-moderation": result.token }
+				: ({} as Record<string, string>),
+		};
+	}
+	/** 고친 글이 걸리면 저장하지 않고 고쳐 쓰라고 안내한다. */
+	async function moderateEdit(surface: "star" | "comment", text: string) {
+		const check = await moderate({ surface, text });
+		if (check.verdict !== "allow")
+			throw new ModerationError("rejected", check.category);
+		return check.headers;
+	}
 	async function requireId() {
 		const id = await myId();
 		if (!id) throw new Error("로그인한 뒤 다시 시도해 주세요.");
@@ -269,14 +307,16 @@ export function createSupabaseRepository(): Repository {
 		id: string,
 		values: { nickname?: string; tagline?: string; look?: Look },
 		identity: Identity | null,
+		headers: Record<string, string> = {},
 	) {
 		const client = await getSupabaseClient();
-		const { data, error } = await client
+		let query = client
 			.from("profiles")
 			.update({ ...values, look: values.look && { ...values.look } })
 			.eq("id", id)
-			.select(profileFields)
-			.single();
+			.select(profileFields);
+		query = withModeration(query, headers);
+		const { data, error } = await query.single();
 		if (error) throw new Error("프로필을 저장하지 못했어요.");
 		notify();
 		return { ...toProfile(data), identity };
@@ -496,7 +536,25 @@ export function createSupabaseRepository(): Repository {
 				if (current) return current;
 				throw new Error("프로필을 찾지 못했어요.");
 			}
-			return updateProfile(id, { nickname, tagline }, await getOwnIdentity());
+			const current =
+				nickname === undefined || tagline === undefined
+					? await readProfile(id)
+					: null;
+			const check = await moderate({
+				surface: "profile",
+				nickname: nickname ?? current?.nickname ?? "",
+				tagline: tagline ?? current?.tagline ?? "",
+			});
+			if (check.verdict === "reject")
+				throw new Error(
+					"닉네임이나 한 줄 소개에 쓸 수 없는 표현이 있는 것 같아요. 고쳐서 다시 저장해 주세요.",
+				);
+			return updateProfile(
+				id,
+				{ nickname, tagline },
+				await getOwnIdentity(),
+				check.headers,
+			);
 		},
 		async updateMyLook(patch, expectedId) {
 			const me = await getMyProfile();
@@ -540,6 +598,7 @@ export function createSupabaseRepository(): Repository {
 		getPublicIdentities,
 		async createStar(body, photo) {
 			const id = await requireId();
+			const check = await moderate({ surface: "star", text: body.trim() });
 			const client = await getSupabaseClient();
 			const photos = client.storage.from(STAR_PHOTO_BUCKET);
 			let photoPath: string | null = null;
@@ -551,7 +610,7 @@ export function createSupabaseRepository(): Repository {
 				});
 				if (error) throw new Error("사진을 올리지 못했어요.");
 			}
-			const { data, error } = await client
+			let insert = client
 				.from("stars")
 				.insert({
 					profile_id: id,
@@ -561,23 +620,27 @@ export function createSupabaseRepository(): Repository {
 					photo_height: photo?.height ?? null,
 					photo_description: photo?.description.trim() || null,
 				})
-				.select(starFields)
-				.single();
+				.select(starFields);
+			insert = withModeration(insert, check.headers);
+			const { data, error } = await insert.single();
 			if (error) {
 				if (photoPath) await photos.remove([photoPath]);
 				throw new Error("별을 저장하지 못했어요.");
 			}
 			notify();
+			if (check.verdict === "hold")
+				throw new ModerationError("pending", check.category);
 			return toStar(data);
 		},
 		async updateStar(id, body) {
+			const headers = await moderateEdit("star", body.trim());
 			const client = await getSupabaseClient();
-			const { data, error } = await client
-				.rpc("update_own_star", {
-					target_id: id,
-					new_body: body.trim(),
-				})
-				.single();
+			let update = client.rpc("update_own_star", {
+				target_id: id,
+				new_body: body.trim(),
+			});
+			update = withModeration(update, headers);
+			const { data, error } = await update.single();
 			if (error) throw new Error("별을 수정하지 못했어요.");
 			notify();
 			return { body: data.body, editedAt: data.edited_at };
@@ -603,8 +666,9 @@ export function createSupabaseRepository(): Repository {
 		listConstellationComments: listCommentsForStars,
 		async createComment(starId, body, parentId = null) {
 			const id = await requireId();
+			const check = await moderate({ surface: "comment", text: body.trim() });
 			const client = await getSupabaseClient();
-			const { data, error } = await client
+			let insert = client
 				.from("comments")
 				.insert({
 					profile_id: id,
@@ -612,20 +676,24 @@ export function createSupabaseRepository(): Repository {
 					parent_id: parentId,
 					body: body.trim(),
 				})
-				.select(commentFields)
-				.single();
+				.select(commentFields);
+			insert = withModeration(insert, check.headers);
+			const { data, error } = await insert.single();
 			if (error) throw new Error("댓글을 저장하지 못했어요.");
 			notify();
+			if (check.verdict === "hold")
+				throw new ModerationError("pending", check.category);
 			return toComment(data);
 		},
 		async updateComment(id, body) {
+			const headers = await moderateEdit("comment", body.trim());
 			const client = await getSupabaseClient();
-			const { data, error } = await client
-				.rpc("update_own_comment", {
-					target_id: id,
-					new_body: body.trim(),
-				})
-				.single();
+			let update = client.rpc("update_own_comment", {
+				target_id: id,
+				new_body: body.trim(),
+			});
+			update = withModeration(update, headers);
+			const { data, error } = await update.single();
 			if (error) throw new Error("댓글을 수정하지 못했어요.");
 			notify();
 			return { body: data.body, editedAt: data.edited_at };
