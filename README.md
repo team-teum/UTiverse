@@ -26,5 +26,5 @@ npm run dev
 ## 작업별 안내
 
 - [작업 규칙](AGENTS.md) · [디자인](docs/DESIGN.md) · [에셋 교체](docs/ASSETS.md)
-- [캘린더 자동 게시](docs/CALENDAR_DISCOVERY.md) · [Web Push 운영](docs/WEB_PUSH.md) · [독립 Web Push 기기 시험](docs/WEB_PUSH_DEVICE_CHECK.md)
+- [캘린더 행사 후보 수집](docs/CALENDAR_DISCOVERY.md) · [Web Push 운영](docs/WEB_PUSH.md) · [독립 Web Push 기기 시험](docs/WEB_PUSH_DEVICE_CHECK.md)
 - 새 요청·버그는 [GitHub Issues](https://github.com/team-teum/UTiverse/issues)에 남깁니다.
