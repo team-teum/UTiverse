@@ -1333,3 +1333,153 @@ test("comment notifications go to the right accounts and are private", async () 
 		"0",
 	);
 });
+
+test("only registered admins review event candidates and reports", async (t) => {
+	const admin = await signUp("관리 검사");
+	const member = await signUp("일반 검사");
+	t.after(() =>
+		localOperator(
+			`delete from auth.users where id in ('${admin.session.user.id}', '${member.session.user.id}');
+			delete from private.event_candidates where source_url like 'https://example.com/admin-test/%';
+			delete from private.removed_events where source_url like 'https://example.com/admin-test/%'`,
+		),
+	);
+	localOperator(
+		`insert into private.admins (user_id) values ('${admin.session.user.id}')`,
+	);
+	const ta = admin.session.access_token;
+	const tm = member.session.access_token;
+	const rpc = (name) => `/rest/v1/rpc/${name}`;
+	const post = (body, token) => ({ method: "POST", body, token });
+	const tag = randomUUID();
+	const sourceUrl = `https://example.com/admin-test/${tag}`;
+	const candidateId = localOperator(
+		`insert into private.event_candidates (source, source_url, title, host)
+		values ('crawler', '${sourceUrl}', '관리 검사 행사', '검사 단체') returning id`,
+	).split("\n")[0];
+
+	assert.equal(await expectStatus(200, rpc("am_i_admin"), post({}, tm)), false);
+	assert.equal(await expectStatus(200, rpc("am_i_admin"), post({}, ta)), true);
+	for (const name of ["admin_event_candidates", "admin_open_reports"]) {
+		await expectPermissionDenied(rpc(name), post({}));
+		await expectPermissionDenied(rpc(name), post({}, tm));
+	}
+	await expectPermissionDenied(
+		rpc("admin_remove_event"),
+		post({ target_id: "chingusai-677012" }, tm),
+	);
+
+	const pending = await expectStatus(
+		200,
+		rpc("admin_event_candidates"),
+		post({}, ta),
+	);
+	assert.ok(pending.some(({ id }) => id === candidateId));
+	const publish = {
+		candidate_id: candidateId,
+		new_title: "관리 검사 행사",
+		new_date: null,
+		new_end_date: null,
+		new_time: "오후 2:00",
+		new_place: "서울",
+		new_host: "검사 단체",
+		new_url: sourceUrl,
+	};
+	// 날짜 없는 후보는 날짜를 넣어야 올릴 수 있다.
+	await expectStatus(400, rpc("admin_publish_candidate"), post(publish, ta));
+	const eventId = await expectStatus(
+		200,
+		rpc("admin_publish_candidate"),
+		post({ ...publish, new_date: "2099-01-02" }, ta),
+	);
+	const [published] = await expectStatus(
+		200,
+		`/rest/v1/events?id=eq.${eventId}&select=title,date,time,link`,
+	);
+	assert.deepEqual(published, {
+		title: "관리 검사 행사",
+		date: "2099-01-02",
+		time: "오후 2:00",
+		link: { label: "행사 공지 보기", url: sourceUrl },
+	});
+
+	// 내린 행사는 같은 원문으로 다시 넣어도 생기지 않고, 되돌리면 다시 보인다.
+	await expectStatus(
+		204,
+		rpc("admin_remove_event"),
+		post({ target_id: eventId }, ta),
+	);
+	localOperator(
+		`insert into public.events (id, title, date, place, host, description, link)
+		values ('crawler-again-${tag}', '다시 찾은 행사', '2099-01-02', '', '검사 단체', '',
+			jsonb_build_object('url', '${sourceUrl}'))`,
+	);
+	assert.equal(
+		localOperator(
+			`select count(*) from public.events where link ->> 'url' = '${sourceUrl}'`,
+		),
+		"0",
+	);
+	await expectStatus(
+		204,
+		rpc("admin_restore_event"),
+		post({ target_id: eventId }, ta),
+	);
+	assert.equal(
+		(await expectStatus(200, `/rest/v1/events?id=eq.${eventId}&select=id`))
+			.length,
+		1,
+	);
+	await expectStatus(
+		204,
+		rpc("admin_remove_event"),
+		post({ target_id: eventId }, ta),
+	);
+
+	// 신고: 「문제없음」은 글을 남기고, 「글 지우기」는 글을 지우고 기록을 남긴다.
+	const [star] = await expectStatus(201, "/rest/v1/stars", {
+		method: "POST",
+		body: { profile_id: member.profileId, body: "신고될 관리 검사 글" },
+		token: tm,
+	});
+	const report = (reason) =>
+		post(
+			{
+				target_star: star.id,
+				target_comment: null,
+				report_reason: reason,
+				report_details: null,
+			},
+			ta,
+		);
+	await expectStatus(204, rpc("submit_report"), report("스팸"));
+	const [open] = (
+		await expectStatus(200, rpc("admin_open_reports"), post({}, ta))
+	).filter((row) => row.star_id === star.id);
+	assert.equal(open.report_count, 1);
+	assert.equal(open.author_id, member.profileId);
+	assert.equal(open.body, "신고될 관리 검사 글");
+	const resolve = (remove) =>
+		post({ target_star: star.id, target_comment: null, remove }, ta);
+	await expectStatus(204, rpc("admin_resolve_reports"), resolve(false));
+	assert.ok(
+		!(await expectStatus(200, rpc("admin_open_reports"), post({}, ta))).some(
+			(row) => row.star_id === star.id,
+		),
+	);
+	await expectPermissionDenied(
+		rpc("admin_resolve_reports"),
+		post({ target_star: star.id, target_comment: null, remove: true }, tm),
+	);
+	await expectStatus(204, rpc("admin_resolve_reports"), resolve(true));
+	assert.deepEqual(
+		await expectStatus(200, `/rest/v1/stars?id=eq.${star.id}&select=id`),
+		[],
+	);
+	assert.equal(
+		localOperator(
+			`select count(*) from private.moderation_removals where profile_id = '${member.profileId}'`,
+		),
+		"1",
+	);
+});
