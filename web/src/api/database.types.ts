@@ -612,6 +612,10 @@ export type Database = {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;
 			};
+			complete_star_photo_removals: {
+				Args: { paths: string[] };
+				Returns: undefined;
+			};
 			delete_my_location: {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;
@@ -655,6 +659,10 @@ export type Database = {
 					tier: string;
 				}[];
 			};
+			pending_star_photo_removals: {
+				Args: Record<PropertyKey, never>;
+				Returns: string[];
+			};
 			public_identities: {
 				Args: { profile_ids: string[] };
 				Returns: {
@@ -681,6 +689,10 @@ export type Database = {
 			remove_expired_comment_push: {
 				Args: { login_id: string; old_endpoint: string };
 				Returns: undefined;
+			};
+			reserve_moderation_request: {
+				Args: Record<PropertyKey, never>;
+				Returns: number;
 			};
 			save_my_identity: {
 				Args: {

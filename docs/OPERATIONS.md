@@ -16,7 +16,7 @@ GitHub, Cloudflare, Supabase, 지원 메일과 결제·도메인 갱신은 팀�
 |---|---|
 | GitHub Actions Secrets | `SUPABASE_SESSION_DB_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
 | GitHub Actions Variables | `VITE_SUPABASE_URL`(Project URL), `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPPORT_EMAIL` |
-| Cloudflare 운영 Worker Secrets | 선택형 [Web Push 설정](WEB_PUSH.md). 운영 DB 접속 URI는 Worker에 전달하지 않는다. |
+| Cloudflare 운영 Worker Secrets | `WEB_PUSH_SUPABASE_KEY`는 알림 배달과 삭제된 별 사진 정리에 사용한다. [Web Push 설정](WEB_PUSH.md)의 VAPID 값은 선택이다. 운영 DB 접속 URI는 Worker에 전달하지 않는다. |
 
 - Supabase Dashboard **Connect → Session pooler → URI**에서 운영 프로젝트의 IPv4 세션 풀러(`*.pooler.supabase.com:5432`, `postgres.<project-ref>`, `/postgres`)를 선택한다. DB 비밀번호를 URL 인코딩이 필요한 경우에만 인코딩해 넣고 별도 쿼리 매개변수는 붙이지 않는다. Dashboard에서 SSL을 강제한다. IPv6 직접 연결이나 Transaction pooler로 자동 전환하지 않는다.
 - 브라우저에는 `sb_publishable_…` 공개 키만 전달한다. 비밀 값(DB URI, 서비스 키 등)은 Git·브라우저 환경 변수·로그·채팅에 넣지 않는다. 운영자 복구 자료는 팀 비밀번호 관리자에 둔다.
@@ -38,6 +38,8 @@ GitHub, Cloudflare, Supabase, 지원 메일과 결제·도메인 갱신은 팀�
 ## 신고 검토
 
 - `/admin`의 **신고 확인**에서 글·댓글별로 사유, 메모, 원문을 함께 본다. 「글 지우기」는 글을 지우고 `private.moderation_removals`에 근거를 남기며, 「문제없음」은 신고만 닫는다. 이전 신고 기록은 Supabase Dashboard의 `public.reports`에서 사유(`reason`), 선택 메모(`details`), 신고 당시 본문(`reported_body`)을 함께 확인한다. 메모와 스냅샷은 필요한 운영자만 읽는다. 다른 사람과 공유할 때 실명·연락처·타인의 정체성을 그대로 옮기지 않는다.
+- 별을 지우면 새 사진 링크 발급이 중단되고 Worker가 다음 예약 실행에서 Storage API로 객체를 지운다. 실패하면 다음 실행에 다시 시도하므로, 정리가 밀리면 Worker 로그와 `private.star_photo_removals`를 확인한다.
+- 글·댓글·프로필의 AI 검사는 계정당 최근 1분에 12회, 최근 1시간에 120회까지 요청할 수 있다. AI를 부르지 않는 연락처 검사는 이 한도에 포함하지 않는다.
 - 신고 사유는 출발점이다. ‘그루밍’, ‘차별’, ‘아웃팅’ 같은 단어만으로 위반을 판단하지 않는다. 정체성 표현·성교육·피해 경험 공유 자체는 위반이 아니다. 계정 삭제 요청은 앱에 안내한 지원 메일에서 처리한다.
 
 ## 예약 작업

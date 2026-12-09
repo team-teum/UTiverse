@@ -57,10 +57,10 @@ jobs:
           trap 'rm -f "$batch" "$known"' EXIT
           command -v psql >/dev/null || { echo 'Postgres client unavailable on runner.' >&2; exit 1; }
           db() { psql -XqAt --set=ON_ERROR_STOP=1 --dbname="$SUPABASE_SESSION_DB_URL" "$@"; }
-          # Notices already read, suggested, published or removed are never read again.
+          # Community suggestions do not count as official notices already reviewed by the crawler.
           if ! db -c "copy (
               select url from private.calendar_checked_posts
-              union select source_url from private.event_candidates where source_url is not null
+              union select source_url from private.event_candidates where source = 'crawler' and source_url is not null
               union select source_url from private.removed_events where source_url is not null
               union select link ->> 'url' from public.events where link ->> 'url' is not null
             ) to stdout with (format csv)" > "$known" 2>/dev/null; then

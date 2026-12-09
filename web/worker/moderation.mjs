@@ -84,9 +84,12 @@ export async function moderationToken({
 
 /** AI가 놓치기 쉬운 닉네임·소개 속 연락처. 걸리면 AI를 부르지 않는다. */
 function profileRule(text) {
-	if (/01[016789][-. ]?\d{3,4}[-. ]?\d{4}/.test(text)) return "privacy";
 	if (
-		/카톡|카카오|kakao|텔레그램|텔레|telegram|오픈채팅|open\.kakao|t\.me\/|라인\s*아이디|line\s*id/i.test(
+		/(?<!\d)(?:\+82[ .-]?1|01)[016789][ .-]?\d{3,4}[ .-]?\d{4}(?!\d)/.test(text)
+	)
+		return "privacy";
+	if (
+		/\b(?:open\.kakao\.com\/o\/[\w-]+|t\.me\/[\w+-]+|line\.me\/(?:ti\/p|R\/ti\/p)\/[\w@+~-]+)|(?:카톡|카카오톡|텔레그램|라인|telegram|line)\s*(?:아이디|ID)\s*[:：=]\s*@?[\w.-]{3,}/iu.test(
 			text,
 		)
 	)
@@ -149,10 +152,33 @@ async function signedInUser(request, env) {
 	return typeof user?.id === "string" ? user.id : null;
 }
 
+async function reserveModelCall(request, env) {
+	try {
+		const response = await fetch(
+			`${env.SUPABASE_URL}/rest/v1/rpc/reserve_moderation_request`,
+			{
+				method: "POST",
+				headers: {
+					apikey: env.SUPABASE_PUBLISHABLE_KEY,
+					Authorization: request.headers.get("Authorization"),
+					"Content-Type": "application/json",
+				},
+				body: "{}",
+				signal: AbortSignal.timeout(8_000),
+			},
+		);
+		if (!response.ok) return null;
+		const delay = await response.json();
+		return Number.isInteger(delay) && delay >= 0 ? delay : null;
+	} catch {
+		return null;
+	}
+}
+
 function parseInput(input) {
 	if (input?.surface === "star" || input?.surface === "comment") {
 		const text = input.text;
-		if (typeof text !== "string" || text.length > LIMITS[input.surface])
+		if (typeof text !== "string" || [...text].length > LIMITS[input.surface])
 			return null;
 		return { surface: input.surface, text, content: text };
 	}
@@ -160,9 +186,9 @@ function parseInput(input) {
 		const { nickname, tagline } = input;
 		if (
 			typeof nickname !== "string" ||
-			nickname.length > LIMITS.nickname ||
+			[...nickname].length > LIMITS.nickname ||
 			typeof tagline !== "string" ||
-			tagline.length > LIMITS.tagline
+			[...tagline].length > LIMITS.tagline
 		)
 			return null;
 		return {
@@ -174,8 +200,11 @@ function parseInput(input) {
 	return null;
 }
 
-const json = (body, status = 200) =>
-	Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const json = (body, status = 200, headers = {}) =>
+	Response.json(body, {
+		status,
+		headers: { "Cache-Control": "no-store", ...headers },
+	});
 
 /**
  * POST { surface: "star" | "comment", text } 또는 { surface: "profile", nickname, tagline }
@@ -197,9 +226,17 @@ export async function moderate(request, env) {
 	const input = parseInput(await request.json().catch(() => null));
 	if (!input) return json({ error: "input" }, 400);
 
-	const category =
-		(input.surface === "profile" && profileRule(input.text)) ||
-		(await classify(env, input.surface, input.text));
+	const localCategory = input.surface === "profile" && profileRule(input.text);
+	if (localCategory)
+		return json({ verdict: "reject", category: localCategory, care: false });
+	const retryAfter = await reserveModelCall(request, env);
+	if (retryAfter === null) return json({ error: "unavailable" }, 503);
+	if (retryAfter > 0)
+		return json({ error: "rate_limit" }, 429, {
+			"Retry-After": String(retryAfter),
+		});
+
+	const category = await classify(env, input.surface, input.text);
 	const flagged = category !== "ok" && category !== "self_harm";
 	const care = category === "self_harm";
 	if (flagged && input.surface === "profile")

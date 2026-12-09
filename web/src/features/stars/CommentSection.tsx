@@ -1,5 +1,8 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { ModerationError } from "../../api/moderation";
+import {
+	ModerationError,
+	ModerationRateLimitError,
+} from "../../api/moderation";
 import { repo } from "../../api/repository";
 import { COMMENT_MAX_CHARS, type Comment } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -136,7 +139,12 @@ export function CommentSection({
 			setReplyTo(null);
 		} catch (cause) {
 			if (cause instanceof ModerationError) setModeration(cause);
-			else setSubmitError("댓글을 저장하지 못했어요. 다시 시도해 주세요.");
+			else
+				setSubmitError(
+					cause instanceof ModerationRateLimitError
+						? cause.message
+						: "댓글을 저장하지 못했어요. 다시 시도해 주세요.",
+				);
 		} finally {
 			setSubmitting(false);
 		}

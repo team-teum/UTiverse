@@ -79,7 +79,7 @@ const ownId = (token) =>
 		token,
 	});
 
-async function signUp(nickname, claimedUserId) {
+async function signUp(nickname, claimedUserId, { setNickname = true } = {}) {
 	const credentials = {
 		email: `profile-${randomUUID()}@example.com`,
 		password: randomUUID(),
@@ -89,7 +89,12 @@ async function signUp(nickname, claimedUserId) {
 		body: { ...credentials, data: { nickname, user_id: claimedUserId } },
 	});
 	assert.ok(session.user.id && session.access_token && session.refresh_token);
-	return { credentials, session, profileId: await ownId(session.access_token) };
+	const profileId = await ownId(session.access_token);
+	assert.equal((await expectStatus(200, profileById(profileId)))[0].nickname, "여행자");
+	if (setNickname) await expectStatus(200, profileById(profileId), {
+		method: "PATCH", body: { nickname: nickname.trim() }, token: session.access_token,
+	});
+	return { credentials, session, profileId };
 }
 
 test("local email Auth persists profiles and enforces profile grants and ownership", async () => {
@@ -1514,9 +1519,10 @@ test("only registered admins review event candidates and reports", async (t) => 
 
 test("members can suggest events that wait for an admin", async (t) => {
 	const member = await signUp("행사 알리기 검사");
+	const sharedUrl = `https://example.com/suggest/${randomUUID()}`;
 	t.after(() =>
 		localOperator(
-			`delete from private.event_candidates where submitted_by = '${member.profileId}';
+			`delete from private.event_candidates where submitted_by = '${member.profileId}' or source_url = '${sharedUrl}';
 			delete from auth.users where id = '${member.session.user.id}'`,
 		),
 	);
@@ -1526,7 +1532,7 @@ test("members can suggest events that wait for an admin", async (t) => {
 		new_date: "2099-03-04",
 		new_place: "서울",
 		new_host: "검사 모임",
-		new_url: `https://example.com/suggest/${randomUUID()}`,
+		new_url: n === 1 ? sharedUrl : `https://example.com/suggest/${randomUUID()}`,
 	});
 	const post = (body, token) => ({ method: "POST", body, token });
 	await expectPermissionDenied(rpc, post(event(0)));
@@ -1545,6 +1551,10 @@ test("members can suggest events that wait for an admin", async (t) => {
 	);
 	for (const n of [1, 2, 3, 4, 5])
 		await expectStatus(204, rpc, post(event(n), member.session.access_token));
+	localOperator(`insert into private.event_candidates (source, source_url, title, host)
+		values ('crawler', '${sharedUrl}', '공식 행사 후보', '검사 모임')
+		on conflict (source, source_url) do nothing`);
+	assert.equal(localOperator(`select count(*) from private.event_candidates where source_url = '${sharedUrl}'`), "2");
 	await expectStatus(400, rpc, post(event(6), member.session.access_token));
 	assert.equal(
 		localOperator(
@@ -1561,6 +1571,31 @@ test("members can suggest events that wait for an admin", async (t) => {
 		),
 		[],
 	);
+});
+
+test("moderation reserves at most 12 model calls per minute and 120 per hour per account", async (t) => {
+	const a = await signUp("검사 한도 A");
+	const b = await signUp("검사 한도 B");
+	t.after(() => localOperator(
+		`delete from auth.users where id in ('${a.session.user.id}', '${b.session.user.id}')`,
+	));
+	const path = "/rest/v1/rpc/reserve_moderation_request";
+	const post = (token) => ({ method: "POST", body: {}, token });
+	const reserve = (user) => expectStatus(200, path, post(user.session.access_token));
+	await expectPermissionDenied(path, post());
+
+	const burst = await Promise.all(Array.from({ length: 16 }, () => reserve(a)));
+	assert.equal(burst.filter((delay) => delay === 0).length, 12);
+	assert.ok(burst.every((delay) => delay >= 0 && delay <= 60));
+	assert.equal(await reserve(b), 0);
+
+	localOperator(`update private.moderation_request_windows set attempts = array(
+		select now() - interval '30 minutes' + n * interval '1 second' from generate_series(1, 119) n
+	) || (now() - interval '2 hours') where user_id = '${a.session.user.id}'`);
+	assert.equal(await reserve(a), 0);
+	const delay = await reserve(a);
+	assert.ok(delay > 60 && delay <= 3600);
+	assert.equal(await reserve(b), 0);
 });
 
 test("AI moderation tokens gate writes, hide held posts and let admins resolve them", async (t) => {
@@ -1635,10 +1670,12 @@ test("AI moderation tokens gate writes, hide held posts and let admins resolve t
 	);
 	assert.equal(allowed.held, false);
 
+	const photoPath = `${author.profileId}/${randomUUID()}.webp`;
+	t.after(() => localOperator(`delete from private.star_photo_removals where path = '${photoPath}'`));
 	const [held] = await expectStatus(
 		201,
 		"/rest/v1/stars?select=id,held,held_category",
-		insert("stars", { body: "걸릴 글" }, await sign("star", "걸릴 글", "hold")),
+		insert("stars", { body: "걸릴 글", photo_path: photoPath }, await sign("star", "걸릴 글", "hold")),
 	);
 	assert.deepEqual(
 		{ held: held.held, category: held.held_category },
@@ -1664,7 +1701,7 @@ test("AI moderation tokens gate writes, hide held posts and let admins resolve t
 	assert.equal((await edit("allow")).status, 200);
 
 	// 보류 댓글은 알림을 만들지 않고, 공개할 때 만든다.
-	const reply = await signUp("검사 댓글 상대");
+	const reply = await signUp("검사 댓글 상대", undefined, { setNickname: false });
 	t.after(() =>
 		localOperator(
 			`delete from auth.users where id = '${reply.session.user.id}'`,
@@ -1746,6 +1783,9 @@ test("AI moderation tokens gate writes, hide held posts and let admins resolve t
 		post({ publish: false, target_star: held.id }, admin.session.access_token),
 	);
 	assert.equal((await visible(ta)).length, 0);
+	assert.equal(localOperator(`select count(*) from private.star_photo_removals where path = '${photoPath}'`), "1");
+	await expectPermissionDenied(rpc("pending_star_photo_removals"), post({}, ta));
+	await expectPermissionDenied(rpc("complete_star_photo_removals"), post({ paths: [photoPath] }, ta));
 	assert.equal(
 		localOperator(
 			`select reasons[1] from private.moderation_removals where profile_id = '${author.profileId}'`,

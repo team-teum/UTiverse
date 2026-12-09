@@ -5,7 +5,10 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { ModerationError } from "../../api/moderation";
+import {
+	ModerationError,
+	ModerationRateLimitError,
+} from "../../api/moderation";
 import { repo } from "../../api/repository";
 import { COMMENT_MAX_CHARS, type Comment } from "../../api/types";
 import { ModerationDialog } from "../../components/ModerationDialog";
@@ -27,7 +30,7 @@ export function CommentEditor({
 	const [body, setBody] = useState(original);
 	const [saving, setSaving] = useState(false);
 	const [validation, setValidation] = useState<string | null>(null);
-	const [failed, setFailed] = useState(false);
+	const [saveError, setSaveError] = useState<string | null>(null);
 	const [moderation, setModeration] = useState<ModerationError | null>(null);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const counterId = useId();
@@ -46,7 +49,7 @@ export function CommentEditor({
 			return;
 		}
 		setSaving(true);
-		setFailed(false);
+		setSaveError(null);
 		try {
 			await repo.updateComment(comment.id, body);
 			onClose();
@@ -54,7 +57,12 @@ export function CommentEditor({
 		} catch (error) {
 			if (error instanceof ModerationError && error.outcome === "rejected")
 				setModeration(error);
-			else setFailed(true);
+			else
+				setSaveError(
+					error instanceof ModerationRateLimitError
+						? error.message
+						: "댓글을 수정하지 못했어요. 다시 시도해 주세요.",
+				);
 			setSaving(false);
 		}
 	}
@@ -83,7 +91,7 @@ export function CommentEditor({
 						setBody(text);
 						onDirtyChange(text.trim() !== original);
 						setValidation(null);
-						setFailed(false);
+						setSaveError(null);
 					}}
 				/>
 				<div className={styles.formRow}>
@@ -116,9 +124,9 @@ export function CommentEditor({
 						{validation}
 					</p>
 				)}
-				{failed && (
+				{saveError && (
 					<p className="error-text" role="alert">
-						댓글을 수정하지 못했어요. 다시 시도해 주세요.
+						{saveError}
 					</p>
 				)}
 			</form>

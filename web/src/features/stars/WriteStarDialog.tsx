@@ -1,5 +1,8 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { ModerationError } from "../../api/moderation";
+import {
+	ModerationError,
+	ModerationRateLimitError,
+} from "../../api/moderation";
 import { repo } from "../../api/repository";
 import { type BodyEdit, STAR_MAX_CHARS, type Star } from "../../api/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -130,6 +133,8 @@ export function WriteStarDialog(props: WriteStarDialogProps) {
 				(!editing || cause.outcome === "rejected")
 			)
 				setModeration(cause);
+			else if (cause instanceof ModerationRateLimitError)
+				setError(cause.message);
 			else
 				setError(
 					editing

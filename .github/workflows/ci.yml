@@ -65,8 +65,7 @@ jobs:
             mode=--yes
           fi
           npx --yes supabase@3.5.0 db push --remote="$SUPABASE_SESSION_DB_URL" --skip-vault "$mode"
-      # AI 글 검사 서명 키는 배포마다 새로 만든다. Worker에 먼저 넣고 DB에 나중에 넣어서,
-      # 새 Worker가 서명한 토큰을 DB가 모르는 순간이 없게 한다. 예전 키는 하루 동안 받아 준다.
+      # If moderation is already active, the DB must accept the new key before the Worker uses it.
       - name: Create moderation signing key
         if: github.event_name == 'push'
         env:
@@ -79,6 +78,15 @@ jobs:
           umask 077
           jq -n --arg openai "$OPENAI_API_KEY" --arg key "$key" \
             '{OPENAI_API_KEY: $openai, MODERATION_SIGNING_KEY: $key}' > "$RUNNER_TEMP/worker-secrets.json"
+      - name: Stage the next signing key if moderation is active
+        if: github.event_name == 'push'
+        env:
+          SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}
+        run: |
+          psql "$SUPABASE_SESSION_DB_URL" -v ON_ERROR_STOP=1 -v key="$MODERATION_SIGNING_KEY" -X -q <<'SQL'
+          insert into private.moderation_keys (key)
+          select :'key' where exists (select 1 from private.moderation_keys);
+          SQL
       - name: Deploy to Cloudflare
         if: github.event_name == 'push'
         env:
@@ -91,12 +99,16 @@ jobs:
             --var "SUPABASE_PUBLISHABLE_KEY:$SUPABASE_PUBLISHABLE_KEY" \
             --secrets-file "$RUNNER_TEMP/worker-secrets.json"
           rm "$RUNNER_TEMP/worker-secrets.json"
-      - name: Turn on moderation with the new signing key
+      - name: Activate first-time moderation and retire expired keys
         if: github.event_name == 'push'
         env:
           SUPABASE_SESSION_DB_URL: ${{ secrets.SUPABASE_SESSION_DB_URL }}
         run: |
           psql "$SUPABASE_SESSION_DB_URL" -v ON_ERROR_STOP=1 -v key="$MODERATION_SIGNING_KEY" -X -q <<'SQL'
-          insert into private.moderation_keys (key) values (:'key');
-          delete from private.moderation_keys where created_at < now() - interval '1 day';
+          begin;
+          insert into private.moderation_keys (key) values (:'key') on conflict do nothing;
+          update private.moderation_keys set prune_after = now() + interval '1 day'
+            where key <> :'key' and prune_after is null;
+          delete from private.moderation_keys where prune_after <= now() and key <> :'key';
+          commit;
           SQL

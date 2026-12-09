@@ -13,7 +13,7 @@ import {
 const SWIPE = 45;
 
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import type { Profile, Star } from "../../api/types";
+import type { Profile, Star, StarSummary } from "../../api/types";
 import { IdentityPills } from "../../components/IdentityTags";
 import { Toast } from "../../components/Toast";
 import { usePinchZoom } from "../../hooks/usePinchZoom";
@@ -29,7 +29,7 @@ import { WriteStarButton } from "./WriteStarButton";
 interface ShipPageProps {
 	profile: Profile;
 	myProfileId: string;
-	stars?: Star[];
+	stars?: StarSummary[];
 	starsError?: unknown;
 	profileAction?: ReactNode;
 	focusHeadingOnMount?: boolean;
@@ -265,7 +265,7 @@ export function ShipPage({
 	const [toast, setToast] = useState<string | null>(null);
 	const clearToast = useCallback(() => setToast(null), []);
 
-	function openStar(star: Star, commentId?: string) {
+	function openStar(star: StarSummary, commentId?: string) {
 		setNewCommentIds([]);
 		setSearchParams(
 			commentId ? { star: star.id, comment: commentId } : { star: star.id },

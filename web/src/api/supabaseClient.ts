@@ -28,12 +28,7 @@ const origin = hosted
 	: "http://127.0.0.1:54321";
 let pendingClient: Promise<SupabaseClient<Database>> | undefined;
 
-/** 별 사진 버킷. 공개 버킷이라 주소만으로 읽는다. */
 export const STAR_PHOTO_BUCKET = "star-photos";
-
-export function starPhotoUrl(path: string) {
-	return `${origin}/storage/v1/object/public/${STAR_PHOTO_BUCKET}/${path}`;
-}
 
 export function getSupabaseClient() {
 	const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -55,16 +50,11 @@ export function getSupabaseClient() {
 
 type Credentials = { email: string; password: string };
 
-export async function signUp({
-	email,
-	password,
-	nickname,
-}: Credentials & { nickname: string }) {
+export async function signUp({ email, password }: Credentials) {
 	const client = await getSupabaseClient();
 	const { data, error } = await client.auth.signUp({
 		email: email.trim(),
 		password,
-		options: { data: { nickname: nickname.trim() } },
 	});
 	if (error)
 		throw new Error("가입하지 못했어요. 입력을 확인하거나 로그인해 주세요.");

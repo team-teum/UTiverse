@@ -39,10 +39,15 @@ export interface Profile {
 	identity: Identity | null;
 }
 
-export interface Star {
+export interface StarSummary {
 	id: string;
 	profileId: string;
 	body: string;
+	createdAt: string;
+	editedAt: string | null;
+}
+
+export interface Star extends StarSummary {
 	/** 기존 사진에는 크기 정보가 없을 수 있다. */
 	photo: {
 		url: string;
@@ -50,8 +55,6 @@ export interface Star {
 		height: number | null;
 		description: string | null;
 	} | null;
-	createdAt: string;
-	editedAt: string | null;
 }
 
 /** The fields affected by a body edit; all other content metadata is unchanged. */
@@ -214,7 +217,7 @@ export interface Repository {
 	listNearbyPreviewProfiles(): Promise<Profile[]>;
 	getGlobeSky(): Promise<GlobeSky>;
 	/** 오래된 순 */
-	listStars(profileId: string): Promise<Star[]>;
+	listStars(profileId: string): Promise<StarSummary[]>;
 	listStarFeedPage(
 		profileId: string,
 		cursor: StarFeedCursor,
@@ -265,13 +268,13 @@ export interface Repository {
 	requestSwipeHint(): Promise<void>;
 	updateMyLook(patch: Partial<Look>, expectedId?: string): Promise<Profile>;
 	getSession(): Promise<Session | null>;
-	/** 계정·세션이 만들어진 뒤 정체성 저장만 실패하면 identity-not-saved를 반환한다. */
+	/** 계정 생성 이후의 프로필 저장 실패는 가입 실패와 구분한다. */
 	signUp(input: {
 		email: string;
 		password: string;
 		nickname: string;
 		identity?: Identity;
-	}): Promise<"signed-in" | "identity-not-saved">;
+	}): Promise<{ nicknameSaved: boolean; identitySaved: boolean }>;
 	signIn(input: { email: string; password: string }): Promise<void>;
 	signOut(): Promise<void>;
 	/** 지정한 필드만 공백을 다듬어 저장한다. 닉네임은 1~12자, 소개는 40자 이하다. */

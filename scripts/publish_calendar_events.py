@@ -3,8 +3,7 @@
 
 An AI model reads each new notice (text and up to two images) and says whether it
 announces an upcoming event. Events go to private.event_candidates as 'pending';
-nothing is published to public.events from here. Every notice the model read is
-recorded in private.calendar_checked_posts so it is never read or suggested again.
+nothing is published or updated in public.events. Known notices are not fetched again.
 """
 
 from __future__ import annotations
@@ -274,17 +273,6 @@ def candidates_from(answer, host, url, today, thumbnail):
     return [c._replace(source_url=f"{url}#event-{i + 1}") for i, c in enumerate(found)]
 
 
-def without_schedule_duplicates(posts):
-    """Drop schedule entries that an organizer's own notice for the event already covers.
-
-    A monthly schedule repeats events that also have their own, more detailed notice,
-    under a shorter name. Same organizer and same day is the signal; the dedicated
-    notice (a post with one event) wins.
-    """
-    dedicated = {c.date for post in posts if len(post) == 1 for c in post}
-    return [post if len(post) == 1 else [c for c in post if c.date not in dedicated] for post in posts]
-
-
 def write_batch(path, candidates, checked):
     # COPY treats crawled fields as data; no crawled text is interpolated into SQL.
     with path.open("x", encoding="utf-8", newline="") as stream:
@@ -314,21 +302,10 @@ with checked as (
   from candidate_batch as batch
   where not exists (
     select 1 from public.events as event where event.link ->> 'url' = batch.source_url
-  ) and not (
-    -- A schedule entry whose day already has a candidate or event from another notice.
-    batch.source_url like '%#event-%' and (exists (
-      select 1 from private.event_candidates as other
-      where other.host = batch.host and other.date = batch.date
-        and split_part(other.source_url, '#', 1) <> split_part(batch.source_url, '#', 1)
-    ) or exists (
-      select 1 from public.events as event
-      where event.host = batch.host and event.date = batch.date
-        and split_part(event.link ->> 'url', '#', 1) <> split_part(batch.source_url, '#', 1)
-    ))
   ) and not exists (
     select 1 from private.removed_events as removed where removed.source_url = batch.source_url
   )
-  on conflict (source_url) do nothing
+  on conflict (source, source_url) do nothing
   returning 1
 ) select (select count(*) from suggested);
 commit;
@@ -339,13 +316,13 @@ def read_known(path):
     if path is None:
         return set()
     with path.open(encoding="utf-8", newline="") as stream:
-        return {row[0] for row in csv.reader(stream) if row}
+        return {row[0].partition("#")[0] for row in csv.reader(stream) if row}
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("batch", type=Path)
-    cli.add_argument("--known", type=Path, help="CSV of notice URLs already read or suggested; never read again")
+    cli.add_argument("--known", type=Path, help="CSV of notice URLs already read or suggested")
     args = cli.parse_args()
     api_key = os.getenv("OPENAI_API_KEY", "")
     if not api_key:
@@ -370,13 +347,11 @@ def main():
                     continue
             sleep(gap)
             posts = announcements(listing, fetch(listing))
-        except (OSError, ValueError, ElementTree.ParseError) as error:
-            # One unreachable organizer should not hold back the others' suggestions.
+        except (OSError, ValueError, ElementTree.ParseError, HTTPException) as error:
             print(f"{host}: source unavailable ({type(error).__name__}); skipped")
             continue
         fresh = [(url, title) for url, title in posts.items() if url not in known][:MAX_POSTS_PER_SOURCE]
         found = read = 0
-        host_candidates = []
         for url, listing_title in fresh:
             if robots is not None and not robots.can_fetch(USER_AGENT, url):
                 continue
@@ -417,10 +392,8 @@ def main():
             read += 1
             checked.append(url)
             from_post = candidates_from(answer, host, url, today, thumbnail)
-            host_candidates.append(from_post)
-        host_candidates = without_schedule_duplicates(host_candidates)
-        candidates += [candidate for post in host_candidates for candidate in post]
-        found = sum(map(len, host_candidates))
+            candidates.extend(from_post)
+            found += len(from_post)
         print(f"{host}: {read} new notices read; {found} upcoming events suggested")
     if checked:
         write_batch(args.batch, candidates, checked)

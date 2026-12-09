@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from publish_calendar_events import candidate_from, candidates_from, main, read_post, without_schedule_duplicates
+from publish_calendar_events import candidate_from, candidates_from, main, read_post
 
 HOST = "한국레즈비언상담소"
 LISTING = "https://lsangdam.org/notice/feed/"
@@ -68,15 +68,6 @@ class CandidateTest(unittest.TestCase):
         self.assertEqual(candidates_from({"events": []}, HOST, URL, TODAY, None), [])
         self.assertEqual(candidates_from({"events": [ANSWER]}, HOST, URL, TODAY, None)[0].source_url, URL)
 
-    def test_a_dedicated_notice_wins_over_the_same_day_schedule_entry(self):
-        schedule = candidates_from({"events": [
-            {**ANSWER, "title": "[우물가] 낭독회"},
-            {**ANSWER, "title": "풋살 소모임", "start_date": "2026-12-19"},
-        ]}, HOST, URL, TODAY, None)
-        dedicated = candidates_from({"events": [ANSWER]}, HOST, URL + "reading/", TODAY, None)
-        kept = without_schedule_duplicates([schedule, dedicated])
-        self.assertEqual([[c.title for c in post] for post in kept], [["풋살 소모임"], ["연말 낭독회"]])
-
     def test_omits_contact_details_and_unbounded_fields(self):
         candidate = candidate_from({**ANSWER, "summary": "문의: 010-1234-5678", "place": None, "time": "x" * 41},
                                    HOST, URL, TODAY, None)
@@ -122,7 +113,7 @@ class SuggestionRunTest(unittest.TestCase):
         listing = feed((URL, "낭독회 안내"), (other, "활동 보고"), ("https://lsangdam.org/notice/old/", "이미 읽은 글"))
         sql, fetch, ask, _ = self.run_main(listing, ["<p>낭독회</p>", "<p>보고</p>"],
                                            [{"events": [ANSWER]}, {"events": []}],
-                                           known=["https://lsangdam.org/notice/old/"])
+                                           known=["https://lsangdam.org/notice/old/#event-1"])
         self.assertEqual(fetch.call_count, 3)
         self.assertEqual(ask.call_count, 2)
         candidates, checked = sql.split("\\copy checked_batch")
@@ -130,7 +121,16 @@ class SuggestionRunTest(unittest.TestCase):
         self.assertNotIn(other + ",", candidates)
         self.assertIn(URL, checked)
         self.assertIn(other, checked)
-        self.assertIn("on conflict (source_url) do nothing", sql)
+        self.assertIn("on conflict (source, source_url) do nothing", sql)
+
+    def test_same_host_same_day_does_not_suppress_a_distinct_event(self):
+        other = "https://lsangdam.org/notice/meetup/"
+        sql, _, _, _ = self.run_main(feed((URL, "일정표"), (other, "다른 행사")), ["", ""], [
+            {"events": [{**ANSWER, "title": "워크숍"}, {**ANSWER, "start_date": "2026-12-21"}]},
+            {"events": [{**ANSWER, "title": "다른 행사"}]},
+        ])
+        self.assertIn(f"{URL}#event-1,워크숍,2026-12-20", sql)
+        self.assertIn(f"{other},다른 행사,2026-12-20", sql)
 
     def test_a_failed_ai_request_leaves_the_notice_for_the_next_run(self):
         error = HTTPError(URL, 500, "server error", {}, None)

@@ -18,7 +18,6 @@ import {
 	signIn,
 	signOut,
 	signUp,
-	starPhotoUrl,
 	watchSupabaseUser,
 } from "./supabaseClient";
 import { createSupabasePreferences } from "./supabasePreferences";
@@ -36,11 +35,12 @@ import {
 	STAR_FEED_PAGE_SIZE,
 	type Star,
 	type StarFeedItem,
+	type StarSummary,
 } from "./types";
 
 const profileFields = "id,nickname,tagline,is_example,look";
-const starFields =
-	"id,profile_id,body,photo_path,photo_width,photo_height,photo_description,created_at,edited_at";
+const starSummaryFields = "id,profile_id,body,created_at,edited_at";
+const starFields = `${starSummaryFields},photo_path,photo_width,photo_height,photo_description`;
 const starFeedFields = `${starFields},view_count,comments(count)`;
 const commentFields =
 	"id,star_id,parent_id,body,created_at,edited_at,author:profiles!comments_profile_id_fkey(id,nickname)";
@@ -133,28 +133,37 @@ function toPublicIdentity(row: {
 	const ids = row.ids.filter(isIdentityId);
 	return ids.length ? { ids, other: row.other, visible: true } : null;
 }
-function toStar(row: StarRow): Star {
+function toStarSummary(
+	row: Pick<StarRow, "id" | "profile_id" | "body" | "created_at" | "edited_at">,
+): StarSummary {
 	return {
 		id: row.id,
 		profileId: row.profile_id,
 		body: row.body,
-		photo: row.photo_path
+		createdAt: row.created_at,
+		editedAt: row.edited_at,
+	};
+}
+
+function toStar(row: StarRow, photoUrl?: string): Star {
+	return {
+		...toStarSummary(row),
+		photo: photoUrl
 			? {
-					url: starPhotoUrl(row.photo_path),
+					url: photoUrl,
 					width: row.photo_width,
 					height: row.photo_height,
 					description: row.photo_description,
 				}
 			: null,
-		createdAt: row.created_at,
-		editedAt: row.edited_at,
 	};
 }
 function toStarFeedItem(
 	row: StarRow & { view_count: number; comments: { count: number }[] },
+	photoUrl?: string,
 ): StarFeedItem {
 	return {
-		...toStar(row),
+		...toStar(row, photoUrl),
 		commentCount: row.comments[0]?.count ?? 0,
 		viewCount: row.view_count,
 	};
@@ -355,20 +364,35 @@ export function createSupabaseRepository(): Repository {
 			if (data.length < 500) return roster;
 		}
 	}
+	async function signStarPhotos(rows: readonly StarRow[]) {
+		const paths = [...new Set(rows.flatMap((row) => row.photo_path ?? []))];
+		const urls = new Map<string | null, string>();
+		if (paths.length) {
+			const client = await getSupabaseClient();
+			const { data } = await client.storage
+				.from(STAR_PHOTO_BUCKET)
+				.createSignedUrls(paths, 3600);
+			for (const item of data ?? []) {
+				if (!item.error && item.signedUrl) urls.set(item.path, item.signedUrl);
+			}
+		}
+		return urls;
+	}
+
 	async function listStars(profileId: string) {
 		if (!uuid.test(profileId)) return [];
 		const client = await getSupabaseClient();
 		const rows = await readChronologicalRows((after) => {
 			const query = client
 				.from("stars")
-				.select(starFields)
+				.select(starSummaryFields)
 				.eq("profile_id", profileId)
 				.order("created_at")
 				.order("id")
 				.limit(READ_PAGE_SIZE);
 			return after ? query.or(after) : query;
 		}, "별을 불러오지 못했어요.");
-		return rows.map(toStar);
+		return rows.map(toStarSummary);
 	}
 	async function listCommentsForStars(starIds: readonly string[]) {
 		if (starIds.length === 0 || starIds.some((id) => !uuid.test(id))) return [];
@@ -394,23 +418,38 @@ export function createSupabaseRepository(): Repository {
 			.eq("id", id)
 			.maybeSingle();
 		if (error) throw new Error("별을 불러오지 못했어요.");
-		return data ? toStarFeedItem(data) : null;
+		if (!data) return null;
+		return toStarFeedItem(
+			data,
+			(await signStarPhotos([data])).get(data.photo_path),
+		);
 	}
 
 	return {
 		getSession,
-		async signUp({ identity, ...credentials }) {
+		async signUp({ identity, nickname, ...credentials }) {
 			const clean = identity ? cleanIdentity(identity) : null;
 			await signUp(credentials);
-			if (!clean?.ids.length) return "signed-in";
-			try {
-				await saveIdentity(clean);
-			} catch {
-				// Auth succeeded; the caller can continue without repeating signup.
-				return "identity-not-saved";
-			}
+			const saveNickname = async () => {
+				const id = await requireId();
+				const name = nickname.trim();
+				const check = await moderate({
+					surface: "profile",
+					nickname: name,
+					tagline: "",
+				});
+				if (check.verdict !== "allow") throw new Error("Nickname rejected");
+				await updateProfile(id, { nickname: name }, null, check.headers);
+			};
+			const [nameResult, identityResult] = await Promise.allSettled([
+				saveNickname(),
+				clean?.ids.length ? saveIdentity(clean) : undefined,
+			]);
 			notify();
-			return "signed-in";
+			return {
+				nicknameSaved: nameResult.status === "fulfilled",
+				identitySaved: identityResult.status === "fulfilled",
+			};
 		},
 		async updateMyIdentity(identity) {
 			const me = await readProfile(await requireId());
@@ -498,7 +537,11 @@ export function createSupabaseRepository(): Repository {
 				.order("id", { ascending: newer })
 				.limit(STAR_FEED_PAGE_SIZE + 1);
 			if (error) throw new Error("별을 불러오지 못했어요.");
-			const items = data.slice(0, STAR_FEED_PAGE_SIZE).map(toStarFeedItem);
+			const page = data.slice(0, STAR_FEED_PAGE_SIZE);
+			const urls = await signStarPhotos(page);
+			const items = page.map((row) =>
+				toStarFeedItem(row, urls.get(row.photo_path)),
+			);
 			return {
 				stars: newer ? items.reverse() : items,
 				hasMore: data.length > items.length,
@@ -630,7 +673,7 @@ export function createSupabaseRepository(): Repository {
 			notify();
 			if (check.verdict === "hold")
 				throw new ModerationError("pending", check.category);
-			return toStar(data);
+			return toStar(data, (await signStarPhotos([data])).get(data.photo_path));
 		},
 		async updateStar(id, body) {
 			const headers = await moderateEdit("star", body.trim());

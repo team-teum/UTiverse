@@ -46,7 +46,7 @@ export function AuthDialog({
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
-	const [identityNotSaved, setIdentityNotSaved] = useState(false);
+	const [signupNote, setSignupNote] = useState("");
 	const continueRef = useRef<HTMLButtonElement>(null);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const formRef = useRef<HTMLFormElement>(null);
@@ -62,8 +62,8 @@ export function AuthDialog({
 	});
 
 	useLayoutEffect(() => {
-		if (identityNotSaved) continueRef.current?.focus();
-	}, [identityNotSaved]);
+		if (signupNote) continueRef.current?.focus();
+	}, [signupNote]);
 
 	function changeMode(next: Mode) {
 		if (next === mode) return;
@@ -154,10 +154,15 @@ export function AuthDialog({
 					nickname,
 					identity: cleaned,
 				});
-				if (outcome === "identity-not-saved") {
+				const notes = [];
+				if (!outcome.nicknameSaved)
+					notes.push("닉네임을 저장하지 못해 ‘여행자’로 시작해요.");
+				if (!outcome.identitySaved)
+					notes.push("고른 정체성을 저장하지 못했어요.");
+				if (notes.length) {
 					setPassword("");
 					setBusy(false);
-					setIdentityNotSaved(true);
+					setSignupNote([...notes, "설정에서 바꿀 수 있어요."].join(" "));
 					return;
 				}
 			} else await repo.signIn({ email, password });
@@ -172,21 +177,21 @@ export function AuthDialog({
 		if (!busy) onSkip();
 	}
 
-	if (identityNotSaved) {
+	if (signupNote) {
 		return (
 			<ModalDialog variant="space" labelledBy={titleId} onDismiss={onDone}>
 				<h2 id={titleId} className={`${ui.title} dialog-title`}>
 					가입했어요
 				</h2>
-				<p id={`${titleId}-identity-note`} className={ui.text}>
-					고른 정체성은 저장하지 못했어요. 설정에서 다시 고를 수 있어요.
+				<p id={`${titleId}-signup-note`} className={ui.text}>
+					{signupNote}
 				</p>
 				<div className={ui.actions}>
 					<button
 						ref={continueRef}
 						type="button"
 						className={ui.primary}
-						aria-describedby={`${titleId}-identity-note`}
+						aria-describedby={`${titleId}-signup-note`}
 						onClick={onDone}
 					>
 						계속하기

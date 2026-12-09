@@ -29,6 +29,13 @@ export class ModerationError extends Error {
 	}
 }
 
+export class ModerationRateLimitError extends Error {
+	constructor() {
+		super("잠시 뒤 다시 시도해 주세요. 쓴 내용은 그대로 있어요.");
+		this.name = "ModerationRateLimitError";
+	}
+}
+
 export type ModerationInput =
 	| { surface: "star" | "comment"; text: string }
 	| { surface: "profile"; nickname: string; tagline: string };
@@ -57,30 +64,27 @@ export async function checkModeration(
 	input: ModerationInput,
 	accessToken: string,
 ): Promise<ModerationResult | null> {
-	try {
-		const response = await fetch("/api/moderate", {
-			method: "POST",
-			headers: {
-				Authorization: `Bearer ${accessToken}`,
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify(input),
-		});
-		if (!response.ok) return null;
-		const data: unknown = await response.json();
-		if (typeof data !== "object" || data === null) return null;
-		const { verdict, category, token } = data as Record<string, unknown>;
-		if (verdict !== "allow" && verdict !== "hold" && verdict !== "reject")
-			return null;
-		return {
-			verdict,
-			category:
-				typeof category === "string" && CATEGORIES.has(category)
-					? (category as ModerationCategory)
-					: null,
-			token: typeof token === "string" ? token : null,
-		};
-	} catch {
+	const response = await fetch("/api/moderate", {
+		method: "POST",
+		headers: {
+			Authorization: `Bearer ${accessToken}`,
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify(input),
+	}).catch(() => null);
+	if (response?.status === 429) throw new ModerationRateLimitError();
+	if (!response?.ok) return null;
+	const data: unknown = await response.json().catch(() => null);
+	if (typeof data !== "object" || data === null) return null;
+	const { verdict, category, token } = data as Record<string, unknown>;
+	if (verdict !== "allow" && verdict !== "hold" && verdict !== "reject")
 		return null;
-	}
+	return {
+		verdict,
+		category:
+			typeof category === "string" && CATEGORIES.has(category)
+				? (category as ModerationCategory)
+				: null,
+		token: typeof token === "string" ? token : null,
+	};
 }

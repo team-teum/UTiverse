@@ -36,6 +36,29 @@ async function rpc(env, name, args) {
 	return response;
 }
 
+async function removeStarPhotos(env) {
+	const paths = await (
+		await rpc(env, "pending_star_photo_removals", {})
+	).json();
+	if (!paths.length) return;
+	const response = await fetch(
+		`${env.SUPABASE_URL}/storage/v1/object/star-photos`,
+		{
+			method: "DELETE",
+			headers: {
+				apikey: env.WEB_PUSH_SUPABASE_KEY,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ prefixes: paths }),
+			signal: AbortSignal.timeout(8_000),
+		},
+	);
+	await response.body?.cancel();
+	if (!response.ok)
+		throw new Error(`Star photo removal failed (${response.status})`);
+	await rpc(env, "complete_star_photo_removals", { paths });
+}
+
 async function deliver(env, { origin, ...vapidDetails }) {
 	const devices = await (await rpc(env, "claim_comment_push", {})).json();
 	const payload = JSON.stringify({
@@ -109,6 +132,11 @@ export default {
 	},
 	async scheduled(_controller, env) {
 		const config = pushConfig(env);
-		if (config) await deliver(env, config);
+		await Promise.all([
+			config && deliver(env, config),
+			env.WEB_PUSH_SUPABASE_KEY &&
+				URL.canParse(env.SUPABASE_URL) &&
+				removeStarPhotos(env),
+		]);
 	},
 };

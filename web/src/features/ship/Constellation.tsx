@@ -8,7 +8,7 @@ import {
 	useState,
 } from "react";
 import { repo } from "../../api/repository";
-import type { Comment, Star } from "../../api/types";
+import type { Comment, StarSummary } from "../../api/types";
 import { useRepositoryData } from "../../hooks/useRepositoryData";
 import { commentsByParent } from "../../lib/commentThreads";
 import { formatMonthDay } from "../../lib/dateFormat";
@@ -32,7 +32,7 @@ interface Branch {
 	byOwner: boolean;
 	depth: number;
 	/** 이 댓글이 달린 별 */
-	star: Star;
+	star: StarSummary;
 	author: string;
 	body: string;
 }
@@ -49,7 +49,7 @@ function growBranches(
 	origin: readonly [number, number],
 	comments: Comment[],
 	ownerId: string,
-	star: Star,
+	star: StarSummary,
 ): Branch[] {
 	const out: Branch[] = [];
 	const byParent = commentsByParent(comments);
@@ -125,11 +125,11 @@ function segment(
 
 interface ConstellationProps {
 	profileId: string;
-	stars: Star[];
+	stars: StarSummary[];
 	page: number;
 	onPageChange: (page: number) => void;
 	/** 별(글)이나 가지(댓글)를 누르면. 댓글이면 commentId가 함께 온다 */
-	onSelect: (star: Star, commentId?: string) => void;
+	onSelect: (star: StarSummary, commentId?: string) => void;
 	highlightId?: string | null;
 	newCommentIds: readonly string[];
 	viewingDetail: boolean;
@@ -238,7 +238,10 @@ export function Constellation({
 		};
 	}, []);
 
-	function activateStar(event: MouseEvent<HTMLButtonElement>, visible: Star[]) {
+	function activateStar(
+		event: MouseEvent<HTMLButtonElement>,
+		visible: StarSummary[],
+	) {
 		const clicked = event.currentTarget;
 
 		// 겹치는 터치 영역에서는 가장 가까운 별을 고른다. 키보드는 초점을 둔 버튼을 고른다.
