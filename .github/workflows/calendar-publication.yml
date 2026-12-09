@@ -2,8 +2,8 @@ name: Calendar publication
 
 on:
   schedule:
-    # 08:00 KST (23:00 UTC the previous day).
-    - cron: '0 23 * * *'
+    # Mondays 08:00 KST (Sundays 23:00 UTC).
+    - cron: '0 23 * * 0'
   workflow_dispatch:
 
 permissions:
