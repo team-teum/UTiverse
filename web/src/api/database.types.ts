@@ -207,6 +207,57 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			friendships: {
+				Row: {
+					accepted_at: string | null;
+					recipient_id: string;
+					requested_at: string;
+					requester_id: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					accepted_at?: string | null;
+					recipient_id: string;
+					requested_at?: string;
+					requester_id: string;
+				};
+				Update: {
+					accepted_at?: string | null;
+					recipient_id?: string;
+					requested_at?: string;
+					requester_id?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "friendships_recipient_id_fkey";
+						columns: ["recipient_id"];
+						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "friendships_recipient_id_fkey";
+						columns: ["recipient_id"];
+						isOneToOne: false;
+						referencedRelation: "profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "friendships_requester_id_fkey";
+						columns: ["requester_id"];
+						isOneToOne: false;
+						referencedRelation: "globe_profiles";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "friendships_requester_id_fkey";
+						columns: ["requester_id"];
+						isOneToOne: false;
+						referencedRelation: "profiles";
+						referencedColumns: ["id"];
+					},
+				];
+			};
 			profiles: {
 				Row: {
 					demo_batch: string | null;
@@ -428,6 +479,93 @@ export type Database = {
 			};
 		};
 		Functions: {
+			admin_event_candidates: {
+				Args: Record<PropertyKey, never>;
+				Returns: {
+					created_at: string;
+					date: string;
+					description: string;
+					end_date: string;
+					host: string;
+					id: string;
+					organizer_url: string;
+					place: string;
+					source: string;
+					source_url: string;
+					thumbnail_webp: string;
+					time: string;
+					title: string;
+				}[];
+			};
+			admin_open_reports: {
+				Args: Record<PropertyKey, never>;
+				Returns: {
+					author_id: string;
+					author_nickname: string;
+					author_removed_count: number;
+					body: string;
+					comment_id: string;
+					details: string[];
+					last_reported_at: string;
+					reasons: string[];
+					report_count: number;
+					star_id: string;
+				}[];
+			};
+			admin_publish_candidate: {
+				Args: {
+					candidate_id: string;
+					new_date: string;
+					new_end_date?: string;
+					new_host: string;
+					new_place: string;
+					new_time?: string;
+					new_title: string;
+					new_url?: string;
+				};
+				Returns: string;
+			};
+			admin_remove_event: { Args: { target_id: string }; Returns: undefined };
+			admin_resolve_reports: {
+				Args: {
+					remove: boolean;
+					target_comment?: string;
+					target_star?: string;
+				};
+				Returns: undefined;
+			};
+			admin_restore_event: { Args: { target_id: string }; Returns: undefined };
+			admin_save_event: {
+				Args: {
+					new_date: string;
+					new_end_date?: string;
+					new_host: string;
+					new_place: string;
+					new_time?: string;
+					new_title: string;
+					new_url?: string;
+					target_id?: string;
+				};
+				Returns: string;
+			};
+			admin_set_candidate_dismissed: {
+				Args: { candidate_id: string; dismissed: boolean };
+				Returns: undefined;
+			};
+			am_i_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+			change_friendship: {
+				Args: { action: string; other_id: string };
+				Returns: undefined;
+			};
+			claim_comment_push: {
+				Args: Record<PropertyKey, never>;
+				Returns: {
+					auth_secret: string;
+					endpoint: string;
+					p256dh: string;
+					session_id: string;
+				}[];
+			};
 			comment_push_settings: {
 				Args: {
 					action: string;
@@ -436,14 +574,6 @@ export type Database = {
 					push_endpoint?: string;
 				};
 				Returns: boolean;
-			};
-			change_friendship: {
-				Args: { other_id: string; action: string };
-				Returns: undefined;
-			};
-			my_friendships: {
-				Args: Record<PropertyKey, never>;
-				Returns: { profile_id: string; nickname: string; state: string }[];
 			};
 			complete_my_tutorial: {
 				Args: Record<PropertyKey, never>;
@@ -454,6 +584,14 @@ export type Database = {
 				Returns: undefined;
 			};
 			delete_own_comment: { Args: { target_id: string }; Returns: undefined };
+			my_friendships: {
+				Args: Record<PropertyKey, never>;
+				Returns: {
+					nickname: string;
+					profile_id: string;
+					state: string;
+				}[];
+			};
 			my_globe_links: { Args: Record<PropertyKey, never>; Returns: string[] };
 			my_identity: {
 				Args: Record<PropertyKey, never>;
@@ -506,6 +644,10 @@ export type Database = {
 			record_star_view: {
 				Args: { session_id: string; target_id: string; visit_id: string };
 				Returns: number;
+			};
+			remove_expired_comment_push: {
+				Args: { login_id: string; old_endpoint: string };
+				Returns: undefined;
 			};
 			save_my_identity: {
 				Args: {

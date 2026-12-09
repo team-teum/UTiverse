@@ -29,9 +29,15 @@ GitHub, Cloudflare, Supabase, 지원 메일과 결제·도메인 갱신은 팀�
 - **비밀번호 확인:** 운영 테스트 계정으로 틀린 현재 비밀번호가 거절되는지, 정상 변경 후 이전 암호로는 로그인할 수 없는지 확인한다. 잊어버린 비밀번호 재설정은 별개이며 [운영 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)와 이메일 링크 흐름을 확인하기 전에는 재설정·이메일 확인을 확대하지 않는다. 기본 메일 발송은 프로젝트 팀 주소로 제한된다.
 - **DB 점검:** 자주 읽지 않는 인덱스라도 삭제 연쇄 처리에 필요할 수 있으므로 사용 횟수 0만으로 삭제하지 않는다. `comment_notifications`의 `(star_id, comment_id)` FK는 `comment_id`로 시작하는 기본 키로 후보를 찾을 수 있다. 실제 지연이 있으면 실행 계획을 먼저 확인한다.
 
+## 관리자 페이지
+
+- 앱 주소 뒤에 `/admin`을 붙여 연다. PC용이다. 행사 올리기·내리기와 신고 확인을 여기서 한다.
+- 아이디 `admin`은 Auth 계정 `admin@utiverse.local`이다. 비밀번호는 저장소·채팅에 두지 않고 팀 비밀번호 관리자에 둔다. 처음 한 번 Dashboard **Authentication → Users → Add user**에서 이 이메일로 계정을 만들고(**Auto Confirm User** 켜기), SQL Editor에서 권한을 준다: `insert into private.admins (user_id) select id from auth.users where email = 'admin@utiverse.local';`
+- 비밀번호를 바꿀 때는 Dashboard에서 그 계정의 비밀번호를 바꾼다. 관리자를 빼려면 `private.admins`에서 지운다.
+
 ## 신고 검토
 
-- Supabase Dashboard의 `public.reports`에서 사유(`reason`), 선택 메모(`details`), 신고 당시 본문(`reported_body`)을 함께 확인한다. 메모와 스냅샷은 필요한 운영자만 읽는다. 다른 사람과 공유할 때 실명·연락처·타인의 정체성을 그대로 옮기지 않는다.
+- `/admin`의 **신고 확인**에서 글·댓글별로 사유, 메모, 원문을 함께 본다. 「글 지우기」는 글을 지우고 `private.moderation_removals`에 근거를 남기며, 「문제없음」은 신고만 닫는다. 이전 신고 기록은 Supabase Dashboard의 `public.reports`에서 사유(`reason`), 선택 메모(`details`), 신고 당시 본문(`reported_body`)을 함께 확인한다. 메모와 스냅샷은 필요한 운영자만 읽는다. 다른 사람과 공유할 때 실명·연락처·타인의 정체성을 그대로 옮기지 않는다.
 - 신고 사유는 출발점이다. ‘그루밍’, ‘차별’, ‘아웃팅’ 같은 단어만으로 위반을 판단하지 않는다. 정체성 표현·성교육·피해 경험 공유 자체는 위반이 아니다. 계정 삭제 요청은 앱에 안내한 지원 메일에서 처리한다.
 
 ## 예약 작업
