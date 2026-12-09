@@ -150,30 +150,35 @@ def model_image(data):
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 
 
-SCHEMA = {
+EVENT_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["is_event", "title", "start_date", "end_date", "time", "place", "summary"],
+    "required": ["title", "start_date", "end_date", "time", "place", "summary"],
     "properties": {
-        "is_event": {"type": "boolean"},
         "title": {"type": ["string", "null"]},
         "start_date": {"type": ["string", "null"], "description": "YYYY-MM-DD"},
         "end_date": {"type": ["string", "null"], "description": "YYYY-MM-DD, only for multi-day events"},
         "time": {"type": ["string", "null"], "description": "e.g. 오후 7시 or 19:00-21:00"},
         "place": {"type": ["string", "null"]},
-        "summary": {"type": ["string", "null"], "description": "1-2 Korean sentences"},
+        "summary": {"type": ["string", "null"], "description": "1-2 Korean sentences, at most 150 characters"},
     },
+}
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["events"],
+    "properties": {"events": {"type": "array", "items": EVENT_SCHEMA}},
 }
 
 INSTRUCTIONS = """너는 한국 퀴어 단체의 공지 글을 읽고 캘린더에 올릴 행사를 찾는 도우미야.
 오늘은 {today}이고, 글을 올린 단체는 「{host}」야.
 
-- 사람들이 특정 날짜에 모이거나 참여하는 행사(모임, 상영회, 낭독회, 강연, 교육, 집회, 축제, 전시, 온라인 행사 등)를 알리는 글이면 is_event=true.
-- 활동 보고, 후기, 성명, 채용, 후원 요청, 소식 모음처럼 행사를 알리는 글이 아니면 is_event=false로 하고 나머지는 null.
-- 글에 행사가 여러 개면 오늘 이후 가장 먼저 열리는 행사 하나만 골라.
+- 글이 알리는 행사(모임, 상영회, 낭독회, 강연, 교육, 집회, 축제, 전시, 온라인 행사 등 사람들이 특정 날짜에 모이거나 참여하는 일)를 events에 하나씩 넣어.
+- 월간 일정표처럼 행사가 여러 개면 오늘 이후 열리는 행사를 모두 따로 넣어(최대 10개). 이미 끝난 행사는 빼.
+- 활동 보고, 후기, 성명, 채용, 후원 요청처럼 행사를 알리는 글이 아니면 events는 빈 배열이야.
 - 날짜는 글이나 이미지에 적힌 개최일만 써. 신청 마감일, 글 작성일은 개최일이 아니야. 연도가 빠졌으면 오늘 이후 가장 가까운 날짜로 해석해. 개최일을 알 수 없으면 start_date=null.
 - 제목은 글에 적힌 행사 이름을 그대로 짧게 써. 장소는 글에 적힌 대로(온라인이면 "온라인"). 없는 정보는 지어내지 말고 null.
-- summary는 행사 내용을 한두 문장으로. 연락처, 계좌, 링크, 참가자 개인정보는 넣지 마."""
+- summary는 행사 내용을 150자 이내 한두 문장으로. 주소는 place에만 쓰고, 연락처, 계좌, 링크, 참가자 개인정보는 넣지 마."""
 
 
 def ask_model(host, listing_title, url, text, images, today, *, api_key, model):
@@ -215,9 +220,16 @@ def parse_day(value):
         return None
 
 
+def summary_text(value):
+    # Event names are often written as <이름>; keep them instead of dropping the summary.
+    if not isinstance(value, str):
+        return ""
+    return excerpt(value.replace("<", "〈").replace(">", "〉")) or ""
+
+
 def candidate_from(answer, host, url, today, thumbnail):
-    """Keep only a well-formed answer for an event that has not happened yet."""
-    if not isinstance(answer, dict) or answer.get("is_event") is not True:
+    """Keep only a well-formed event that has not happened yet."""
+    if not isinstance(answer, dict):
         return None
     title = clean_text(answer.get("title"), 120)
     start = parse_day(answer.get("start_date"))
@@ -236,10 +248,27 @@ def candidate_from(answer, host, url, today, thumbnail):
         time=clean_text(answer.get("time"), 40),
         place=clean_text(answer.get("place"), 120) or "",
         host=host,
-        description=excerpt(answer.get("summary")) or "",
+        description=summary_text(answer.get("summary")),
         organizer_url=ORGANIZERS[host],
         thumbnail_webp=thumbnail,
     )
+
+
+def candidates_from(answer, host, url, today, thumbnail):
+    """All upcoming events of one notice. A monthly schedule lists several, and the
+    notice is read only once, so each gets its own source_url: the notice URL for
+    the first and a fragment for the rest (the link still opens the notice)."""
+    events = answer.get("events") if isinstance(answer, dict) else None
+    if not isinstance(events, list):
+        return []
+    found = []
+    seen = set()
+    for event in events[:10]:
+        candidate = candidate_from(event, host, url, today, thumbnail)
+        if candidate and (candidate.title, candidate.date) not in seen:
+            seen.add((candidate.title, candidate.date))
+            found.append(candidate)
+    return [c._replace(source_url=url if i == 0 else f"{url}#event-{i + 1}") for i, c in enumerate(found)]
 
 
 def write_batch(path, candidates, checked):
@@ -361,8 +390,7 @@ def main():
                 continue
             read += 1
             checked.append(url)
-            candidate = candidate_from(answer, host, url, today, thumbnail)
-            if candidate:
+            for candidate in candidates_from(answer, host, url, today, thumbnail):
                 candidates.append(candidate)
                 found += 1
         print(f"{host}: {read} new notices read; {found} upcoming events suggested")

@@ -7,14 +7,13 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from publish_calendar_events import candidate_from, main, read_post
+from publish_calendar_events import candidate_from, candidates_from, main, read_post
 
 HOST = "한국레즈비언상담소"
 LISTING = "https://lsangdam.org/notice/feed/"
 URL = "https://lsangdam.org/notice/reading/"
 TODAY = date(2026, 12, 9)
 ANSWER = {
-    "is_event": True,
     "title": "연말 낭독회",
     "start_date": "2026-12-20",
     "end_date": None,
@@ -37,7 +36,6 @@ class CandidateTest(unittest.TestCase):
 
     def test_rejects_non_events_and_answers_without_a_usable_upcoming_date(self):
         for answer in (
-            {**ANSWER, "is_event": False},
             {**ANSWER, "start_date": None},
             {**ANSWER, "start_date": "2026-12-08"},
             {**ANSWER, "start_date": "2026-02-30"},
@@ -57,10 +55,24 @@ class CandidateTest(unittest.TestCase):
         backwards = candidate_from({**ANSWER, "end_date": "2026-12-19"}, HOST, URL, TODAY, None)
         self.assertIsNone(backwards.end_date)
 
+    def test_a_monthly_schedule_yields_each_upcoming_event_once(self):
+        answer = {"events": [
+            {**ANSWER, "title": "풋살 소모임", "start_date": "2026-12-12"},
+            {**ANSWER, "start_date": "2026-12-01"},
+            ANSWER,
+            ANSWER,
+        ]}
+        found = candidates_from(answer, HOST, URL, TODAY, None)
+        self.assertEqual([(c.source_url, c.title) for c in found],
+                         [(URL, "풋살 소모임"), (URL + "#event-2", "연말 낭독회")])
+        self.assertEqual(candidates_from({"events": []}, HOST, URL, TODAY, None), [])
+
     def test_omits_contact_details_and_unbounded_fields(self):
         candidate = candidate_from({**ANSWER, "summary": "문의: 010-1234-5678", "place": None, "time": "x" * 41},
                                    HOST, URL, TODAY, None)
         self.assertEqual((candidate.description, candidate.place, candidate.time), ("", "", None))
+        named = candidate_from({**ANSWER, "summary": "<무지개돌봄> 4차 교육이에요."}, HOST, URL, TODAY, None)
+        self.assertEqual(named.description, "〈무지개돌봄〉 4차 교육이에요.")
 
 
 class PostPageTest(unittest.TestCase):
@@ -99,7 +111,7 @@ class SuggestionRunTest(unittest.TestCase):
         other = "https://lsangdam.org/notice/report/"
         listing = feed((URL, "낭독회 안내"), (other, "활동 보고"), ("https://lsangdam.org/notice/old/", "이미 읽은 글"))
         sql, fetch, ask, _ = self.run_main(listing, ["<p>낭독회</p>", "<p>보고</p>"],
-                                           [ANSWER, {**ANSWER, "is_event": False}],
+                                           [{"events": [ANSWER]}, {"events": []}],
                                            known=["https://lsangdam.org/notice/old/"])
         self.assertEqual(fetch.call_count, 3)
         self.assertEqual(ask.call_count, 2)
