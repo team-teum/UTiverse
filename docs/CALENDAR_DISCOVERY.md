@@ -1,6 +1,6 @@
 # 캘린더 행사 후보 수집
 
-운영 **Calendar publication**이 매일 **08:00 KST** (`23:00 UTC`)에 실행된다. 공식 공지를 AI가 읽고 행사로 보이는 글을 관리자 페이지의 **올라가기 기다리는 행사**(`private.event_candidates`, `status = 'pending'`)에 넣는다. 캘린더(`public.events`)에는 직접 쓰지 않으며, 관리자가 올려야 공개된다. GitHub 예약 실행은 지연될 수 있다.
+운영 **Calendar publication**이 매주 **월요일 08:00 KST** (일요일 `23:00 UTC`)에 실행된다. Actions에서 수동 실행(Run workflow)도 할 수 있다. 공식 공지를 AI가 읽고 행사로 보이는 글을 관리자 페이지의 **올라가기 기다리는 행사**(`private.event_candidates`, `status = 'pending'`)에 넣는다. 캘린더(`public.events`)에는 직접 쓰지 않으며, 관리자가 올려야 공개된다. GitHub 예약 실행은 지연될 수 있다.
 
 필요한 설정: 저장소 Actions 비밀값 `OPENAI_API_KEY`(필수), 변수 `CALENDAR_MODEL`(선택, 기본 `gpt-6-luna`). 키가 없으면 작업이 실패하고 아무것도 넣지 않는다.
 
@@ -28,6 +28,6 @@
 
 - 단체가 제외를 요청하면 `scripts/calendar_sources.py`의 `SOURCES`에서 해당 주소를 제거하고, 남은 후보와 행사는 관리자 페이지에서 없앤다.
 - Actions 로그에 단체별로 읽은 공지 수와 제안한 행사 수가 남는다. 새 공지가 없거나 행사가 아니면 0건이 정상이다. AI 키 오류(401/403)면 작업이 실패하고 아무것도 저장하지 않는다.
-- 비용은 공지 한 건에 대략 입력 수천 토큰이라 하루 수십 건이어도 월 1달러 미만이다(`gpt-6-luna` 기준 100만 토큰당 입력 $0.10, 출력 $0.50, 2026-12 확인).
+- 비용은 공지 한 건에 대략 입력 수천 토큰이라 주 1회 수십 건이어도 월 0.2달러 안팎이다(`gpt-6-luna` 기준 100만 토큰당 입력 $0.10, 출력 $0.50, 2026-12 확인).
 
 선택 진단: Python 3.11 이상과 `Pillow==13.0.0`을 설치한 가상환경에서 `OPENAI_API_KEY`를 넣고 `python -B scripts/publish_calendar_events.py /tmp/utiverse-calendar-batch.sql`로 로컬 SQL 배치를 만들 수 있다(DB에 연결하지 않으며, `--known` 없이 돌리면 최신 공지를 모두 다시 읽는다). 같은 환경에서 `python -B -m unittest discover -s scripts -p 'test_*.py'`를 실행한다. 생성된 SQL에는 소개와 썸네일이 들어 있으므로 공유·커밋하지 않는다.
