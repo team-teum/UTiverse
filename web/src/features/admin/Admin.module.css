@@ -1,0 +1,393 @@
+/* 관리자 화면: PC용, 밝고 큰 글씨·버튼 (40~50대 운영진 기준). 앱의 우주 화면 스타일은 쓰지 않는다. */
+.page {
+	color-scheme: light;
+	min-height: 100vh;
+	background: #f4f5f7;
+	color: #1d1f24;
+	font-size: 1.125rem;
+	line-height: 1.55;
+}
+
+.center {
+	padding: 4rem;
+	text-align: center;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: 2rem;
+	padding: 0.75rem 2rem;
+	background: #fff;
+	border-bottom: 1px solid #dfe2e8;
+}
+
+.brand {
+	font-weight: 700;
+	font-size: 1.25rem;
+}
+
+.nav {
+	display: flex;
+	gap: 0.5rem;
+	flex: 1;
+}
+
+.navItem {
+	min-height: 48px;
+	padding: 0 1.25rem;
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	color: #3b3f48;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.navItem[aria-current="page"] {
+	background: #e8effc;
+	color: #1648a3;
+}
+
+.main {
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 2rem;
+}
+
+.title {
+	font-family: var(--font-body);
+	margin: 0 0 0.25rem;
+	font-size: 1.75rem;
+}
+
+.lead {
+	margin: 0 0 1.5rem;
+	color: #4a4f59;
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+	margin-bottom: 1.25rem;
+}
+
+.segment {
+	display: flex;
+	padding: 4px;
+	gap: 4px;
+	border-radius: 12px;
+	background: #e4e7ed;
+}
+
+.segment button {
+	min-height: 52px;
+	padding: 0 1.25rem;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	color: #3b3f48;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.segment button[aria-pressed="true"] {
+	background: #fff;
+	color: #1d1f24;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.segment b {
+	margin-left: 0.35rem;
+	color: #1f5fd1;
+}
+
+.primary,
+.secondary,
+.danger {
+	min-height: 52px;
+	min-width: 96px;
+	padding: 0 1.4rem;
+	border-radius: 10px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.primary {
+	border: 0;
+	background: #1f5fd1;
+	color: #fff;
+}
+
+.primary:hover {
+	background: #1648a3;
+}
+
+.secondary {
+	border: 2px solid #c5cad3;
+	background: #fff;
+	color: #1d1f24;
+}
+
+.secondary:hover {
+	border-color: #8a909c;
+}
+
+.danger {
+	border: 0;
+	background: #b3261e;
+	color: #fff;
+}
+
+.danger:hover {
+	background: #8c1d17;
+}
+
+.link {
+	min-height: 44px;
+	padding: 0 0.5rem;
+	border: 0;
+	background: none;
+	color: #1f5fd1;
+	font-weight: 700;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+:is(.primary, .secondary, .danger, .link):disabled {
+	opacity: 0.55;
+	cursor: wait;
+}
+
+.page a {
+	color: #1f5fd1;
+}
+
+.page :focus-visible {
+	outline: 3px solid #1f5fd1;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.error {
+	padding: 0.75rem 1rem;
+	border-radius: 10px;
+	background: #fdecea;
+	color: #8c1d17;
+	font-weight: 700;
+}
+
+.notice {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1rem;
+	padding: 0.5rem 1rem;
+	border-radius: 10px;
+	background: #e7f4ea;
+	color: #1d4d2a;
+	font-weight: 700;
+}
+
+.empty {
+	padding: 2.5rem;
+	text-align: center;
+	color: #5c616b;
+}
+
+.cards {
+	display: grid;
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	display: grid;
+	grid-template-columns: 120px 1fr auto;
+	gap: 1.25rem;
+	align-items: center;
+	padding: 1.25rem;
+	border: 1px solid #dfe2e8;
+	border-radius: 14px;
+	background: #fff;
+}
+
+.report {
+	grid-template-columns: 1fr auto;
+	align-items: start;
+}
+
+.thumb {
+	width: 120px;
+	height: 120px;
+	border-radius: 10px;
+	background: #e4e7ed;
+	object-fit: cover;
+}
+
+.cardBody {
+	min-width: 0;
+}
+
+.from {
+	margin: 0;
+	font-size: 1rem;
+	color: #5c616b;
+}
+
+.cardTitle {
+	margin: 0.15rem 0 0.25rem;
+	font-size: 1.3rem;
+}
+
+.meta {
+	margin: 0;
+	color: #3b3f48;
+}
+
+.warn {
+	margin: 0.5rem 0 0;
+	color: #8a4b00;
+	font-weight: 700;
+}
+
+.actions {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.5rem;
+}
+
+.rowActions {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	border-radius: 14px;
+	overflow: hidden;
+	background: #fff;
+}
+
+.table th,
+.table td {
+	padding: 0.85rem 1rem;
+	border-bottom: 1px solid #e4e7ed;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.table th {
+	background: #f0f2f5;
+	font-size: 1rem;
+	color: #4a4f59;
+}
+
+.check {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	margin-top: 1rem;
+}
+
+.check input {
+	width: 22px;
+	height: 22px;
+}
+
+.quote {
+	margin: 0.75rem 0;
+	padding: 1rem;
+	border-radius: 10px;
+	background: #f4f5f7;
+	white-space: pre-wrap;
+}
+
+.memos {
+	margin: 0.25rem 0 0.75rem;
+	padding-left: 1.25rem;
+}
+
+.loginBox {
+	display: grid;
+	gap: 1rem;
+	width: min(420px, calc(100% - 2rem));
+	margin: 12vh auto 0;
+	padding: 2rem;
+	border-radius: 16px;
+	background: #fff;
+	box-shadow: 0 2px 12px rgb(0 0 0 / 8%);
+}
+
+.loginTitle {
+	margin: 0 0 0.5rem;
+	font-size: 1.5rem;
+	text-align: center;
+}
+
+.field {
+	display: grid;
+	gap: 0.35rem;
+	font-weight: 700;
+}
+
+.field input {
+	min-height: 52px;
+	padding: 0 0.9rem;
+	border: 2px solid #c5cad3;
+	border-radius: 10px;
+	background: #fff;
+	color: #1d1f24;
+	font-weight: 400;
+}
+
+.form {
+	margin-bottom: 1.5rem;
+	padding: 1.5rem;
+	border: 2px solid #1f5fd1;
+	border-radius: 14px;
+	background: #fff;
+}
+
+.formTitle {
+	margin: 0 0 1rem;
+	font-size: 1.3rem;
+}
+
+.formGrid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 1rem;
+}
+
+.wide {
+	grid-column: 1 / -1;
+}
+
+.formActions {
+	display: flex;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+
+@media (max-width: 760px) {
+	.card {
+		grid-template-columns: 1fr;
+	}
+	.formGrid {
+		grid-template-columns: 1fr;
+	}
+	.header {
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+}
