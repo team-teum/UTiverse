@@ -1,7 +1,5 @@
 name: Supabase local contracts
 on:
-  pull_request:
-    paths: ['supabase/**', '.github/workflows/supabase.yml']
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -12,6 +10,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '26'

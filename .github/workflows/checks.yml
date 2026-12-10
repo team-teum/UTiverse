@@ -1,0 +1,45 @@
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    uses: ./.github/workflows/supabase.yml
+  web-and-calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Build with placeholder public settings
+        env:
+          VITE_SUPPORT_EMAIL: help@example.invalid
+          VITE_SUPABASE_URL: https://utiversebuildcheck.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+        run: npm run build
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Test calendar scripts
+        working-directory: .
+        run: |
+          python -m pip install --only-binary=:all: Pillow==13.0.0
+          python -B -m unittest discover -s scripts -p 'test_*.py'
