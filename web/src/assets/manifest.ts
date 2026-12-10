@@ -1,4 +1,4 @@
-// 에셋 키 → 파일 경로. 이미지는 이 표를 통해서만 참조한다(docs/ASSETS.md).
+// 에셋 키 → 파일 경로. 이미지는 이 표를 통해 참조한다.
 // 파일이 없으면 AssetImage가 키 이름이 적힌 점선 상자(또는 지정한 대체 그림)를 보여 준다.
 export const assets = {
 	"bg.title": "/assets/bg/title.webp",
