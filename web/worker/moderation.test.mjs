@@ -79,3 +79,29 @@ test("local profile rules reject explicit contact details, not ordinary platform
 	);
 	assert.equal(modelCalls, 2);
 });
+
+test("a self-harm classification allows a post without a care field", async (t) => {
+	t.mock.method(globalThis, "fetch", async (url) => {
+		if (url === `${env.SUPABASE_URL}/auth/v1/user`)
+			return Response.json({ id: "test-user" });
+		if (url === `${env.SUPABASE_URL}/rest/v1/rpc/reserve_moderation_request`)
+			return Response.json(0);
+		return Response.json({
+			choices: [{ message: { content: '{"category":"self_harm"}' } }],
+		});
+	});
+	const response = await moderate(
+		new Request("https://worker.example.test/api/moderate", {
+			method: "POST",
+			headers: { Authorization: "Bearer test" },
+			body: JSON.stringify({ surface: "star", text: "테스트 글" }),
+		}),
+		env,
+	);
+	assert.equal(response.status, 200);
+	const result = await response.json();
+	assert.equal(result.verdict, "allow");
+	assert.equal(result.category, null);
+	assert.ok(result.token);
+	assert.equal("care" in result, false);
+});

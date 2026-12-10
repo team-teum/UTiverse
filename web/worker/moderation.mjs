@@ -12,7 +12,7 @@ const SYSTEM = `너는 한국 트랜스젠더·젠더퀴어 커뮤니티 앱 '�
 - sexual: 노골적 성적 내용, 성적 만남 요구, 미성년자에게 나이를 묻거나 사진·외부 연락처를 요구하는 그루밍.
 - privacy: 다른 사람의 실명·학교·직장·주소·연락처·위치를 밝히거나 남의 정체성을 폭로(아웃팅)하는 글. 자기 전화번호를 공개하는 것도 포함.
 - spam: 광고, 부업, 코인, 의약품 판매, 피싱 링크, 외부 메신저 아이디 홍보.
-- self_harm: 쓴 사람 자신이 자해·자살을 실제로 계획하거나 강하게 원하는 신호. (지우지 않고 도움 안내를 띄우는 용도)
+- self_harm: 쓴 사람 자신이 자해·자살을 실제로 계획하거나 강하게 원하는 신호. 이 분류만으로는 글을 막지 않는다.
 - ok: 위에 해당하지 않음.
 
 중요:
@@ -208,9 +208,8 @@ const json = (body, status = 200, headers = {}) =>
 
 /**
  * POST { surface: "star" | "comment", text } 또는 { surface: "profile", nickname, tagline }
- * → { verdict: "allow" | "hold" | "reject", category, care, token? }
+ * → { verdict: "allow" | "hold" | "reject", category, token? }
  * hold: 별·댓글은 저장되지만 운영진 확인 뒤 공개. reject: 프로필은 저장하지 않는다(토큰 없음).
- * care: 자해·자살 신호. 막지 않고 브라우저가 도움 안내를 띄운다.
  */
 export async function moderate(request, env) {
 	if (request.method !== "POST") return json({ error: "method" }, 405);
@@ -228,7 +227,7 @@ export async function moderate(request, env) {
 
 	const localCategory = input.surface === "profile" && profileRule(input.text);
 	if (localCategory)
-		return json({ verdict: "reject", category: localCategory, care: false });
+		return json({ verdict: "reject", category: localCategory });
 	const retryAfter = await reserveModelCall(request, env);
 	if (retryAfter === null) return json({ error: "unavailable" }, 503);
 	if (retryAfter > 0)
@@ -238,9 +237,8 @@ export async function moderate(request, env) {
 
 	const category = await classify(env, input.surface, input.text);
 	const flagged = category !== "ok" && category !== "self_harm";
-	const care = category === "self_harm";
 	if (flagged && input.surface === "profile")
-		return json({ verdict: "reject", category, care });
+		return json({ verdict: "reject", category });
 	const verdict = flagged ? "hold" : "allow";
 	const token = await moderationToken({
 		key: env.MODERATION_SIGNING_KEY,
@@ -250,5 +248,5 @@ export async function moderate(request, env) {
 		verdict,
 		category: flagged ? category : null,
 	});
-	return json({ verdict, category: flagged ? category : null, care, token });
+	return json({ verdict, category: flagged ? category : null, token });
 }
