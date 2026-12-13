@@ -18,7 +18,7 @@ export function TitleScene({ dimmed = false }: { dimmed?: boolean }) {
 				className={styles.art}
 				fetchPriority={dimmed ? undefined : "high"}
 			/>
-			<AssetImage assetKey="brand.logo" alt="" className={styles.logo} />
+			<AssetImage assetKey="brand.wordmark" alt="" className={styles.logo} />
 			{!dimmed && (
 				<AssetImage assetKey="brand.tapToStart" alt="" className={styles.tap} />
 			)}

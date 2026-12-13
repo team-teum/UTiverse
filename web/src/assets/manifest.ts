@@ -4,6 +4,7 @@ export const assets = {
 	"bg.title": "/assets/bg/title.webp",
 	"brand.titleArt": "/assets/brand/title-art.webp",
 	"brand.logo": "/assets/brand/logo.svg",
+	"brand.wordmark": "/assets/brand/wordmark.webp",
 	"brand.tapToStart": "/assets/brand/tap-to-start.svg",
 	"character.tini": "/assets/character/tini.png",
 	"character.tiniTalk": "/assets/character/tini-talk.png",
