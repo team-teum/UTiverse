@@ -27,8 +27,8 @@
 
 ## 데모 및 자료 링크
 
-- **[배포된 유T버스 열기](https://utiverse.11-5e0.workers.dev)**
-- **[YouTube에서 시연 영상 보기](https://youtu.be/tiFi-pQfank)** (57초 · 무음)
+- **[유T버스 열기](https://utiverse.11-5e0.workers.dev)**
+- **[YouTube에서 시연 영상 보기](https://youtu.be/tiFi-pQfank)**
 
 [![유T버스 시연 영상 재생](docs/demo/youtube-thumbnail.png)](https://youtu.be/tiFi-pQfank)
 
@@ -106,7 +106,14 @@ npm test
 
 트랜스젠더 커뮤니티 허브 **커뮤니T**
 
+### 펠로우
+
+커뮤니T 박에디 대표님
+
 ### 멘토
+
+카카오 양진영 멘토님
+카카오 오세민 멘토님
 
 ## 확장 방향
 
