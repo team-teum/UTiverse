@@ -3,8 +3,7 @@
 export const assets = {
 	"brand.titleArt": "/assets/brand/title-art.webp",
 	"brand.titleArtAlt": "/assets/brand/title-art-alt.webp",
-	"brand.logo": "/assets/brand/logo.svg",
-	"brand.wordmark": "/assets/brand/wordmark.webp",
+	"brand.logo": "/assets/brand/wordmark.webp",
 	"character.tini": "/assets/character/tini.png",
 	"character.tiniTalk": "/assets/character/tini-talk.png",
 	"ui.speechBubble": "/assets/ui/speech-bubble.png",
@@ -13,7 +12,6 @@ export const assets = {
 	"avatar.hair": "/assets/avatar/hair.png",
 	"avatar.suits": "/assets/avatar/suits.png",
 	"avatar.faces": "/assets/avatar/faces.png",
-	"constellation.star": "/assets/constellation/star.svg",
 	"ui.write": "/assets/ui/write.png",
 	"deco.calendar": "/assets/deco/calendar.png",
 	"deco.chat": "/assets/deco/chat.png",
@@ -26,7 +24,6 @@ export const assets = {
 	"icon.dice": "/assets/ui/icon-dice.svg",
 	"icon.pin": "/assets/ui/icon-pin.svg",
 	"icon.close": "/assets/ui/icon-close.svg",
-	"icon.chevron": "/assets/ui/icon-chevron.svg",
 } as const;
 
 export type AssetKey = keyof typeof assets;

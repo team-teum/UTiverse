@@ -258,7 +258,3 @@ export function shortSido(sido: string): string {
 		)
 		.replace(/도$/, "");
 }
-
-export function isValidRegion(sido: string, sigungu: string): boolean {
-	return REGIONS[sido]?.includes(sigungu) ?? false;
-}

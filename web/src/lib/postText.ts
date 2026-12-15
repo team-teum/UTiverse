@@ -10,8 +10,3 @@ export function lengthError(text: string, max: number): string | null {
 	if (length > max) return `${max}자 이내로 줄여 주세요.`;
 	return null;
 }
-
-export function isValidLength(text: string, max: number): boolean {
-	const length = countChars(text);
-	return length >= 1 && length <= max;
-}

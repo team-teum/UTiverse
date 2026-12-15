@@ -17,7 +17,7 @@ export function TitleScene({ dimmed = false }: { dimmed?: boolean }) {
 			<p className={styles.tagline}>
 				젠더노소 그 누구도 외롭지 않은 우리의 우주
 			</p>
-			<AssetImage assetKey="brand.wordmark" alt="" className={styles.logo} />
+			<AssetImage assetKey="brand.logo" alt="" className={styles.logo} />
 			<AssetImage
 				assetKey={
 					variant === "together" ? "brand.titleArt" : "brand.titleArtAlt"

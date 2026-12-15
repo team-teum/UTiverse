@@ -120,7 +120,7 @@ export function ColorPicker({
 	);
 }
 
-export function toHex(h: number, s: number, l: number): string {
+function toHex(h: number, s: number, l: number): string {
 	const sat = s / 100;
 	const light = l / 100;
 	const k = (n: number) => (n + h / 30) % 12;
