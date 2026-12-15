@@ -28,9 +28,9 @@
 ## 데모 및 자료 링크
 
 - **[배포된 유T버스 열기](https://utiverse.11-5e0.workers.dev)**
-- **[시연 영상 보기](docs/demo/utiverse.mp4)**
+- **[YouTube에서 시연 영상 보기](https://youtu.be/tiFi-pQfank)** (57초 · 무음)
 
-[![유T버스 시연 영상 열기](docs/demo/preview.jpg)](docs/demo/utiverse.mp4)
+[![유T버스 시연 영상 재생](docs/demo/youtube-thumbnail.png)](https://youtu.be/tiFi-pQfank)
 
 스크린샷과 시연 영상에 등장하는 이웃, 글, 행사는 모두 가상의 예시입니다.
 
