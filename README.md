@@ -29,10 +29,13 @@
 
 - **[유T버스 열기](https://utiverse.11-5e0.workers.dev)**
 - **[YouTube에서 시연 영상 보기](https://youtu.be/tiFi-pQfank)**
+- **[YouTube에서 스토리 영상 보기](https://youtu.be/hBBN79VKsx4)**
 
-[![유T버스 시연 영상 재생](docs/demo/youtube-thumbnail.png)](https://youtu.be/tiFi-pQfank)
+| 시연 영상 | 스토리 영상 |
+| --- | --- |
+| [![유T버스 시연 영상 재생](docs/demo/youtube-thumbnail.png)](https://youtu.be/tiFi-pQfank) | [![유T버스 스토리 영상 재생](docs/demo/story-thumbnail.png)](https://youtu.be/hBBN79VKsx4) |
 
-스크린샷과 시연 영상에 등장하는 이웃, 글, 행사는 모두 가상의 예시입니다.
+스크린샷과 영상에 등장하는 이웃, 글, 행사는 모두 가상의 예시입니다.
 
 ### 발표 자료
 
