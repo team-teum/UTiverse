@@ -92,17 +92,19 @@ npm test
 - [Checks](.github/workflows/checks.yml)는 웹·캘린더와 [로컬 DB 계약](.github/workflows/supabase.yml)을 검사합니다.
 - `team-teum/UTiverse`의 `main`에서만 검사 후 호스팅 DB를 마이그레이션하고 Cloudflare에 [배포](.github/workflows/ci.yml)합니다.
 
-## 팀 소개 — 틔움
+## 틔움 팀 소개
 
-### 팀원별 역할 및 담당 업무
+- 김기연
+- 서지희
+- 조경민
+- 최현준
+- 한정혁
 
 ## 협력기관 및 참여 펠로우·멘토
 
 ### 협력기관
 
 트랜스젠더 커뮤니티 허브 **커뮤니T**
-
-### 참여 펠로우
 
 ### 멘토
 
