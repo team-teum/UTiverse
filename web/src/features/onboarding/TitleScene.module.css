@@ -1,9 +1,21 @@
-/* 모든 좌표는 402×874 프레임 기준 디자인 px (Figma 39:5801) */
+/* Figma 「유T버스 시작화면1·2」(68:709, 68:713) 장면 */
 .scene {
 	position: absolute;
 	inset: 0;
 	overflow: hidden;
-	background: radial-gradient(ellipse at center, #1f131f 0%, #211521 100%);
+	background:
+		url("/assets/bg/stars.png") repeat 0 0 / 160px 160px,
+		radial-gradient(
+			ellipse 85% 55% at 55% 36%,
+			rgb(66 56 154 / 58%),
+			transparent 72%
+		),
+		radial-gradient(
+			ellipse 95% 48% at 48% 86%,
+			rgb(122 55 103 / 32%),
+			transparent 74%
+		),
+		#070712;
 	pointer-events: none;
 }
 
@@ -19,77 +31,92 @@
 	object-fit: fill;
 }
 
-/* 위치는 화면 가운데 기준 (402×874 디자인 좌표를 가운데에서 잰 값) */
-/* 「백」 679×905, 180° 돌린 그림(파일에 이미 반영) */
-/* 화면 비율이 달라도 빈틈 없이 덮는다 */
-.bg {
-	inset: 0;
-}
-
-.bg img {
-	object-fit: cover;
-}
-
-/* 「그림」 원형 그림 480×478.5 (가장자리 흐림 포함) */
-.art {
-	inset-inline-start: calc(var(--scene-center-x, 50%) - 238.7 * var(--dp));
-	inset-block-start: calc(50% + -226.93 * var(--dp));
-	inline-size: calc(480.007 * var(--dp));
-	block-size: calc(478.476 * var(--dp));
+.tagline {
+	inset-inline: 1rem;
+	inset-block-start: 28.8%;
+	margin: 0;
+	color: #fff;
+	font-size: clamp(0.75rem, 3.2cqw, 1rem);
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: -0.04em;
+	text-align: center;
+	text-wrap: balance;
 }
 
 .logo {
 	inset-inline-start: var(--scene-center-x, 50%);
-	inset-block-start: calc(50% - 16 * var(--dp));
-	inline-size: calc(200 * var(--dp));
+	inset-block-start: 37.5%;
+	inline-size: min(55cqw, 30cqb);
 	aspect-ratio: 3;
 	transform: translate(-50%, -50%);
 	filter: drop-shadow(0 2px 5px rgb(31 19 31 / 65%));
 }
 
-/* 「화면을 클릭해서 시작하기」: 글자 127.3×11.5 + 효과 여백 */
-.tap {
-	inset-inline-start: calc(var(--scene-center-x, 50%) - 311.5 * var(--dp));
-	inset-block-start: calc(50% + -216.15 * var(--dp));
-	inline-size: calc(627.296 * var(--dp));
-	block-size: calc(511.535 * var(--dp));
+.art {
+	inset-inline-start: var(--scene-center-x, 50%);
+	inset-block-start: 56.8%;
+	transform: translate(-50%, -50%);
+}
+
+/* 「다같이」 580×448, 「호옹~」 474.6×584.6을 13° 기울인 그림 */
+.together {
+	inline-size: min(64cqw, 31cqb);
+	aspect-ratio: 1427 / 1102;
+}
+
+.wish {
+	inline-size: min(42cqw, 27cqb);
+	aspect-ratio: 1130 / 1392;
+	transform: translate(-50%, -50%) rotate(13deg);
+}
+
+.prompt {
+	inset-inline: 1rem;
+	inset-block-start: 73%;
+	margin: 0;
+	color: #fff;
+	font-size: clamp(0.8125rem, 3.4cqw, 1rem);
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: -0.02em;
+	text-align: center;
+	text-shadow:
+		0 1px 4px #1f131f,
+		0 2px 10px #1f131f;
 }
 
 @container app-frame (width >= 64rem) {
-	.scene {
-		--art-size: min(94cqb, 68cqi, 60rem);
-	}
-
 	.dimmed {
 		--scene-center-x: 44%;
-		--art-size: min(68cqb, 43cqi, 45rem);
 
 		opacity: 0.5;
 	}
 
-	/* 같은 세로 원본을 가로로 돌려 Figma 데스크톱의 별빛 방향을 맞춘다. */
-	.bg {
-		inset: 50% auto auto 50%;
-		inline-size: 100cqb;
-		block-size: 100cqi;
-		transform: translate(-50%, -50%) rotate(-90deg);
-	}
-
-	.art {
-		inset-inline-start: var(--scene-center-x, 50%);
-		block-size: auto;
-		transform: translate(-50%, -50%);
-		inset-block-start: 50%;
-		inline-size: var(--art-size);
-		aspect-ratio: 1440 / 1437;
+	.tagline {
+		inset-block-start: 28%;
+		font-size: clamp(1rem, 2.5cqb, 1.5rem);
 	}
 
 	.logo {
-		inset-block-start: 46%;
-		inline-size: calc(var(--art-size) * 0.46);
+		inset-block-start: 38%;
+		inline-size: min(26cqi, 26cqb, 22rem);
 	}
 
-	.tap {
-		display: none;
+	.art {
+		inset-block-start: 63%;
+	}
+
+	.prompt {
+		inset-block-start: 23%;
+		font-size: clamp(0.875rem, 2.2cqb, 1.25rem);
+	}
+
+	.together {
+		inline-size: min(62cqi, 45cqb, 46rem);
+	}
+
+	.wish {
+		inline-size: min(38cqi, 28cqb, 28rem);
 	}
 }

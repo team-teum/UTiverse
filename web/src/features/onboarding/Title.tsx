@@ -44,10 +44,6 @@ function Welcome() {
 				onClick={start}
 			>
 				<TitleScene />
-				<span className={styles.desktopCopy} aria-hidden="true">
-					<span className={styles.tagline}>우리가 우리일 수 있는 곳</span>
-					<span className={styles.prompt}>화면을 클릭해서 시작하기</span>
-				</span>
 			</button>
 			<div className={`${styles.notice} ${glass.surface}`}>
 				<strong>

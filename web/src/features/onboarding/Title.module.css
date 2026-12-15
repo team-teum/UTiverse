@@ -6,7 +6,7 @@
 	padding: 0;
 	border: 0;
 	border-radius: 0;
-	background: #1f131f;
+	background: #070712;
 	cursor: pointer;
 }
 
@@ -37,35 +37,7 @@
 	color: var(--color-lavender-light);
 }
 
-.desktopCopy {
-	display: none;
-}
-
 @container app-frame (width >= 64rem) {
-	.desktopCopy {
-		position: absolute;
-		inset-inline: 1rem;
-		inset-block-start: 54%;
-		display: grid;
-		justify-items: center;
-		gap: clamp(0.75rem, 2.5cqb, 1.5rem);
-		color: #fff;
-		font-weight: 700;
-		line-height: 1.2;
-		text-shadow:
-			0 1px 4px #1f131f,
-			0 2px 10px #1f131f;
-		text-wrap: balance;
-	}
-
-	.tagline {
-		font-size: clamp(1.125rem, 3.9cqb, 2rem);
-	}
-
-	.prompt {
-		font-size: clamp(1.375rem, 4.7cqb, 2.5rem);
-	}
-
 	.notice {
 		inset-inline: 0;
 		inset-block-end: clamp(0.75rem, 3cqb, 1.75rem);
