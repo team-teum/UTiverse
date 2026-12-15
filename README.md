@@ -66,7 +66,7 @@ cd UTiverse
 저장소 루트에서 실행합니다.
 
 ```sh
-npx --yes supabase@3.5.0 start
+npx --yes supabase@3.6.0 start
 ```
 
 ### 3. 웹 의존성 설치 및 개발 서버 실행
@@ -90,7 +90,7 @@ npm test
 
 ### 로컬 DB 초기화 및 배포
 
-- **초기화하면 로컬 테스트 데이터가 지워집니다.** 초기 상태로 되돌리려면 저장소 루트에서 `npx --yes supabase@3.5.0 db reset`을 실행하세요.
+- **초기화하면 로컬 테스트 데이터가 지워집니다.** 초기 상태로 되돌리려면 저장소 루트에서 `npx --yes supabase@3.6.0 db reset`을 실행하세요.
 - `npm run build`에 필요한 공개 환경 변수는 [`web/.env.example`](web/.env.example)을 참고하세요.
 - [Checks](.github/workflows/checks.yml)는 웹·캘린더와 [로컬 DB 계약](.github/workflows/supabase.yml)을 검사합니다.
 - `team-teum/UTiverse`의 `main`에서만 검사 후 호스팅 DB를 마이그레이션하고 Cloudflare에 [배포](.github/workflows/ci.yml)합니다.

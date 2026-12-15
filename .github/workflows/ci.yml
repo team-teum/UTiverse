@@ -79,7 +79,7 @@ jobs:
           else
             mode=--yes
           fi
-          npx --yes supabase@3.5.0 db push --remote="$SUPABASE_SESSION_DB_URL" --skip-vault "$mode"
+          npx --yes supabase@3.6.0 db push --remote="$SUPABASE_SESSION_DB_URL" --skip-vault "$mode"
       # If moderation is already active, the DB must accept the new key before the Worker uses it.
       - name: Create moderation signing key
         if: github.event_name == 'push'
